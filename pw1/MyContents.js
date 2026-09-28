@@ -174,7 +174,7 @@ class MyContents  {
             this.axis = new MyAxis(this)
             this.app.scene.add(this.axis)
         }
-
+/* ____________________________________________________________________________________________
         // add a point light on top of the model
         const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
         pointLight.position.set( 0, -20, 0 );
@@ -184,9 +184,10 @@ class MyContents  {
         const sphereSize = 0.5;
         const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
         this.app.scene.add( pointLightHelper );
+   ____________________________________________________________________________________________ */
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0xff0000 );
+        const ambientLight = new THREE.AmbientLight( 0x444444 );
         this.app.scene.add( ambientLight );
 
         this.buildBox()
