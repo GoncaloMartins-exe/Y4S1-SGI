@@ -243,6 +243,12 @@ class MyContents  {
         this.planeShininess = value
         this.planeMaterial.shininess = this.planeShininess
     }
+    /**
+     * updates the spotlight helper after a light/target change
+     */
+    updateSpotLightHelper() {
+        this.spotLightHelper.update();
+    }
     
     /**
      * rebuilds the box mesh if required
@@ -282,6 +288,7 @@ class MyContents  {
     update() {
         // check if box mesh needs to be updated
         this.updateBoxIfRequired()
+        this.updateSpotLightHelper()
 
         // sets the box mesh position based on the displacement vector
         this.boxMesh.position.x = this.boxDisplacement.x

@@ -1,6 +1,7 @@
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 import { MyApp } from './MyApp.js';
 import { MyContents } from './MyContents.js';
+import * as THREE from 'three';
 
 /**
     This class customizes the gui interface for the app
@@ -57,6 +58,27 @@ class MyGuiInterface  {
         // note that we are using a property from the app 
         cameraFolder.add(this.app.activeCamera.position, 'x', 0, 10).name("x coord")
         cameraFolder.open()
+        
+        // SpotLight
+        const spot = this.contents.spotLight;
+
+        const spotData = {'color': '#ffffff', 'angle': 20};
+
+        const spotLightFolder = this.datgui.addFolder('Spot Light');
+        spotLightFolder.addColor( spotData, 'color' ).name('color').onChange( (value) => { spot.color.set(value) } );
+        spotLightFolder.add( spot, 'intensity', 0, 50 ).name('intensity');
+        spotLightFolder.add( spot, 'distance', 0, 50 ).name('distance');
+        spotLightFolder.add( spotData, 'angle', 0, 90 ).name('angle').onChange( (value) => {
+            spot.angle = THREE.MathUtils.degToRad(value);
+            this.contents.updateSpotLightHelper();
+        });
+        spotLightFolder.add( spot, 'penumbra', 0, 1 ).name('penumbra');
+        spotLightFolder.add( spot, 'decay', 0, 5 ).name('decay');
+        spotLightFolder.add( spot.position, 'y', 0, 20 ).name('position Y').onChange( () => { this.contents.updateSpotLightHelper() } );
+        spotLightFolder.add( spot.target.position, 'y', -5, 10 ).name('target Y').onChange( () => { this.contents.updateSpotLightHelper() } );
+        spotLightFolder.add( spot, 'visible' ).name('visible');
+        spotLightFolder.open();
+
     }
 }
 
