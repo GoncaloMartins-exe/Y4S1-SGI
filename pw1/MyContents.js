@@ -186,6 +186,15 @@ class MyContents  {
         this.app.scene.add( pointLightHelper );
    ____________________________________________________________________________________________ */
 
+        this.directionalLight = new THREE.DirectionalLight( 0xffffff, 5 );
+        this.directionalLight.position.set( 5, 10, 2 );
+        this.directionalLight.target.position.set( 1, 0, 1 );
+        this.app.scene.add( this.directionalLight.target );
+        this.app.scene.add( this.directionalLight );
+
+        this.directionalLightHelper = new THREE.DirectionalLightHelper( this.directionalLight, 1 );
+        this.app.scene.add( this.directionalLightHelper );
+
         // add an ambient light
         const ambientLight = new THREE.AmbientLight( 0x444444 );
         this.app.scene.add( ambientLight );
