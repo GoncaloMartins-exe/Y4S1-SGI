@@ -23,23 +23,96 @@ class MyContents  {
         this.lastBoxEnabled = null
         this.boxDisplacement = new THREE.Vector3(0,2,0)
 
-        // plane related attributes
-        this.diffusePlaneColor = "#808080"
-        this.specularPlaneColor = "#808080"
-        this.planeShininess = 100
-        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
-            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
-
         // room related attributes
         this.roomWidth = 10
         this.roomDepth = 10
         this.wallHeight = 5
+
+        // plane related attributes
+        this.diffusePlaneColor = "#ffffff"
+        // Exercise 5: pure red
+        // this.diffusePlaneColor = "#ff0000"
+        this.specularPlaneColor = "#808080"
+        this.planeShininess = 100
+        this.floorTileSize = 1
+        this.planeTexture = null
+        this.planeMaterial = null
+
+        // wall related attributes
         this.walls = []
         this.wallMaterial = new THREE.MeshPhongMaterial({
             color: "#d8c9b5",
             specular: "#333333",
             shininess: 20,
             side: THREE.DoubleSide
+        })
+
+        // texture related attributes
+        this.textureLoader = new THREE.TextureLoader()
+        this.mirroredTexture = null
+        this.mirroredMaterial = null
+        this.windowSize = 2.5
+        this.windowWrapMode = 'Clamp to Edge'
+        this.windowUpsideDown = false
+        this.windowTexture = null
+        this.windowMaterial = null
+    }
+
+    /**
+     * builds the floor material
+     */
+    buildFloorMaterial() {
+        // Exercise 5: floor texture, repeat 3x4
+        this.planeTexture = this.textureLoader.load('textures/floor.png')
+        this.planeTexture.colorSpace = THREE.SRGBColorSpace
+        this.planeTexture.wrapS = THREE.RepeatWrapping
+        this.planeTexture.wrapT = THREE.RepeatWrapping
+        // this.planeTexture.repeat.set(3, 4)
+
+        // Exercise 5.1: repeat according to floor size
+        this.planeTexture.repeat.set(this.roomWidth / this.floorTileSize, this.roomDepth / this.floorTileSize)
+
+        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor,
+            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess,
+            map: this.planeTexture })
+    }
+
+    /**
+     * builds the mirrored repeat material
+     */
+    buildMirroredMaterial() {
+        // Exercise 5.1: mirrored repeat
+        this.mirroredTexture = this.textureLoader.load('textures/uv_grid.jpg')
+        this.mirroredTexture.colorSpace = THREE.SRGBColorSpace
+        this.mirroredTexture.wrapS = THREE.MirroredRepeatWrapping
+        this.mirroredTexture.wrapT = THREE.MirroredRepeatWrapping
+        this.mirroredTexture.repeat.set(4, 2)
+        this.mirroredMaterial = new THREE.MeshPhongMaterial({
+            color: "#ffffff",
+            specular: "#222222",
+            shininess: 10,
+            map: this.mirroredTexture
+        })
+    }
+
+    /**
+     * builds the window material
+     */
+    buildWindowMaterial() {
+        // Exercise 5.2: clamp to edge
+        this.windowTexture = this.textureLoader.load('textures/window.jpg')
+        this.windowTexture.colorSpace = THREE.SRGBColorSpace
+        this.windowTexture.wrapS = THREE.ClampToEdgeWrapping
+        this.windowTexture.wrapT = THREE.ClampToEdgeWrapping
+        // square window centered on the wall
+        this.windowTexture.repeat.set(this.roomDepth / this.windowSize, this.wallHeight / this.windowSize)
+        this.updateWindowRotation(this.windowUpsideDown)
+        this.windowMaterial = new THREE.MeshPhongMaterial({
+            color: "#ffffff",
+            specular: "#333333",
+            shininess: 20,
+            side: THREE.DoubleSide,
+            map: this.windowTexture
         })
     }
 
@@ -93,7 +166,8 @@ class MyContents  {
         leftWall.position.set(-halfWidth, halfHeight, 0)
         leftWall.rotation.y = Math.PI / 2
 
-        const rightWall = new THREE.Mesh(sideGeometry, this.wallMaterial)
+        // Exercise 5.2: window wall
+        const rightWall = new THREE.Mesh(sideGeometry, this.windowMaterial)
         rightWall.position.set(halfWidth, halfHeight, 0)
         rightWall.rotation.y = -Math.PI / 2
 
@@ -101,6 +175,13 @@ class MyContents  {
         for (const wall of this.walls) {
             this.app.scene.add(wall)
         }
+
+        // Exercise 5.1: tapestry
+        const tapestryGeometry = new THREE.PlaneGeometry(6, 3)
+        const tapestry = new THREE.Mesh(tapestryGeometry, this.mirroredMaterial)
+        tapestry.position.set(-halfWidth + 0.01, halfHeight, 0)
+        tapestry.rotation.y = Math.PI / 2
+        this.app.scene.add(tapestry)
     }
 
     buildGeometricDecorations() {
@@ -209,6 +290,10 @@ class MyContents  {
         this.app.scene.add( this.spotLightHelper );
 
         this.buildBox()
+
+        this.buildFloorMaterial()
+        this.buildMirroredMaterial()
+        this.buildWindowMaterial()
         this.buildRoom()
 
         // MyTable is a compound Object3D; only the complete table is added here.
@@ -242,6 +327,37 @@ class MyContents  {
     updatePlaneShininess(value) {
         this.planeShininess = value
         this.planeMaterial.shininess = this.planeShininess
+    }
+    /**
+     * updates the window texture wrap mode
+     * @param {string} value 
+     */
+    updateWindowWrapMode(value) {
+        // Exercise 5.2: change wrap mode
+        this.windowWrapMode = value
+        const wrap = value === 'Repeat' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+        this.windowTexture.wrapS = wrap
+        this.windowTexture.wrapT = wrap
+        this.windowTexture.needsUpdate = true
+    }
+    /**
+     * rotates the window texture
+     * @param {boolean} value 
+     */
+    updateWindowRotation(value) {
+        // Exercise 5.2: upside down
+        this.windowUpsideDown = value
+        const rotation = value ? Math.PI : 0
+        this.windowTexture.rotation = rotation
+
+        // keep the window centered after rotating
+        const cos = Math.cos(rotation)
+        const sin = Math.sin(rotation)
+        const repeat = this.windowTexture.repeat
+        this.windowTexture.offset.set(
+            0.5 - repeat.x * (cos * 0.5 + sin * 0.5),
+            0.5 - repeat.y * (-sin * 0.5 + cos * 0.5)
+        )
     }
     /**
      * updates the spotlight helper after a light/target change

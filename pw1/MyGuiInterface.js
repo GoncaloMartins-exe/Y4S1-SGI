@@ -52,6 +52,12 @@ class MyGuiInterface  {
         planeFolder.add(this.contents, 'planeShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updatePlaneShininess(value) } );
         planeFolder.open();
 
+        // adds a folder to the gui interface for the window texture
+        const windowFolder = this.datgui.addFolder( 'Window Texture' );
+        windowFolder.add(this.contents, 'windowWrapMode', [ 'Clamp to Edge', 'Repeat' ]).name("wrap mode").onChange( (value) => { this.contents.updateWindowWrapMode(value) } );
+        windowFolder.add(this.contents, 'windowUpsideDown').name("upside down").onChange( (value) => { this.contents.updateWindowRotation(value) } );
+        windowFolder.open();
+
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         cameraFolder.add(this.app, 'activeCameraName', [ 'Perspective', 'Left', 'Top', 'Front', 'Right', 'Back' ] ).name("active camera");
