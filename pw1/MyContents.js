@@ -56,6 +56,10 @@ class MyContents  {
         this.windowUpsideDown = false
         this.windowTexture = null
         this.windowMaterial = null
+
+        this.landscapeTexture = null
+        this.landscapeMaterial = null
+        this.landscapeHeightRatio = 0.5
     }
 
     /**
@@ -113,6 +117,24 @@ class MyContents  {
             shininess: 20,
             side: THREE.DoubleSide,
             map: this.windowTexture
+        })
+    }
+
+    /**
+     * builds the landscape window material for the opposite wall
+     */
+    buildLandscapeWindowMaterial() {
+        this.landscapeTexture = this.textureLoader.load('textures/landscape.jpg')
+        this.landscapeTexture.colorSpace = THREE.SRGBColorSpace
+
+        this.landscapeMaterial = new THREE.MeshPhongMaterial({
+            color: "#ffffff",
+            emissive: "#ffffff",
+            emissiveMap: this.landscapeTexture,
+            emissiveIntensity: 1,
+            shininess: 20,
+            side: THREE.DoubleSide,
+            map: this.landscapeTexture
         })
     }
 
@@ -175,6 +197,15 @@ class MyContents  {
         for (const wall of this.walls) {
             this.app.scene.add(wall)
         }
+
+        // Window with the landscape image centered on the front wall
+        const landscapeWidth = this.roomDepth * this.landscapeHeightRatio
+        const landscapeHeight = this.wallHeight * this.landscapeHeightRatio
+        const landscapeGeometry = new THREE.PlaneGeometry(landscapeWidth, landscapeHeight)
+        const landscapeMesh = new THREE.Mesh(landscapeGeometry, this.landscapeMaterial)
+        landscapeMesh.position.set(0, halfHeight, halfDepth - 0.01)
+        landscapeMesh.rotation.y = Math.PI
+        this.app.scene.add(landscapeMesh)
 
         // Exercise 5.1: tapestry
         const tapestryGeometry = new THREE.PlaneGeometry(6, 3)
@@ -294,6 +325,7 @@ class MyContents  {
         this.buildFloorMaterial()
         this.buildMirroredMaterial()
         this.buildWindowMaterial()
+        this.buildLandscapeWindowMaterial()
         this.buildRoom()
 
         // MyTable is a compound Object3D; only the complete table is added here.
