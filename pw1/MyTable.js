@@ -6,6 +6,10 @@ class MyTable extends THREE.Object3D {
     constructor() {
         super()
 
+        const textureLoader = new THREE.TextureLoader()
+        const woodTexture = textureLoader.load('textures/wood.jpg')
+        woodTexture.colorSpace = THREE.SRGBColorSpace
+
         const tabletopWidth = 4
         const tabletopHeight = 0.25
         const tabletopDepth = 2.5
@@ -17,7 +21,7 @@ class MyTable extends THREE.Object3D {
             tabletopDepth
         )
         const tabletopMaterial = new THREE.MeshPhongMaterial({
-            color: "#8b5a2b",
+            map: woodTexture,
             specular: "#444444",
             shininess: 30
         })
