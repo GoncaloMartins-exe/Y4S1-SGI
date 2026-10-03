@@ -60,6 +60,9 @@ class MyContents  {
         this.landscapeTexture = null
         this.landscapeMaterial = null
         this.landscapeHeightRatio = 0.5
+
+        this.woodTexture = null
+        this.woodMaterial = null
     }
 
     /**
@@ -136,6 +139,15 @@ class MyContents  {
             side: THREE.DoubleSide,
             map: this.landscapeTexture
         })
+
+        this.woodTexture = this.textureLoader.load('textures/wood.jpg')
+        this.woodTexture.colorSpace = THREE.SRGBColorSpace
+        this.woodMaterial = new THREE.MeshPhongMaterial({
+            color: "#ffffff",
+            specular: "#222222",
+            shininess: 10,
+            map: this.woodTexture
+        })
     }
 
     /**
@@ -207,6 +219,8 @@ class MyContents  {
         landscapeMesh.rotation.y = Math.PI
         this.app.scene.add(landscapeMesh)
 
+        this.buildWindowFrame(landscapeWidth, landscapeHeight, halfDepth, halfHeight)
+
         // Exercise 5.1: tapestry
         const tapestryGeometry = new THREE.PlaneGeometry(6, 3)
         const tapestry = new THREE.Mesh(tapestryGeometry, this.mirroredMaterial)
@@ -273,6 +287,34 @@ class MyContents  {
         const partialCone = new THREE.Mesh(coneGeometry, partialMaterial)
         partialCone.position.set(3, 0.6, -3)
         this.app.scene.add(partialCone)
+    }
+
+    buildWindowFrame(landscapeWidth, landscapeHeight, halfDepth, halfHeight) {
+        const frameWidth = 0.2
+        const frameThickness = 0.1
+
+        const topBottomGeo = new THREE.BoxGeometry(landscapeWidth + 2 * frameWidth, frameWidth, frameThickness)
+        const leftRightGeo = new THREE.BoxGeometry(frameWidth, landscapeHeight, frameThickness)
+
+        // Superior Frame
+        const topFrame = new THREE.Mesh(topBottomGeo, this.woodMaterial)
+        topFrame.position.set(0, halfHeight + landscapeHeight / 2 + frameWidth / 2, halfDepth - frameThickness / 2 - 0.01)
+        this.app.scene.add(topFrame)
+
+        // Inferior Frame
+        const bottomFrame = new THREE.Mesh(topBottomGeo, this.woodMaterial)
+        bottomFrame.position.set(0, halfHeight - landscapeHeight / 2 - frameWidth / 2, halfDepth - frameThickness / 2 - 0.01)
+        this.app.scene.add(bottomFrame)
+
+        // Right Frame
+        const rightFrame = new THREE.Mesh(leftRightGeo, this.woodMaterial)
+        rightFrame.position.set(-landscapeWidth / 2 - frameWidth / 2, halfHeight, halfDepth - frameThickness / 2 - 0.01)
+        this.app.scene.add(rightFrame)
+
+        // Left Frame
+        const leftFrame = new THREE.Mesh(leftRightGeo, this.woodMaterial)
+        leftFrame.position.set(landscapeWidth / 2 + frameWidth / 2, halfHeight, halfDepth - frameThickness / 2 - 0.01)
+        this.app.scene.add(leftFrame)
     }
 
     /**
