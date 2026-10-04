@@ -6,11 +6,11 @@
 
 ## PW1 - A
 
-Não observei diferenças visuais ao alterar a ordem das linhas que atribuem **position**, **rotation** e **scale**. Estas linhas apenas alteram propriedades do objeto antes da renderização. O Three.js constrói posteriormente a matriz do objeto usando uma ordem de composição definida. Contudo, a ordem pode fazer diferença quando usamos operações incrementais que multiplicam diretamente as transformações.
+I did not notice any visual difference when I changed the order of the lines setting **position**, **rotation**, and **scale**. I was only assigning values to the object's properties, and Three.js uses those values to build its transformation matrix before rendering. So changing the order of these assignments did not change the final result.
 
 ## PW1 - B
 
-Atribuir duas vezes o mesmo valor a **rotation.x** não acumulou a rotação, porque a segunda atribuição substituiu o valor anterior. Assim, a rotação permaneceu em 30°. Pelo contrário, chamar **rotateX()** duas vezes acumulou as rotações, produzindo uma rotação total de 60°. Este comportamento é semelhante ao WebGL/WebCGF, onde chamadas sucessivas de rotação multiplicam a transformação atual. Portanto, **rotateX()** é uma operação relativa, enquanto **rotation.x = ...** define um ângulo absoluto.
+Setting **rotation.x** to 30° twice did not add the angles: the second assignment just set the same value again, so the box stayed at 30°. When I called **rotateX()** twice with 30° each time, the rotations accumulated and the box ended up rotated by 60°. This is similar to WebGL/WebCGF, where successive rotation calls are combined. The difference is that assigning **rotation.x** sets an absolute angle, while **rotateX()** rotates the object relative to its current orientation.
 
 ## PW1 - C
 

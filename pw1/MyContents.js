@@ -42,8 +42,7 @@ class MyContents  {
         this.walls = []
         this.wallMaterial = new THREE.MeshPhongMaterial({
             color: "#d8c9b5",
-            specular: "#333333",
-            shininess: 20,
+            specular: "#000000",
             side: THREE.DoubleSide
         })
 
@@ -116,8 +115,7 @@ class MyContents  {
         this.updateWindowRotation(this.windowUpsideDown)
         this.windowMaterial = new THREE.MeshPhongMaterial({
             color: "#ffffff",
-            specular: "#333333",
-            shininess: 20,
+            specular: "#000000",
             side: THREE.DoubleSide,
             map: this.windowTexture
         })
@@ -328,17 +326,10 @@ class MyContents  {
             this.axis = new MyAxis(this)
             this.app.scene.add(this.axis)
         }
-/* ____________________________________________________________________________________________
-        // add a point light on top of the model
-        const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
-        pointLight.position.set( 0, -20, 0 );
-        this.app.scene.add( pointLight );
-
-        // add a point light helper for the previous point light
-        const sphereSize = 0.5;
-        const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        this.app.scene.add( pointLightHelper );
-   ____________________________________________________________________________________________ */
+        // The point light is placed at the bulb of the lamp on the table.
+        this.pointLight = new THREE.PointLight( 0xfff2c2, 25, 8, 2 );
+        this.pointLight.position.set( 0, 3.53, 0 );
+        this.app.scene.add( this.pointLight );
 
         this.directionalLight = new THREE.DirectionalLight( 0xffffff, 15 );
         this.directionalLight.position.set( 5, 10, 2 );
