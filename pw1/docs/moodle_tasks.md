@@ -27,8 +27,11 @@ After the light source was moved it was below the floor so it no longer receives
 ## PW1 - D
 
 ### 1
+Yes, when only the directional light was on the scene went dark with a small light focus only for the target. When disabling the spotlight barely any change was noticed. After the position was set to (5,3,2) and the target to 3, the cone was almost horizontal and the lit area was unusual.
 
 ### 2
+The helper is not updated automatically, so it needs an update() after making changes to angle, position, distance, etc. Also penumbra had no effect on the helper because it only uses distance and angle.
+When disabling the checkbox “visible” didn’t hide the helper so the cone stayed visible in the scene.
 
 ## PW1 - E
 
