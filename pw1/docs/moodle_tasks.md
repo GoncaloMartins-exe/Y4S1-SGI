@@ -31,3 +31,7 @@ After the light source was moved it was below the floor so it no longer receives
 ### 2
 
 ## PW1 - E
+
+Yes, the changes of the wrap mode were visible in real time, but only after setting **texture.needsUpdate = true**. Changing only **wrapS** and **wrapT** is not enough, because the wrap mode is applied when the texture is sent to the GPU, which had already happened. Setting **needsUpdate** makes the texture be updated on the next render.
+
+The wrap mode is changed through a dropdown in the GUI that switches the window texture between **Clamp to Edge** and **Repeat**. With Clamp to Edge the window only appears once, centered on the wall, and the rest of the wall is filled with the edge pixels of the image stretched out. With Repeat the whole wall is filled with copies of the window.

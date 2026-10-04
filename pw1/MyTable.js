@@ -38,10 +38,11 @@ class MyTable extends THREE.Object3D {
             legHeight,
             16         
         )
+        // specular material on the table legs
         const legMaterial = new THREE.MeshPhongMaterial({
-            color: "#5c3a21",
-            specular: "#333333",
-            shininess: 20
+            color: "#6b7079",
+            specular: "#ffffff",
+            shininess: 30
         })
 
         const legInset = 0.3

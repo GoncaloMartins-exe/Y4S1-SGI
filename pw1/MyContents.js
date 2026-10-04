@@ -228,23 +228,34 @@ class MyContents  {
     }
 
     buildGeometricDecorations() {
-        
+
+        // wall circle: clock
+        const clockTexture = this.textureLoader.load('textures/clock.png')
+        clockTexture.colorSpace = THREE.SRGBColorSpace
         const circleGeometry = new THREE.CircleGeometry(0.7, 32)
         const circleMaterial = new THREE.MeshPhongMaterial({
-            color: "#4f86c6",
-            specular: "#555555",
-            shininess: 30,
-            side: THREE.DoubleSide
+            color: "#ffffff",
+            specular: "#222222",
+            shininess: 10,
+            map: clockTexture
         })
         const wallCircle = new THREE.Mesh(circleGeometry, circleMaterial)
-        wallCircle.position.set(0, 3.6, -this.roomDepth / 2 + 0.01)
+        wallCircle.position.set(0, 3.6, -this.roomDepth / 2 + 0.06)
         this.app.scene.add(wallCircle)
 
+        // clock plate: wood
+        const rimGeometry = new THREE.CylinderGeometry(0.78, 0.78, 0.08, 48)
+        const rim = new THREE.Mesh(rimGeometry, this.woodMaterial)
+        rim.rotation.x = Math.PI / 2
+        rim.position.set(0, 3.6, -this.roomDepth / 2 + 0.005)
+        this.app.scene.add(rim)
+
+        // octahedron: polished gem
         const polyhedronGeometry = new THREE.OctahedronGeometry(0.35)
         const polyhedronMaterial = new THREE.MeshPhongMaterial({
-            color: "#55aa77",
-            specular: "#888888",
-            shininess: 60
+            color: "#7fd8c4",
+            specular: "#ffffff",
+            shininess: 150
         })
         const polyhedron = new THREE.Mesh(polyhedronGeometry, polyhedronMaterial)
         polyhedron.position.set(1.2, 2.85, 0)
@@ -252,10 +263,32 @@ class MyContents  {
     }
 
     buildPartialGeometries() {
-        const partialMaterial = new THREE.MeshPhongMaterial({
-            color: "#d98236",
-            specular: "#666666",
-            shininess: 40,
+        // partial sphere: gold
+        const goldMaterial = new THREE.MeshPhongMaterial({
+            color: "#8a6a1f",
+            specular: "#ffd36b",
+            shininess: 90,
+            side: THREE.DoubleSide
+        })
+
+        // partial cylinder: wood
+        const cylinderWoodTexture = this.textureLoader.load('textures/wood.jpg')
+        cylinderWoodTexture.colorSpace = THREE.SRGBColorSpace
+        cylinderWoodTexture.wrapS = THREE.RepeatWrapping
+        cylinderWoodTexture.repeat.set(2, 1)
+        const cylinderWoodMaterial = new THREE.MeshPhongMaterial({
+            color: "#ffffff",
+            specular: "#222222",
+            shininess: 15,
+            side: THREE.DoubleSide,
+            map: cylinderWoodTexture
+        })
+
+        // partial cone: ceramic blue
+        const ceramicMaterial = new THREE.MeshPhongMaterial({
+            color: "#2f5d8a",
+            specular: "#cccccc",
+            shininess: 120,
             side: THREE.DoubleSide
         })
 
@@ -264,7 +297,7 @@ class MyContents  {
             0, Math.PI,
             0, Math.PI
         )
-        const partialSphere = new THREE.Mesh(sphereGeometry, partialMaterial)
+        const partialSphere = new THREE.Mesh(sphereGeometry, goldMaterial)
         partialSphere.position.set(-3, 0.6, -3)
         this.app.scene.add(partialSphere)
 
@@ -273,7 +306,7 @@ class MyContents  {
             32, 1, false,
             0, Math.PI
         )
-        const partialCylinder = new THREE.Mesh(cylinderGeometry, partialMaterial)
+        const partialCylinder = new THREE.Mesh(cylinderGeometry, cylinderWoodMaterial)
         partialCylinder.position.set(0, 0.6, -3)
         this.app.scene.add(partialCylinder)
 
@@ -282,7 +315,7 @@ class MyContents  {
             32, 1, false,
             0, Math.PI
         )
-        const partialCone = new THREE.Mesh(coneGeometry, partialMaterial)
+        const partialCone = new THREE.Mesh(coneGeometry, ceramicMaterial)
         partialCone.position.set(3, 0.6, -3)
         this.app.scene.add(partialCone)
     }

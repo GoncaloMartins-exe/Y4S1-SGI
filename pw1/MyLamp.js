@@ -5,20 +5,22 @@ class MyLamp extends THREE.Object3D {
     constructor() {
         super()
 
+        // lamp base and stem: brass
         const metalMaterial = new THREE.MeshPhongMaterial({
-            color: "#3f4652",
-            specular: "#aaaaaa",
+            color: "#7a5c2e",
+            specular: "#e0b866",
             shininess: 80
         })
+        // bulb: glowing
         const bulbMaterial = new THREE.MeshPhongMaterial({
             color: "#fff2a8",
-            emissive: "#5a4a18",
-            shininess: 50
+            emissive: "#ffe9a0"
         })
+        // lampshade: fabric
         const shadeMaterial = new THREE.MeshPhongMaterial({
             color: "#b33a3a",
-            specular: "#444444",
-            shininess: 25,
+            specular: "#000000",
+            emissive: "#3a1010",
             side: THREE.DoubleSide
         })
 
