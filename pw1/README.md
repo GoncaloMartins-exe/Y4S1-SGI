@@ -82,3 +82,9 @@ a
 | `pw1/MyTable.js` — posições das pernas         | Como realizar o cálculo de`legInset`, `legX` e `legZ` para o posicionamento das pernas | Codex      | 🟩 Atividade formativa |
 | `pw1/MyTable.js` e `pw1/MyLamp.js` — materiais | Discussão de cores, reflexos e materiais para os objetos da cena                              | Codex      | 🟩 Brainstorming       |
 | `pw1/MyContents.js` — luzes em `init()`        | Discussão da posição e da cor da luz pontual junto ao candeeiro                             | Codex      | 🟩 Brainstorming       |
+| `pw1/MyContents.js` — wrapping de texturas     | Pesquisa na documentação do Three.js sobre `RepeatWrapping`, `MirroredRepeatWrapping`, `ClampToEdgeWrapping` e `repeat` | Claude     | 🟩 Assistência na pesquisa |
+| `pw1/MyContents.js` — `updateWindowWrapMode()` | Identificação do motivo pelo qual a mudança de `wrapS`/`wrapT` não era visível em tempo real (falta de `needsUpdate`) | Claude     | 🟩 Debugging assistido |
+| `pw1/MyContents.js` — `updateWindowRotation()` | Identificação do problema da janela ficar descentrada após rodar a textura (ajuste do `offset`) | Claude     | 🟩 Debugging assistido |
+| `pw1/MyContents.js` — decorações e geometrias parciais | Ideias de materiais para o relógio com aro de madeira, a gema, e a esfera, cilindro e cone parciais (ouro, madeira, cerâmica) | Claude     | 🟩 Brainstorming       |
+| `pw1/MyLamp.js` e `pw1/MyTable.js` — materiais | Ideias para o latão do candeeiro, a lâmpada emissiva, o abajur em tecido e as pernas especulares da mesa | Claude     | 🟩 Brainstorming       |
+| `pw1/docs/moodle_tasks.md` — PW1-E               | Correção linguística da resposta sobre o wrap mode e `needsUpdate`                           | Claude     | 🟩 Apoio linguístico  |
