@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
+import { Tree } from './objects/Tree.js';
 
 /**
  *  This class contains the contents of out application
@@ -51,6 +52,9 @@ class MyContents  {
 
         this.terrain = new Terrain({width: 500, depth: 500});
         this.app.scene.add(this.terrain);
+
+        this.tree = new Tree({width: 0.5, height: 2});
+        this.app.scene.add(this.tree);
     }
     
     /**
