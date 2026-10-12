@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
+import { Terrain } from './objects/Terrain.js';
 
 /**
  *  This class contains the contents of out application
@@ -70,14 +71,9 @@ class MyContents  {
         this.app.scene.add( ambientLight );
 
         this.buildBox()
-        
-        // Create a Plane Mesh with basic material
-        
-        let plane = new THREE.PlaneGeometry( 10, 10 );
-        this.planeMesh = new THREE.Mesh( plane, this.planeMaterial );
-        this.planeMesh.rotation.x = -Math.PI / 2;
-        this.planeMesh.position.y = -0;
-        this.app.scene.add( this.planeMesh );
+
+        this.terrain = new Terrain({width: 500, depth: 500});
+        this.app.scene.add(this.terrain);
     }
     
     /**
