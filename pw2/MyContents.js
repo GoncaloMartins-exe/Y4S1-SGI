@@ -3,6 +3,7 @@ import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
 import { Tree } from './objects/Tree.js';
 import { Log } from './objects/Log.js';
+import { Rock } from './objects/Rock.js';
 
 /**
  *  This class contains the contents of out application
@@ -61,6 +62,10 @@ class MyContents  {
         this.log = new Log({radius: 0.2, length: 2});
         this.log.position.set(5, 0, 3);
         this.app.scene.add(this.log);
+
+        this.rock = new Rock({ width: 2, height: 1.5, depth: 2, texturePath: "textures/rock.png" });
+        this.rock.position.set(-4, 0, 2);
+        this.app.scene.add(this.rock);
     }
     
     /**
