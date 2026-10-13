@@ -7,6 +7,15 @@ import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
 
+import { 
+    TERRAIN_CONSTANTS, 
+    TREE_CONSTANTS, 
+    BAT_CONSTANTS, 
+    PARTICLES_CONSTANTS, 
+    ROCK_CONSTANTS,
+    LOG_CONSTANTS
+} from './MyConstants.js';
+
 /**
  *  This class contains the contents of out application
  */
@@ -54,10 +63,19 @@ class MyContents  {
         const ambientLight = new THREE.AmbientLight( 0x555555 );
         this.app.scene.add( ambientLight );
 
-        this.terrain = new Terrain({ width: 500, depth: 500 });
+        this.terrain = new Terrain({
+            width: TERRAIN_CONSTANTS.WIDTH,
+            depth: TERRAIN_CONSTANTS.DEPTH,
+            color: TERRAIN_CONSTANTS.COLOR
+        });
         this.app.scene.add(this.terrain);
 
-        this.particles = new AirborneParticles({ count: 8200, width: 500, depth: 500, height: 12 });
+        this.particles = new AirborneParticles({
+            count: PARTICLES_CONSTANTS.COUNT,
+            width: PARTICLES_CONSTANTS.WIDTH,
+            depth: PARTICLES_CONSTANTS.DEPTH,
+            height: PARTICLES_CONSTANTS.HEIGHT
+        });
         this.app.scene.add(this.particles);
 
         // Forest Group _____________________________________________________________
@@ -71,8 +89,8 @@ class MyContents  {
             const radius = minForestRadius + Math.random() * 2.5;
             
             const tree = new Tree({ 
-                width: 0.4 + Math.random() * 0.3, 
-                height: 2.2 + Math.random() * 1.5 
+                width: TREE_CONSTANTS.WIDTH + Math.random() * 0.3, 
+                height: TREE_CONSTANTS.HEIGHT + Math.random() * 1.5 
             });
 
             tree.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
@@ -87,14 +105,14 @@ class MyContents  {
         // Ground Group _____________________________________________________________
         this.groundGroup = new THREE.Group();
 
-        const rock1 = new Rock({ radius: 0.8, texturePath: "textures/rock.png" });
+        const rock1 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
         rock1.position.set(-1.2, 0, 0); // left
 
-        const rock2 = new Rock({ radius: 0.5, texturePath: "textures/rock.png" });
+        const rock2 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
         rock2.position.set(1.5, 0, 0.8); // right + front
 
-        const log1 = new Log({ radius: 0.2, length: 2.5 });
-        log1.position.set(0, 0, -1.5); // back
+        const log1 = new Log({ radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH });
+        log1.position.set(0, 0, -3.5); // back
         log1.rotation.y = Math.PI / 4;
 
         this.groundGroup.add(rock1, rock2, log1);
@@ -108,7 +126,7 @@ class MyContents  {
         const minBatRadius = 2.0;
 
         for (let i = 0; i < numBats; i++) {
-            const bat = new Bat({ scale: 0.8, color: "#1a1a1a" });
+            const bat = new Bat({ scale: BAT_CONSTANTS.SCALE, color: BAT_CONSTANTS.COLOR });
 
             const angle = (i / numBats) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
             const radius = minBatRadius + Math.random() * 2.0;

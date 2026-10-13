@@ -1,0 +1,38 @@
+export const TERRAIN_CONSTANTS = Object.freeze({
+    WIDTH: 500,
+    DEPTH: 500,
+    COLOR: "#3f5a32"
+});
+
+export const TREE_CONSTANTS = Object.freeze({
+    WIDTH: 0.4,
+    HEIGHT: 2.2,
+    COLOR_LOG: "#664507",
+    COLOR_LEAF: "#226607"
+});
+
+export const LOG_CONSTANTS = Object.freeze({
+    RADIUS: 0.4,
+    LENGTH: 5,
+    COLOR: "#664507"
+});
+
+export const ROCK_CONSTANTS = Object.freeze({
+    RADIUS: 0.8,
+    TEXTURE_PATH: "textures/rock.png"
+});
+
+export const BAT_CONSTANTS = Object.freeze({
+    SCALE: 0.8,
+    COLOR: "#222222"
+});
+
+export const PARTICLES_CONSTANTS = Object.freeze({
+    COUNT: 800,
+    WIDTH: 40,
+    DEPTH: 40,
+    HEIGHT: 12,
+    SIZE: 0.08,
+    COLOR: "#ffffff",
+    OPACITY: 0.6
+});
