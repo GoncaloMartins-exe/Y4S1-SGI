@@ -54,27 +54,73 @@ class MyContents  {
         const ambientLight = new THREE.AmbientLight( 0x555555 );
         this.app.scene.add( ambientLight );
 
-        this.terrain = new Terrain({width: 500, depth: 500});
+        this.terrain = new Terrain({ width: 500, depth: 500 });
         this.app.scene.add(this.terrain);
-
-        this.tree = new Tree({width: 0.5, height: 2});
-        this.tree.position.set(0, 0, 5);
-        this.app.scene.add(this.tree);
-
-        this.log = new Log({radius: 0.2, length: 2});
-        this.log.position.set(5, 0, 3);
-        this.app.scene.add(this.log);
-
-        this.rock = new Rock({ width: 2, height: 1.5, depth: 2, texturePath: "textures/rock.png" });
-        this.rock.position.set(-4, 0, 2);
-        this.app.scene.add(this.rock);
-
-        this.bat = new Bat({ scale: 1, color: "#1a1a1a" });
-        this.bat.position.set(0, 5, 3);
-        this.app.scene.add(this.bat);
 
         this.particles = new AirborneParticles({ count: 8200, width: 500, depth: 500, height: 12 });
         this.app.scene.add(this.particles);
+
+        // Forest Group _____________________________________________________________
+        this.forestGroup = new THREE.Group();
+
+        const numTrees = 5;
+        const minForestRadius = 2.5;
+
+        for (let i = 0; i < numTrees; i++) {
+            const angle = (i / numTrees) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+            const radius = minForestRadius + Math.random() * 2.5;
+            
+            const tree = new Tree({ 
+                width: 0.4 + Math.random() * 0.3, 
+                height: 2.2 + Math.random() * 1.5 
+            });
+
+            tree.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            tree.rotation.y = Math.random() * Math.PI * 2;
+            this.forestGroup.add(tree);
+        }
+
+        this.forestGroup.position.set(10, 0, -10);
+        this.app.scene.add(this.forestGroup);
+
+
+        // Ground Group _____________________________________________________________
+        this.groundGroup = new THREE.Group();
+
+        const rock1 = new Rock({ radius: 0.8, texturePath: "textures/rock.png" });
+        rock1.position.set(-1.2, 0, 0); // left
+
+        const rock2 = new Rock({ radius: 0.5, texturePath: "textures/rock.png" });
+        rock2.position.set(1.5, 0, 0.8); // right + front
+
+        const log1 = new Log({ radius: 0.2, length: 2.5 });
+        log1.position.set(0, 0, -1.5); // back
+        log1.rotation.y = Math.PI / 4;
+
+        this.groundGroup.add(rock1, rock2, log1);
+        this.groundGroup.position.set(-5, 0, 5);
+        this.app.scene.add(this.groundGroup);
+
+        // Bat Group ________________________________________________________________
+        this.batColonyGroup = new THREE.Group();
+
+        const numBats = 6;
+        const minBatRadius = 2.0;
+
+        for (let i = 0; i < numBats; i++) {
+            const bat = new Bat({ scale: 0.8, color: "#1a1a1a" });
+
+            const angle = (i / numBats) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+            const radius = minBatRadius + Math.random() * 2.0;
+            const heightOffset = (Math.random() - 0.5) * 1.2;
+
+            bat.position.set(Math.cos(angle) * radius, heightOffset, Math.sin(angle) * radius);
+            bat.rotation.y = angle + Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+            this.batColonyGroup.add(bat);
+        }
+
+        this.batColonyGroup.position.set(0, 6, 2);
+        this.app.scene.add(this.batColonyGroup);
     }
     
     /**
