@@ -4,6 +4,7 @@ import { Terrain } from './objects/Terrain.js';
 import { Tree } from './objects/Tree.js';
 import { Log } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
+import { Bat } from './objects/Bat.js';
 
 /**
  *  This class contains the contents of out application
@@ -66,6 +67,10 @@ class MyContents  {
         this.rock = new Rock({ width: 2, height: 1.5, depth: 2, texturePath: "textures/rock.png" });
         this.rock.position.set(-4, 0, 2);
         this.app.scene.add(this.rock);
+
+        this.bat = new Bat({ scale: 1, color: "#1a1a1a" });
+        this.bat.position.set(0, 5, 3);
+        this.app.scene.add(this.bat);
     }
     
     /**
