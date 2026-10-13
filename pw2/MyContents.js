@@ -5,6 +5,7 @@ import { Tree } from './objects/Tree.js';
 import { Log } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
+import { AirborneParticles } from './objects/AirborneParticles.js';
 
 /**
  *  This class contains the contents of out application
@@ -71,6 +72,9 @@ class MyContents  {
         this.bat = new Bat({ scale: 1, color: "#1a1a1a" });
         this.bat.position.set(0, 5, 3);
         this.app.scene.add(this.bat);
+
+        this.particles = new AirborneParticles({ count: 8200, width: 500, depth: 500, height: 12 });
+        this.app.scene.add(this.particles);
     }
     
     /**
@@ -104,7 +108,9 @@ class MyContents  {
      * 
      */
     update() {
-
+        if (this.particles) {
+            this.particles.update();
+        }
     }
 
 }
