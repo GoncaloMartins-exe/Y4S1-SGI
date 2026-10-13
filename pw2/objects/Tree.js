@@ -67,6 +67,42 @@ class Tree extends THREE.Object3D {
         this.add(this.canopy);
         this.add(this.canopy2);
         this.add(this.branch);
+        this.addHangingFoliage(canopyY, canopyRadius, canopyScaleXZ, canopyRadius2);
+    }
+
+    addHangingFoliage(canopyY, canopyRadius, canopyScaleXZ, canopyRadius2) {
+        const protrusion = 0.8;
+
+        // Center Y of a downward-pointing cone whose tip sticks out below the surface
+        const coneCenterY = (surfaceBottomY, length) =>
+            surfaceBottomY - length * protrusion + length / 2;
+
+        // Main canopy
+        const lengthMain = canopyRadius * 2;
+        const radiusMain = canopyRadius * 0.22;
+        const geometryMain = new THREE.ConeGeometry(radiusMain, lengthMain, 3);
+
+        const countMain = 3;
+        const fracMain = 0.75;
+
+        for (let i = 0; i < countMain; i++) {
+            const angle = (i / countMain) * Math.PI * 2 + Math.PI / 3; // added offset to avoid cut through (Math.PI / 3) where 3 is the number of spikes
+            const frac = fracMain * (i % 2 === 0 ? 1 : 0.7);
+
+            const x = Math.cos(angle) * frac * canopyRadius * canopyScaleXZ;
+            const z = Math.sin(angle) * frac * canopyRadius;
+
+            const surfaceY = canopyY - canopyRadius * Math.sqrt(1 - frac * frac);
+            const y = coneCenterY(surfaceY, lengthMain);
+
+            const hanging = new THREE.Mesh(geometryMain, this.leafMaterial);
+            hanging.position.set(x, y, z);
+            hanging.rotation.z = Math.PI + Math.sin(angle) * 0.1;
+            hanging.rotation.x = Math.cos(angle) * 0.1;
+            hanging.castShadow = true;
+
+            this.add(hanging);
+        }
     }
 }
 
