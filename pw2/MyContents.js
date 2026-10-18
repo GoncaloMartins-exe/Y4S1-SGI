@@ -6,14 +6,18 @@ import { Log } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
+import { Mushroom } from './objects/Mushroom.js';
+import { Bush } from './objects/Bush.js';
 
-import { 
-    TERRAIN_CONSTANTS, 
-    TREE_CONSTANTS, 
-    BAT_CONSTANTS, 
-    PARTICLES_CONSTANTS, 
+import {
+    TERRAIN_CONSTANTS,
+    TREE_CONSTANTS,
+    BAT_CONSTANTS,
+    PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
-    LOG_CONSTANTS
+    LOG_CONSTANTS,
+    MUSHROOM_CONSTANTS,
+    BUSH_CONSTANTS
 } from './MyConstants.js';
 
 /**
@@ -28,6 +32,8 @@ class MyContents  {
     constructor(app) {
         this.app = app
         this.axis = null
+
+        this.wireframe = false
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -81,24 +87,37 @@ class MyContents  {
         // Forest Group _____________________________________________________________
         this.forestGroup = new THREE.Group();
 
-        const numTrees = 5;
-        const minForestRadius = 2.5;
+        const treeLayout = [
+            // [x, z, rotY, scale]
+            [-6.0, -5.0, 0.3, 1.10],
+            [-2.0, -7.5, 1.7, 1.30],
+            [ 3.0, -6.5, 4.0, 1.00],
+            [ 7.0, -3.0, 2.2, 1.20],
+            [ 7.5,  3.0, 5.1, 0.90],
+            [ 4.0,  7.0, 0.9, 1.15],
+            [-1.5,  7.5, 3.3, 1.00],
+            [-6.5,  4.5, 2.6, 1.25],
+            [-8.0, -0.5, 5.8, 0.95]
+        ];
 
-        for (let i = 0; i < numTrees; i++) {
-            const angle = (i / numTrees) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-            const radius = minForestRadius + Math.random() * 2.5;
-            
-            const tree = new Tree({ 
-                width: TREE_CONSTANTS.WIDTH + Math.random() * 0.3, 
-                height: TREE_CONSTANTS.HEIGHT + Math.random() * 1.5 
-            });
-
-            tree.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
-            tree.rotation.y = Math.random() * Math.PI * 2;
+        this.trees = [];
+        for (const [x, z, rotY, scale] of treeLayout) {
+            const tree = new Tree({ width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT });
+            tree.position.set(x, 0, z);
+            tree.rotation.y = rotY;
+            tree.scale.setScalar(scale);
+            this.trees.push(tree);
             this.forestGroup.add(tree);
         }
 
-        this.forestGroup.position.set(10, 0, -10);
+        // mushrooms at the base of a tree (added to the tree so they follow it)
+        this.trees[1].add(this.createMushroomCluster([
+            // [x, y, z, rotY, tiltZ, scale]
+            [ 0.35, 0,  0.10, 0.0,  0.10, 0.9],
+            [ 0.30, 0, -0.25, 1.5, -0.15, 0.6],
+            [-0.25, 0,  0.30, 3.0,  0.05, 0.7]
+        ]));
+
         this.app.scene.add(this.forestGroup);
 
 
@@ -106,18 +125,64 @@ class MyContents  {
         this.groundGroup = new THREE.Group();
 
         const rock1 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
-        rock1.position.set(-1.2, 0, 0); // left
+        rock1.position.set(-2.8, 0, 1.5);
+        rock1.rotation.y = 0.6;
+        rock1.scale.set(1.3, 1.0, 1.1);
 
         const rock2 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
-        rock2.position.set(1.5, 0, 0.8); // right + front
+        rock2.position.set(2.4, 0, 2.0);
+        rock2.rotation.y = 2.1;
+        rock2.scale.setScalar(0.8);
+
+        const rock3 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
+        rock3.position.set(-2.1, 0, 2.3);
+        rock3.scale.setScalar(0.45);
 
         const log1 = new Log({ radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH });
-        log1.position.set(0, 0, -3.5); // back
-        log1.rotation.y = Math.PI / 4;
+        log1.position.set(0.5, 0, -1.8);
+        log1.rotation.y = Math.PI / 6;
 
-        this.groundGroup.add(rock1, rock2, log1);
-        this.groundGroup.position.set(-5, 0, 5);
+        // mushrooms on the log, positions are relative to the log
+        const logTop = LOG_CONSTANTS.RADIUS * 2;
+        this.mushroomCluster = this.createMushroomCluster([
+            // [x, y, z, rotY, tiltZ, scale]
+            [-1.6, logTop - 0.05, 0.1,  0.0,  0.15, 1.0],  // on top
+            [-1.3, logTop - 0.05, -0.1, 1.2, -0.10, 0.7],
+            [ 1.2, logTop - 0.05, 0.0,  2.1,  0.05, 0.8],
+            [ 0.4, 0, LOG_CONSTANTS.RADIUS + 0.3, 0.5, 0.00, 1.4], // on the ground
+            [ 0.7, 0, LOG_CONSTANTS.RADIUS + 0.5, 2.8, 0.20, 0.9],
+            [ 0.2, 0, LOG_CONSTANTS.RADIUS + 0.6, 4.0, -0.15, 0.6]
+        ]);
+        log1.add(this.mushroomCluster);
+
+        this.groundGroup.add(rock1, rock2, rock3, log1);
         this.app.scene.add(this.groundGroup);
+
+
+        // Vegetation Group _________________________________________________________
+        this.vegetationGroup = new THREE.Group();
+
+        const bushLayout = [
+            // [x, z, rotY, scale]
+            [-5.2, -4.0, 0.4, 1.2],   // near trees
+            [ 2.2, -5.8, 1.9, 1.0],
+            [ 6.3,  2.0, 3.1, 1.3],
+            [-0.6,  6.6, 4.5, 0.9],
+            [-7.2,  0.8, 2.3, 1.1],
+            [-4.3,  0.6, 5.0, 0.7],   // near rocks
+            [ 3.5,  3.1, 0.8, 0.6],
+            [-1.6, -2.6, 2.7, 0.8]    // near log
+        ];
+
+        for (const [x, z, rotY, scale] of bushLayout) {
+            const bush = new Bush({ radius: BUSH_CONSTANTS.RADIUS, color: BUSH_CONSTANTS.COLOR });
+            bush.position.set(x, 0, z);
+            bush.rotation.y = rotY;
+            bush.scale.setScalar(scale);
+            this.vegetationGroup.add(bush);
+        }
+
+        this.app.scene.add(this.vegetationGroup);
 
         // Bat Group ________________________________________________________________
         this.batColonyGroup = new THREE.Group();
@@ -141,6 +206,49 @@ class MyContents  {
         this.app.scene.add(this.batColonyGroup);
     }
     
+    /**
+     * creates a group of mushrooms
+     * @param {number[][]} layout [x, y, z, rotY, tiltZ, scale] for each mushroom
+     */
+    createMushroomCluster(layout) {
+        const cluster = new THREE.Group();
+        for (const [x, y, z, rotY, tiltZ, scale] of layout) {
+            const mushroom = new Mushroom({
+                stemRadius: MUSHROOM_CONSTANTS.STEM_RADIUS,
+                stemHeight: MUSHROOM_CONSTANTS.STEM_HEIGHT,
+                capRadius: MUSHROOM_CONSTANTS.CAP_RADIUS,
+                colorStem: MUSHROOM_CONSTANTS.COLOR_STEM,
+                colorCap: MUSHROOM_CONSTANTS.COLOR_CAP
+            });
+            mushroom.position.set(x, y, z);
+            mushroom.rotation.set(0, rotY, tiltZ);
+            mushroom.scale.setScalar(scale);
+            cluster.add(mushroom);
+        }
+        return cluster;
+    }
+
+    /**
+     * switches between fill and wireframe mode on all the meshes
+     * (particles are points so they don't have wireframe)
+     * @param {boolean} value true for wireframe, false for fill
+     */
+    setWireframe(value) {
+        this.wireframe = value
+        const roots = [this.terrain, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
+
+        for (const root of roots) {
+            root.traverse((object) => {
+                if (object.isMesh) {
+                    const materials = Array.isArray(object.material) ? object.material : [object.material]
+                    for (const material of materials) {
+                        material.wireframe = value
+                    }
+                }
+            })
+        }
+    }
+
     /**
      * updates the diffuse plane color and the material
      * @param {THREE.Color} value 

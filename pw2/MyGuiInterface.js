@@ -48,6 +48,13 @@ class MyGuiInterface  {
             .name("active camera")
             .onChange((cameraName) => this.app.cameraManager.setActiveCamera(cameraName));
         cameraFolder.open()
+
+        // adds a folder to switch between fill and wireframe
+        const sceneFolder = this.datgui.addFolder('Scene')
+        sceneFolder.add(this.contents, 'wireframe')
+            .name("wireframe")
+            .onChange((value) => this.contents.setWireframe(value));
+        sceneFolder.open()
     }
 }
 

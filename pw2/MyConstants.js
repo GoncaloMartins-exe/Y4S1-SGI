@@ -22,6 +22,19 @@ export const ROCK_CONSTANTS = Object.freeze({
     TEXTURE_PATH: "textures/rock.png"
 });
 
+export const MUSHROOM_CONSTANTS = Object.freeze({
+    STEM_RADIUS: 0.05,
+    STEM_HEIGHT: 0.3,
+    CAP_RADIUS: 0.15,
+    COLOR_STEM: "#e8dcc0",
+    COLOR_CAP: "#a0522d"
+});
+
+export const BUSH_CONSTANTS = Object.freeze({
+    RADIUS: 0.5,
+    COLOR: "#2f4f1f"
+});
+
 export const BAT_CONSTANTS = Object.freeze({
     SCALE: 0.8,
     COLOR: "#222222"
