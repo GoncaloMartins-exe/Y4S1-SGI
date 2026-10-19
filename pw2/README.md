@@ -1,11 +1,12 @@
-# SGI 2024/2025 - TP1
+# SGI 2025/2026 - PW2
 
-## Group: T0xG0y
+## Group: T06G06
 
-| Name             | Number    | E-Mail             |
-| ---------------- | --------- | ------------------ |
-| John Doe         | 201901010 | ...                |
-| Jane Doe         | 201901011 | ...                |
+| Name               | Number    | E-Mail            |
+| ------------------ | --------- | ----------------- |
+| Guilherme Oliveira | 202304717 | up202304717@up.pt |
+| Luís Martins      | 202304025 | up202304025@up.pt |
+| Gonçalo Martins   | 202306967 | up202306967@up.pt |
 
 ----
 ## Project information
@@ -15,6 +16,22 @@
   - (Brief description of the created scene)
   - (relative link to the scene)
 ----
+
+## Ownership Table
+
+| Element/ Feature | Owner | Number |
+| ---------------- | ----- | ------ |
+| Camera Perspectives | Luís Martins | 202304025 |
+| Bats | Gonçalo Martins | 202306967 |
+| Terrain | Gonçalo Martins | 202306967 |
+| Trees | Gonçalo Martins | 202306967 |
+| Airborne Particles | Gonçalo Martins | 202306967 |
+| Rocks | Gonçalo Martins | 202306967 |
+| Bush | Guilherme Oliveira | 202304717 |
+| Log | Gonçalo Martins | 202306967 |
+| Mushroom | Guilherme Oliveira | 202304717 |
+
+
 ## Issues/Problems
 
 - (items describing unimplemented features, bugs, problems, etc.)
