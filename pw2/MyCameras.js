@@ -137,7 +137,13 @@ class MyCameras {
 
         if (movement.lengthSq() > 0) {
             movement.normalize();
-            this.activeCamera.position.addScaledVector(movement, this.freeFlySpeed * delta);
+
+            const speed = this.freeFlyKeys.has('ShiftLeft') ||
+                        this.freeFlyKeys.has('ShiftRight')
+                ? this.freeFlySpeed * 1.5
+                : this.freeFlySpeed;
+
+            this.activeCamera.position.addScaledVector(movement, speed * delta);
         }
     }
 
