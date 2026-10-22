@@ -77,7 +77,7 @@ class MyApp  {
 
         // update the animation if contents were provided
         if (this.cameraManager.activeCamera !== undefined && this.cameraManager.activeCamera !== null) {
-            this.contents.update()
+            this.contents.update(this.cameraManager.activeCamera)
         }
 
         // render the scene

@@ -106,4 +106,48 @@ class Tree extends THREE.Object3D {
     }
 }
 
-export { Tree };
+class TreeLowPoly extends THREE.Object3D {
+    constructor({ width = 1, height = 10, colorLog = "#664507", colorLeaf = "#226607" } = {}) {
+        super();
+
+        const trunkMaterial = new THREE.MeshLambertMaterial({ color: colorLog });
+        const leafMaterial = new THREE.MeshLambertMaterial({ color: colorLeaf });
+
+        // Trunk
+        const trunkGeometry = new THREE.BoxGeometry(width, height, width);
+        const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+        trunk.position.y = height / 2;
+
+        // Parameters
+        const canopyRadius = height * 0.3;
+        const canopyScaleXZ = 1.6;
+        const canopyY = height + canopyRadius * 0.5;
+
+        // canopy 1
+        const canopy1Geometry = new THREE.BoxGeometry(
+            canopyRadius * 2 * canopyScaleXZ,
+            canopyRadius * 2,
+            canopyRadius * 2 * canopyScaleXZ
+        );
+        const canopy1 = new THREE.Mesh(canopy1Geometry, leafMaterial);
+        canopy1.position.y = canopyY;
+
+        // canopy 2
+        const canopyRadius2 = height * 0.1;
+        const canopy2Geometry = new THREE.BoxGeometry(
+            canopyRadius2 * 2,
+            canopyRadius2 * 2,
+            canopyRadius2 * 2
+        );
+        const canopy2 = new THREE.Mesh(canopy2Geometry, leafMaterial);
+        canopy2.position.set(
+            canopyRadius + canopyRadius2 * 0.4,
+            canopyY - canopyRadius,
+            0
+        );
+
+        this.add(trunk, canopy1, canopy2);
+    }
+}
+
+export { Tree, TreeLowPoly }

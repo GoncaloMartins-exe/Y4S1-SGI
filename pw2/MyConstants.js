@@ -49,3 +49,9 @@ export const PARTICLES_CONSTANTS = Object.freeze({
     COLOR: "#ffffff",
     OPACITY: 0.6
 });
+
+export const LOD_DISTANCES = Object.freeze({
+    HIGH: 0,
+    MEDIUM: 25,
+    LOW: 50
+});

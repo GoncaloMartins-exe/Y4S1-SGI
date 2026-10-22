@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
-import { Tree } from './objects/Tree.js';
+import { Tree, TreeLowPoly } from './objects/Tree.js';
 import { Log } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
@@ -17,7 +17,8 @@ import {
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
     MUSHROOM_CONSTANTS,
-    BUSH_CONSTANTS
+    BUSH_CONSTANTS,
+    LOD_DISTANCES
 } from './MyConstants.js';
 
 /**
@@ -32,6 +33,7 @@ class MyContents  {
     constructor(app) {
         this.app = app
         this.axis = null
+        this.lodObjects = []
 
         this.wireframe = false
 
@@ -102,12 +104,20 @@ class MyContents  {
 
         this.trees = [];
         for (const [x, z, rotY, scale] of treeLayout) {
-            const tree = new Tree({ width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT });
-            tree.position.set(x, 0, z);
-            tree.rotation.y = rotY;
-            tree.scale.setScalar(scale);
-            this.trees.push(tree);
-            this.forestGroup.add(tree);
+            const highTree = new Tree({ width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT });
+            const lowTree = new TreeLowPoly({ width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT });
+
+            const treeLOD = new THREE.LOD();
+            treeLOD.addLevel(highTree, LOD_DISTANCES.HIGH);
+            treeLOD.addLevel(lowTree, LOD_DISTANCES.MEDIUM);
+
+            treeLOD.position.set(x, 0, z);
+            treeLOD.rotation.y = rotY;
+            treeLOD.scale.setScalar(scale);
+
+            this.trees.push(highTree);
+            this.lodObjects.push(treeLOD);
+            this.forestGroup.add(treeLOD);
         }
 
         // mushrooms at the base of a tree (added to the tree so they follow it)
@@ -279,12 +289,38 @@ class MyContents  {
      * this method is called from the render method of the app
      * 
      */
-    update() {
+    update(camera) {
         if (this.particles) {
             this.particles.update();
         }
+
+        if (camera) {
+            for (let i = 0; i < this.lodObjects.length; i++) {
+                this.lodObjects[i].update(camera);
+            }
+        }
     }
 
+}
+
+
+function createLODObject(highDetailMesh, mediumDetailMesh, lowDetailMesh) {
+    const lod = new THREE.LOD();
+
+    // Level 0: Max detail
+    lod.addLevel(highDetailMesh, LOD_DISTANCES.HIGH);
+
+    // Level 1: Medium details
+    if (mediumDetailMesh) {
+        lod.addLevel(mediumDetailMesh, LOD_DISTANCES.MEDIUM);
+    }
+
+    // Level 2: Low details
+    if (lowDetailMesh) {
+        lod.addLevel(lowDetailMesh, LOD_DISTANCES.LOW);
+    }
+
+    return lod;
 }
 
 export { MyContents };
