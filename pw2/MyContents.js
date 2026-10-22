@@ -13,6 +13,7 @@ import {
     TERRAIN_CONSTANTS,
     TREE_CONSTANTS,
     BAT_CONSTANTS,
+    BAT_VARIANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
@@ -203,7 +204,13 @@ class MyContents  {
         const minBatRadius = 2.0;
 
         for (let i = 0; i < numBats; i++) {
-            const bat = new Bat({ scale: BAT_CONSTANTS.SCALE, color: BAT_CONSTANTS.COLOR });
+            // each bat uses one of the bat types
+            const bat = new Bat({
+                scale: BAT_CONSTANTS.SCALE,
+                color: BAT_CONSTANTS.COLOR,
+                membraneColor: BAT_CONSTANTS.MEMBRANE_COLOR,
+                ...BAT_VARIANTS[i % BAT_VARIANTS.length]
+            });
 
             const angle = (i / numBats) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
             const radius = minBatRadius + Math.random() * 2.0;
