@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
-import { Tree, TreeLowPoly } from './objects/Tree.js';
+import { Tree, TreeMidPoly, TreeLowPoly } from './objects/Tree.js';
 import { Log } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
@@ -104,12 +104,14 @@ class MyContents  {
 
         this.trees = [];
         for (const [x, z, rotY, scale] of treeLayout) {
-            const highTree = new Tree({ width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT });
-            const lowTree = new TreeLowPoly({ width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT });
+            const treeOptions = { width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT };
 
-            const treeLOD = new THREE.LOD();
-            treeLOD.addLevel(highTree, LOD_DISTANCES.HIGH);
-            treeLOD.addLevel(lowTree, LOD_DISTANCES.MEDIUM);
+            const highTree = new Tree(treeOptions);
+            const treeLOD = createLODObject(
+                highTree,
+                new TreeMidPoly(treeOptions),
+                new TreeLowPoly(treeOptions)
+            );
 
             treeLOD.position.set(x, 0, z);
             treeLOD.rotation.y = rotY;

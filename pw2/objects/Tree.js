@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HIGH_SEGMENTS, MID_SEGMENTS } from '../MyConstants.js';
 
 // Placeholder: cylinder trunk + sphere canopy
 class Tree extends THREE.Object3D {
@@ -10,18 +11,33 @@ class Tree extends THREE.Object3D {
      * @param {number} options.height           trunk height
      * @param {string|number} options.colorLog  trunk color
      * @param {string|number} options.colorLeaf canopy color
+     * @param {Object} options.segments         geometry segment counts (defaults to high poly)
      */
-    constructor({ width = 1, height = 10, colorLog = "#664507", colorLeaf = "#226607" } = {}) {
+    constructor({
+        width = 1,
+        height = 10,
+        colorLog = "#664507",
+        colorLeaf = "#226607",
+        segments = {}
+    } = {}) {
         super();
+
+        const seg = { ...HIGH_SEGMENTS, ...segments };
 
         this.width = width;
         this.height = height;
         this.colorLog = colorLog;
         this.colorLeaf = colorLeaf;
+        this.segments = seg;
 
         // trunk
         this.trunkMaterial = new THREE.MeshPhongMaterial({ color: this.colorLog });
-        const trunkGeometry = new THREE.CylinderGeometry(this.width / 2 * 0.8, this.width / 2, this.height, 12);
+        const trunkGeometry = new THREE.CylinderGeometry(
+            this.width / 2 * 0.8,
+            this.width / 2,
+            this.height,
+            seg.trunkRadial
+        );
         this.trunk = new THREE.Mesh(trunkGeometry, this.trunkMaterial);
         this.trunk.position.y = this.height / 2;
         this.trunk.castShadow = true;
@@ -32,7 +48,7 @@ class Tree extends THREE.Object3D {
         const canopyScaleXZ = 1.6;
         const canopyY = this.height + canopyRadius * 0.5;
 
-        const canopyGeometry = new THREE.SphereGeometry(canopyRadius, 16, 16);
+        const canopyGeometry = new THREE.SphereGeometry(canopyRadius, seg.canopyWidth, seg.canopyHeight);
         this.canopy = new THREE.Mesh(canopyGeometry, this.leafMaterial);
         this.canopy.scale.set(canopyScaleXZ, 1 , canopyScaleXZ);
         this.canopy.position.y = canopyY;
@@ -40,7 +56,7 @@ class Tree extends THREE.Object3D {
 
         // canopy (secondary sphere)
         const canopyRadius2 = this.height * 0.2;
-        const canopyGeometry2 = new THREE.SphereGeometry(canopyRadius2, 16, 16);
+        const canopyGeometry2 = new THREE.SphereGeometry(canopyRadius2, seg.canopyWidth, seg.canopyHeight);
         this.canopy2 = new THREE.Mesh(canopyGeometry2, this.leafMaterial);
         this.canopy2.position.x = canopyRadius + canopyRadius2 * 0.4;
         this.canopy2.position.y = canopyY - canopyRadius;
@@ -57,7 +73,12 @@ class Tree extends THREE.Object3D {
         const branchLength = Math.sqrt(dx * dx + dy * dy);
         const branchRadius = this.width / 2 * 0.3;
 
-        const branchGeometry = new THREE.CylinderGeometry(branchRadius * 0.8, branchRadius, branchLength, 8);
+        const branchGeometry = new THREE.CylinderGeometry(
+            branchRadius * 0.8,
+            branchRadius,
+            branchLength,
+            seg.branchRadial
+        );
         this.branch = new THREE.Mesh(branchGeometry, this.trunkMaterial);
         this.branch.rotation.z = -Math.atan2(dx, dy);     // tilts the cylinder towards the sphere
         this.branch.position.set((startX + endX) / 2, (startY + endY) / 2, 0);
@@ -80,7 +101,7 @@ class Tree extends THREE.Object3D {
         // Main canopy
         const lengthMain = canopyRadius * 2;
         const radiusMain = canopyRadius * 0.22;
-        const geometryMain = new THREE.ConeGeometry(radiusMain, lengthMain, 3);
+        const geometryMain = new THREE.ConeGeometry(radiusMain, lengthMain, this.segments.coneRadial);
 
         const countMain = 3;
         const fracMain = 0.75;
@@ -103,6 +124,12 @@ class Tree extends THREE.Object3D {
 
             this.add(hanging);
         }
+    }
+}
+
+class TreeMidPoly extends Tree {
+    constructor({ width = 1, height = 10, colorLog = "#664507", colorLeaf = "#226607" } = {}) {
+        super({ width, height, colorLog, colorLeaf, segments: MID_SEGMENTS });
     }
 }
 
@@ -150,4 +177,4 @@ class TreeLowPoly extends THREE.Object3D {
     }
 }
 
-export { Tree, TreeLowPoly }
+export { Tree, TreeMidPoly, TreeLowPoly }

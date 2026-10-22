@@ -50,8 +50,27 @@ export const PARTICLES_CONSTANTS = Object.freeze({
     OPACITY: 0.6
 });
 
+// LOD ----------------------------------------------------------------
+
 export const LOD_DISTANCES = Object.freeze({
     HIGH: 0,
-    MEDIUM: 25,
-    LOW: 50
+    MEDIUM: 20,
+    LOW: 40
 });
+
+// ______Tree______
+
+export const HIGH_SEGMENTS = {
+    trunkRadial: 12,
+    canopyWidth: 16,
+    canopyHeight: 16,
+    branchRadial: 8,
+    coneRadial: 3
+};
+
+export const MID_SEGMENTS = Object.fromEntries(
+    Object.entries(HIGH_SEGMENTS).map(([key, val]) => [
+        key,
+        Math.max(3, Math.round(val * 0.3))
+    ])
+);
