@@ -1,15 +1,7 @@
 import * as THREE from 'three';
+import { LOG_HIGH_SEGMENTS, LOG_MID_SEGMENTS } from '../MyConstants.js';
 
-// Placeholder: a fallen log lying on the ground
 class Log extends THREE.Object3D {
-
-    /**
-     * constructs the fallen log
-     * @param {Object} options
-     * @param {number} options.radius           log radius
-     * @param {number} options.length           log length
-     * @param {string|number} options.color     log color
-     */
     constructor({ radius = 0.2, length = 2, color = "#664507" } = {}) {
         super();
 
@@ -19,7 +11,7 @@ class Log extends THREE.Object3D {
 
         this.material = new THREE.MeshPhongMaterial({ color: this.color });
 
-        const geometry = new THREE.CylinderGeometry(this.radius, this.radius, this.length, 12);
+        const geometry = new THREE.CylinderGeometry(this.radius, this.radius, this.length, LOG_HIGH_SEGMENTS);
         this.mesh = new THREE.Mesh(geometry, this.material);
         this.mesh.rotation.z = Math.PI / 2;
         this.mesh.position.y = this.radius;
@@ -30,4 +22,45 @@ class Log extends THREE.Object3D {
     }
 }
 
-export { Log };
+class LogMidPoly extends THREE.Object3D {
+    constructor({ radius = 0.2, length = 2, color = "#664507" } = {}) {
+        super();
+
+        this.radius = radius;
+        this.length = length;
+        this.color = color;
+
+        this.material = new THREE.MeshLambertMaterial({ 
+            color: this.color, 
+            flatShading: true 
+        });
+
+        const geometry = new THREE.CylinderGeometry(this.radius, this.radius, this.length, LOG_MID_SEGMENTS);
+        this.mesh = new THREE.Mesh(geometry, this.material);
+        this.mesh.rotation.z = Math.PI / 2;
+        this.mesh.position.y = this.radius;
+
+        this.add(this.mesh);
+    }
+}
+
+class LogLowPoly extends THREE.Object3D {
+    constructor({ radius = 0.2, length = 2, color = "#664507" } = {}) {
+        super();
+
+        this.radius = radius;
+        this.length = length;
+        this.color = color;
+
+        this.material = new THREE.MeshLambertMaterial({ color: this.color });
+
+        const geometry = new THREE.BoxGeometry(this.radius * 2, this.length, this.radius * 2);
+        this.mesh = new THREE.Mesh(geometry, this.material);
+        this.mesh.rotation.z = Math.PI / 2;
+        this.mesh.position.y = this.radius;
+
+        this.add(this.mesh);
+    }
+}
+
+export { Log, LogMidPoly, LogLowPoly };

@@ -93,3 +93,8 @@ export const MID_SEGMENTS = Object.fromEntries(
         Math.max(3, Math.round(val * 0.3))
     ])
 );
+
+// ______Log______
+
+export const LOG_HIGH_SEGMENTS = 16;
+export const LOG_MID_SEGMENTS = Math.max(4, Math.round(LOG_HIGH_SEGMENTS * 0.35)); // 6 segmentos

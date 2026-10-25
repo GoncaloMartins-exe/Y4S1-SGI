@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
 import { Tree, TreeMidPoly, TreeLowPoly } from './objects/Tree.js';
-import { Log } from './objects/Log.js';
+import { Log, LogMidPoly, LogLowPoly } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
@@ -151,11 +151,18 @@ class MyContents  {
         rock3.position.set(-2.1, 0, 2.3);
         rock3.scale.setScalar(0.45);
 
-        const log1 = new Log({ radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH });
-        log1.position.set(0.5, 0, -1.8);
-        log1.rotation.y = Math.PI / 6;
+        const logOptions = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
 
-        // mushrooms on the log, positions are relative to the log
+        const highLog = new Log(logOptions);
+        const logLOD = createLODObject(
+            highLog,
+            new LogMidPoly(logOptions),
+            new LogLowPoly(logOptions)
+        );
+
+        logLOD.position.set(0.5, 0, -1.8);
+        logLOD.rotation.y = Math.PI / 6;
+
         const logTop = LOG_CONSTANTS.RADIUS * 2;
         this.mushroomCluster = this.createMushroomCluster([
             // [x, y, z, rotY, tiltZ, scale]
@@ -166,9 +173,10 @@ class MyContents  {
             [ 0.7, 0, LOG_CONSTANTS.RADIUS + 0.5, 2.8, 0.20, 0.9],
             [ 0.2, 0, LOG_CONSTANTS.RADIUS + 0.6, 4.0, -0.15, 0.6]
         ]);
-        log1.add(this.mushroomCluster);
+        highLog.add(this.mushroomCluster);
 
-        this.groundGroup.add(rock1, rock2, rock3, log1);
+        this.groundGroup.add(rock1, rock2, rock3, logLOD);
+        this.lodObjects.push(logLOD);
         this.app.scene.add(this.groundGroup);
 
 
