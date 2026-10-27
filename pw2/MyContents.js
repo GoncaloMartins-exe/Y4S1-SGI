@@ -244,6 +244,29 @@ class MyContents  {
     }
 
     /**
+     * removes the current trees and shrubs and generates them again with this.seed
+     */
+    regenerateVegetation() {
+        const removed = new Set();
+
+        for (const group of [this.forestGroup, this.vegetationGroup]) {
+            group.traverse((object) => {
+                if (object.isLOD) removed.add(object);
+                if (object.isInstancedMesh) object.dispose();
+                if (object.isMesh) {
+                    object.geometry.dispose();
+                    object.material.dispose();
+                }
+            });
+            group.clear();
+        }
+
+        this.lodObjects = this.lodObjects.filter((lod) => !removed.has(lod));
+        this.createVegetation();
+        this.setWireframe(this.wireframe);
+    }
+
+    /**
      * creates a plant with three levels of detail
      * high and mid use the same seed so they are the same plant
      * @param {Object} species an entry of TREE_SPECIES or SHRUB_SPECIES

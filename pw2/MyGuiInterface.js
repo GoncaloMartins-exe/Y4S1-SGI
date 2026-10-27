@@ -55,6 +55,20 @@ class MyGuiInterface  {
             .name("wireframe")
             .onChange((value) => this.contents.setWireframe(value));
         sceneFolder.open()
+
+        // adds a folder to generate the trees and shrubs again
+        const vegetationFolder = this.datgui.addFolder('Vegetation')
+        const seedController = vegetationFolder.add(this.contents, 'seed').step(1)
+            .onFinishChange(() => this.contents.regenerateVegetation());
+        const actions = {
+            regenerate: () => {
+                this.contents.seed = Math.floor(Math.random() * 10000);
+                seedController.updateDisplay();
+                this.contents.regenerateVegetation();
+            }
+        };
+        vegetationFolder.add(actions, 'regenerate');
+        vegetationFolder.open()
     }
 }
 
