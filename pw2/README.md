@@ -30,6 +30,9 @@
 | Bush | Guilherme Oliveira | 202304717 |
 | Log | Gonçalo Martins | 202306967 |
 | Mushroom | Guilherme Oliveira | 202304717 |
+| Stochastic L-System Trees | Luís Martins | 202304025 |
+| Stochastic L-System Shrubs | Luís Martins | 202304025 |
+| Vegetation Regeneration (GUI) | Luís Martins | 202304025 |
 
 
 ## Issues/Problems
