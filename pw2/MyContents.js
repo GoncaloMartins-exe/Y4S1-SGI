@@ -1,24 +1,24 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
-import { Tree, TreeMidPoly, TreeLowPoly } from './objects/Tree.js';
+import { LSystem, seededRandom } from './objects/LSystem.js';
+import { LSystemTree } from './objects/LSystemTree.js';
 import { Log, LogMidPoly, LogLowPoly } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
 import { Mushroom } from './objects/Mushroom.js';
-import { Bush } from './objects/Bush.js';
 
 import {
     TERRAIN_CONSTANTS,
-    TREE_CONSTANTS,
+    TREE_SPECIES,
+    SHRUB_SPECIES,
     BAT_CONSTANTS,
     BAT_VARIANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
     MUSHROOM_CONSTANTS,
-    BUSH_CONSTANTS,
     LOD_DISTANCES
 } from './MyConstants.js';
 
@@ -37,6 +37,7 @@ class MyContents  {
         this.lodObjects = []
 
         this.wireframe = false
+        this.seed = 1
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -89,48 +90,6 @@ class MyContents  {
 
         // Forest Group _____________________________________________________________
         this.forestGroup = new THREE.Group();
-
-        const treeLayout = [
-            // [x, z, rotY, scale]
-            [-6.0, -5.0, 0.3, 1.10],
-            [-2.0, -7.5, 1.7, 1.30],
-            [ 3.0, -6.5, 4.0, 1.00],
-            [ 7.0, -3.0, 2.2, 1.20],
-            [ 7.5,  3.0, 5.1, 0.90],
-            [ 4.0,  7.0, 0.9, 1.15],
-            [-1.5,  7.5, 3.3, 1.00],
-            [-6.5,  4.5, 2.6, 1.25],
-            [-8.0, -0.5, 5.8, 0.95]
-        ];
-
-        this.trees = [];
-        for (const [x, z, rotY, scale] of treeLayout) {
-            const treeOptions = { width: TREE_CONSTANTS.WIDTH, height: TREE_CONSTANTS.HEIGHT };
-
-            const highTree = new Tree(treeOptions);
-            const treeLOD = createLODObject(
-                highTree,
-                new TreeMidPoly(treeOptions),
-                new TreeLowPoly(treeOptions)
-            );
-
-            treeLOD.position.set(x, 0, z);
-            treeLOD.rotation.y = rotY;
-            treeLOD.scale.setScalar(scale);
-
-            this.trees.push(highTree);
-            this.lodObjects.push(treeLOD);
-            this.forestGroup.add(treeLOD);
-        }
-
-        // mushrooms at the base of a tree (added to the tree so they follow it)
-        this.trees[1].add(this.createMushroomCluster([
-            // [x, y, z, rotY, tiltZ, scale]
-            [ 0.35, 0,  0.10, 0.0,  0.10, 0.9],
-            [ 0.30, 0, -0.25, 1.5, -0.15, 0.6],
-            [-0.25, 0,  0.30, 3.0,  0.05, 0.7]
-        ]));
-
         this.app.scene.add(this.forestGroup);
 
 
@@ -182,28 +141,10 @@ class MyContents  {
 
         // Vegetation Group _________________________________________________________
         this.vegetationGroup = new THREE.Group();
-
-        const bushLayout = [
-            // [x, z, rotY, scale]
-            [-5.2, -4.0, 0.4, 1.2],   // near trees
-            [ 2.2, -5.8, 1.9, 1.0],
-            [ 6.3,  2.0, 3.1, 1.3],
-            [-0.6,  6.6, 4.5, 0.9],
-            [-7.2,  0.8, 2.3, 1.1],
-            [-4.3,  0.6, 5.0, 0.7],   // near rocks
-            [ 3.5,  3.1, 0.8, 0.6],
-            [-1.6, -2.6, 2.7, 0.8]    // near log
-        ];
-
-        for (const [x, z, rotY, scale] of bushLayout) {
-            const bush = new Bush({ radius: BUSH_CONSTANTS.RADIUS, color: BUSH_CONSTANTS.COLOR });
-            bush.position.set(x, 0, z);
-            bush.rotation.y = rotY;
-            bush.scale.setScalar(scale);
-            this.vegetationGroup.add(bush);
-        }
-
         this.app.scene.add(this.vegetationGroup);
+
+        // trees and shrubs are generated only once, here
+        this.createVegetation();
 
         // Bat Group ________________________________________________________________
         this.batColonyGroup = new THREE.Group();
@@ -233,6 +174,93 @@ class MyContents  {
         this.app.scene.add(this.batColonyGroup);
     }
     
+    /**
+     * generates the trees (one stand per species) and the shrubs with stochastic l-systems
+     */
+    createVegetation() {
+        const random = seededRandom(this.seed);
+
+        const treeStands = {
+            // [x, z, rotY, scale]
+            PINE: [
+                [-6.0, -5.0, 0.3, 1.00],
+                [-2.0, -7.5, 1.7, 1.10],
+                [ 3.0, -6.5, 4.0, 0.90]
+            ],
+            OAK: [
+                [ 7.0, -3.0, 2.2, 1.20],
+                [ 7.5,  3.0, 5.1, 0.90],
+                [ 4.0,  7.0, 0.9, 1.15]
+            ],
+            WILLOW: [
+                [-1.5,  7.5, 3.3, 1.00],
+                [-6.5,  4.5, 2.6, 1.25],
+                [-8.0, -0.5, 5.8, 0.95]
+            ]
+        };
+
+        this.trees = [];
+        for (const [species, layout] of Object.entries(treeStands)) {
+            const stand = new THREE.Group();
+            for (const [x, z, rotY, scale] of layout) {
+                const treeLOD = this.createPlantLOD(TREE_SPECIES[species], random);
+                treeLOD.position.set(x, 0, z);
+                treeLOD.rotation.y = rotY;
+                treeLOD.scale.setScalar(scale);
+
+                this.trees.push(treeLOD.levels[0].object);
+                stand.add(treeLOD);
+            }
+            this.forestGroup.add(stand);
+        }
+
+        // mushrooms at the base of a tree (added to the tree so they follow it)
+        this.trees[1].add(this.createMushroomCluster([
+            // [x, y, z, rotY, tiltZ, scale]
+            [ 0.35, 0,  0.10, 0.0,  0.10, 0.9],
+            [ 0.30, 0, -0.25, 1.5, -0.15, 0.6],
+            [-0.25, 0,  0.30, 3.0,  0.05, 0.7]
+        ]));
+
+        const shrubLayout = [
+            // [species, x, z, rotY, scale]
+            ["BUSH", -5.2, -4.0, 0.4, 1.2],   // near trees
+            ["BUSH",  2.2, -5.8, 1.9, 1.0],
+            ["BUSH",  6.3,  2.0, 3.1, 1.3],
+            ["FERN", -0.6,  6.6, 4.5, 1.0],
+            ["BUSH", -7.2,  0.8, 2.3, 1.1],
+            ["FERN", -4.3,  0.6, 5.0, 0.9],   // near rocks
+            ["FERN",  3.5,  3.1, 0.8, 0.8],
+            ["FERN", -1.6, -2.6, 2.7, 1.0]    // near log
+        ];
+
+        for (const [species, x, z, rotY, scale] of shrubLayout) {
+            const shrubLOD = this.createPlantLOD(SHRUB_SPECIES[species], random);
+            shrubLOD.position.set(x, 0, z);
+            shrubLOD.rotation.y = rotY;
+            shrubLOD.scale.setScalar(scale);
+            this.vegetationGroup.add(shrubLOD);
+        }
+    }
+
+    /**
+     * creates a plant with three levels of detail
+     * high and mid use the same seed so they are the same plant
+     * @param {Object} species an entry of TREE_SPECIES or SHRUB_SPECIES
+     * @param {Function} random generator used to pick the plant's seed
+     */
+    createPlantLOD(species, random) {
+        const seed = Math.floor(random() * 1e9);
+        const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
+
+        const high = new LSystemTree({ ...species, string, random: seededRandom(seed) });
+        const mid = new LSystemTree({ ...species, string, random: seededRandom(seed), radialSegments: 3 });
+        const lod = createLODObject(high, mid, high.createLowPoly());
+
+        this.lodObjects.push(lod);
+        return lod;
+    }
+
     /**
      * creates a group of mushrooms
      * @param {number[][]} layout [x, y, z, rotY, tiltZ, scale] for each mushroom

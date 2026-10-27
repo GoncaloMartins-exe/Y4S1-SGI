@@ -163,6 +163,27 @@ class LSystemTree extends THREE.Object3D {
         this.add(mesh);
         return mesh;
     }
+
+    // LOD: one box for the trunk and one for the canopy, with the size of the foliage
+    createLowPoly() {
+        const lowPoly = new THREE.Object3D();
+
+        this.leaves.computeBoundingBox();
+        const canopy = this.leaves.boundingBox;
+        const trunkHeight = Math.max(canopy.min.y, 0);
+
+        const trunkMaterial = new THREE.MeshLambertMaterial({ color: this.branches.material.color });
+        const trunk = new THREE.Mesh(new THREE.BoxGeometry(this.radius * 2, trunkHeight, this.radius * 2), trunkMaterial);
+        trunk.position.y = trunkHeight / 2;
+
+        const size = canopy.getSize(new THREE.Vector3());
+        const crownMaterial = new THREE.MeshLambertMaterial({ color: this.colorLeaf });
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), crownMaterial);
+        canopy.getCenter(crown.position);
+
+        lowPoly.add(trunk, crown);
+        return lowPoly;
+    }
 }
 
 export { LSystemTree };
