@@ -71,6 +71,45 @@ export const TREE_SPECIES = Object.freeze({
     }
 });
 
+// L-System shrub species
+export const SHRUB_SPECIES = Object.freeze({
+    BUSH: {
+        axiom: "[B]/[&B]////[&B]////[&B]",
+        iterations: 3,
+        rules: {
+            B: [
+                { prob: 0.5, successor: "F[&FLB][^FLB]" },
+                { prob: 0.3, successor: "F[&FLB]//[&FLB]" },
+                { prob: 0.2, successor: "FLB" }
+            ]
+        },
+        angle: 30, angleVariance: 10,
+        length: 0.2, lengthVariance: 0.3, lengthDecay: 0.85,
+        radius: 0.035, radiusDecay: 0.75, droop: 0.05,
+        leafSize: 0.16, leafVariance: 0.35,
+        colorLog: "#4a3a22", colorLeaf: "#2f4f1f", colorVariance: 0.05
+    },
+    FERN: {
+        axiom: "S",
+        iterations: 6,
+        rules: {
+            S: [
+                { prob: 0.5, successor: "[&D]//[&D]//[&D]//[&D]//[&D]" },
+                { prob: 0.5, successor: "[&D]///[&D]///[&D]///[&&D]" }
+            ],
+            D: [
+                { prob: 0.7, successor: "F[+FL][-FL]D" },
+                { prob: 0.3, successor: "FLD" }
+            ]
+        },
+        angle: 36, angleVariance: 8,
+        length: 0.2, lengthVariance: 0.2, lengthDecay: 0.7,
+        radius: 0.02, radiusDecay: 0.8, droop: 0.12,
+        leafSize: 0.08, leafVariance: 0.3,
+        colorLog: "#3d5a24", colorLeaf: "#3d6b2a", colorVariance: 0.06
+    }
+});
+
 export const LOG_CONSTANTS = Object.freeze({
     RADIUS: 0.4,
     LENGTH: 5,
