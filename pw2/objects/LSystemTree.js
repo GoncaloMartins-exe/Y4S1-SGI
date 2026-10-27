@@ -3,6 +3,7 @@ import * as THREE from 'three';
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const DOWN = new THREE.Vector3(0, -1, 0);
 
 class LSystemTree extends THREE.Object3D {
 
@@ -17,7 +18,8 @@ class LSystemTree extends THREE.Object3D {
      * @param {number} options.lengthDecay      length factor for each new branch
      * @param {number} options.radius           trunk radius
      * @param {number} options.radiusDecay      radius factor for each new branch
-     * @param {number} options.leafSize         foliage size
+     * @param {number} options.droop            how much branches bend down (negative bends up)
+     * @param {number} options.leafSize        foliage size
      * @param {number} options.leafVariance     random foliage size factor
      * @param {string|number} options.colorLog  branch color
      * @param {string|number} options.colorLeaf foliage color
@@ -34,6 +36,7 @@ class LSystemTree extends THREE.Object3D {
         lengthDecay = 0.85,
         radius = 0.08,
         radiusDecay = 0.7,
+        droop = 0,
         leafSize = 0.25,
         leafVariance = 0.3,
         colorLog = "#664507",
@@ -52,6 +55,7 @@ class LSystemTree extends THREE.Object3D {
         this.lengthDecay = lengthDecay;
         this.radius = radius;
         this.radiusDecay = radiusDecay;
+        this.droop = droop;
         this.leafSize = leafSize;
         this.leafVariance = leafVariance;
         this.colorLeaf = new THREE.Color(colorLeaf);
@@ -121,6 +125,15 @@ class LSystemTree extends THREE.Object3D {
         }
         const heading = Y_AXIS.clone().applyQuaternion(turtle.quaternion);
         turtle.position.addScaledVector(heading, length);
+        this.bend(turtle, heading);
+    }
+
+    // tropism: rotates the heading towards the ground, thinner and more horizontal branches bend more
+    bend(turtle, heading) {
+        const axis = new THREE.Vector3().crossVectors(heading, DOWN);
+        const angle = this.droop * axis.length() * this.radius / turtle.radius;
+        if (angle === 0) return;
+        turtle.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(), angle));
     }
 
     rotate(turtle, axis, direction) {

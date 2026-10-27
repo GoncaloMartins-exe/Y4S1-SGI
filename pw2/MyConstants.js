@@ -11,6 +11,66 @@ export const TREE_CONSTANTS = Object.freeze({
     COLOR_LEAF: "#226607"
 });
 
+// L-System tree species
+export const TREE_SPECIES = Object.freeze({
+    OAK: {
+        axiom: "FFFA",
+        iterations: 4,
+        rules: {
+            A: [
+                { prob: 0.45, successor: "F[&FLA]////[&FLA]////[&FLA]" },
+                { prob: 0.35, successor: "F[&FLA]//////[&FLA]" },
+                { prob: 0.20, successor: "F[&&FLA]/////[&FLA]" }
+            ]
+        },
+        angle: 30, angleVariance: 10,
+        length: 0.55, lengthVariance: 0.25, lengthDecay: 0.8,
+        radius: 0.16, radiusDecay: 0.65, droop: -0.05,
+        leafSize: 0.35, leafVariance: 0.4,
+        colorLog: "#5a3d1e", colorLeaf: "#2f5a1e", colorVariance: 0.05
+    },
+    PINE: {
+        axiom: "FFFAL",
+        iterations: 6,
+        rules: {
+            A: [
+                { prob: 0.5, successor: "FF[&&&BL]////[&&&BL]////[&&&BL]//A" },
+                { prob: 0.5, successor: "FF[&&&BL]///[&&&BL]///[&&&BL]///[&&&BL]/A" }
+            ],
+            B: [
+                { prob: 0.75, successor: "F[+FL][-FL]B" },
+                { prob: 0.25, successor: "FB" }
+            ]
+        },
+        angle: 30, angleVariance: 6,
+        length: 0.4, lengthVariance: 0.15, lengthDecay: 0.75,
+        radius: 0.1, radiusDecay: 0.5, droop: 0.08,
+        leafSize: 0.28, leafVariance: 0.3,
+        colorLog: "#4a3020", colorLeaf: "#24452b", colorVariance: 0.04
+    },
+    WILLOW: {
+        axiom: "FFFA",
+        iterations: 5,
+        rules: {
+            A: [
+                { prob: 0.5, successor: "F[&B]////[&B]////[&B]" },
+                { prob: 0.5, successor: "F[&B]//////[&B]A" }
+            ],
+            B: [
+                { prob: 0.4, successor: "F[&D][^D]B" },
+                { prob: 0.3, successor: "F[&B]B" },
+                { prob: 0.3, successor: "F[/&D]B" }
+            ],
+            D: "FLFLD"
+        },
+        angle: 30, angleVariance: 8,
+        length: 0.5, lengthVariance: 0.2, lengthDecay: 0.8,
+        radius: 0.15, radiusDecay: 0.6, droop: 0.22,
+        leafSize: 0.15, leafVariance: 0.3,
+        colorLog: "#5b4a32", colorLeaf: "#5d7a2a", colorVariance: 0.06
+    }
+});
+
 export const LOG_CONSTANTS = Object.freeze({
     RADIUS: 0.4,
     LENGTH: 5,
