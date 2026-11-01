@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 
-// Low poly bat made with BufferGeometry, all in a single mesh (25 vertices)
+// Low poly bat made with BufferGeometry, all in a single skinned mesh (25 vertices)
 // body: 12, each wing: 5, tail: 3
 // head points to +Z, wings along X
+// skeleton: 3 bones along the wingspan (left wing - torso - right wing)
 class Bat extends THREE.Object3D {
 
     /**
@@ -81,18 +82,46 @@ class Bat extends THREE.Object3D {
         }
 
         // one mesh for the whole bat (group 0 = body, group 1 = membranes)
-        this.mesh = new THREE.Mesh(this.buildGeometry(), [this.bodyMaterial, this.membraneMaterial]);
+        this.mesh = new THREE.SkinnedMesh(this.buildGeometry(), [this.bodyMaterial, this.membraneMaterial]);
         this.mesh.castShadow = true;
         this.add(this.mesh);
 
+        this.buildSkeleton();
+
         this.scale.setScalar(scale);
+    }
+
+    /**
+     * creates the three bones and binds them to the mesh
+     * the wing bones sit on the sides of the body, so rotating them around Z moves the wings up and down
+     */
+    buildSkeleton() {
+        const w = this.bodyWidth / 2;
+
+        this.torsoBone = new THREE.Bone();
+
+        this.leftWingBone = new THREE.Bone();
+        this.leftWingBone.position.set(-w, 0, 0);
+
+        this.rightWingBone = new THREE.Bone();
+        this.rightWingBone.position.set(w, 0, 0);
+
+        this.torsoBone.add(this.leftWingBone, this.rightWingBone);
+        this.mesh.add(this.torsoBone);
+
+        // bone matrices must be up to date before the skeleton saves the bind pose
+        this.mesh.updateMatrixWorld(true);
+
+        // order matters: it is the bone index used in skinIndex (0 torso, 1 left, 2 right)
+        this.skeleton = new THREE.Skeleton([this.torsoBone, this.leftWingBone, this.rightWingBone]);
+        this.mesh.bind(this.skeleton);
     }
 
     /**
      * builds the whole bat: body, both wings and tail
      */
     buildGeometry() {
-        const data = { positions: [], uvs: [], bodyIndices: [], membraneIndices: [] };
+        const data = { positions: [], uvs: [], skinIndices: [], skinWeights: [], bodyIndices: [], membraneIndices: [] };
 
         this.addBody(data);
         this.addWing(data, 1);
@@ -102,6 +131,8 @@ class Bat extends THREE.Object3D {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
         geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uvs, 2));
+        geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(data.skinIndices, 4));
+        geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(data.skinWeights, 4));
         geometry.setIndex([...data.bodyIndices, ...data.membraneIndices]);
 
         // body triangles use the body material, the rest uses the membrane material
@@ -203,10 +234,13 @@ class Bat extends THREE.Object3D {
 
 /**
  * adds a vertex and returns its index
+ * for now every vertex follows only the torso bone
  */
 function addVertex(data, x, y, z, u, v) {
     data.positions.push(x, y, z);
     data.uvs.push(u, v);
+    data.skinIndices.push(0, 1, 2, 0);   // torso, left wing, right wing
+    data.skinWeights.push(1, 0, 0, 0);
     return data.positions.length / 3 - 1;
 }
 
