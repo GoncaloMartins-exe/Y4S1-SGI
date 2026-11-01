@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Low poly bat made with BufferGeometry (23 vertices)
-// body: 12, each wing: 4, tail: 3
+// Low poly bat made with BufferGeometry, all in a single mesh (25 vertices)
+// body: 12, each wing: 5, tail: 3
 // head points to +Z, wings along X
 class Bat extends THREE.Object3D {
 
@@ -80,31 +80,42 @@ class Bat extends THREE.Object3D {
             this.membraneMaterial.map = new THREE.TextureLoader().load(texturePath);
         }
 
-        // body
-        this.body = new THREE.Mesh(this.buildBodyGeometry(), this.bodyMaterial);
-        this.body.castShadow = true;
-        this.add(this.body);
-
-        // wings
-        this.rightWing = this.createWing(1);
-        this.leftWing = this.createWing(-1);
-        this.add(this.rightWing, this.leftWing);
-
-        // tail
-        this.tail = new THREE.Object3D();
-        this.tail.position.set(0, 0, this.hipZ);
-        this.tailMesh = new THREE.Mesh(this.buildTailGeometry(), this.membraneMaterial);
-        this.tailMesh.castShadow = true;
-        this.tail.add(this.tailMesh);
-        this.add(this.tail);
+        // one mesh for the whole bat (group 0 = body, group 1 = membranes)
+        this.mesh = new THREE.Mesh(this.buildGeometry(), [this.bodyMaterial, this.membraneMaterial]);
+        this.mesh.castShadow = true;
+        this.add(this.mesh);
 
         this.scale.setScalar(scale);
     }
 
     /**
-     * body: prism with pointed head and rear, plus two ears
+     * builds the whole bat: body, both wings and tail
      */
-    buildBodyGeometry() {
+    buildGeometry() {
+        const data = { positions: [], uvs: [], bodyIndices: [], membraneIndices: [] };
+
+        this.addBody(data);
+        this.addWing(data, 1);
+        this.addWing(data, -1);
+        this.addTail(data);
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
+        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uvs, 2));
+        geometry.setIndex([...data.bodyIndices, ...data.membraneIndices]);
+
+        // body triangles use the body material, the rest uses the membrane material
+        geometry.addGroup(0, data.bodyIndices.length, 0);
+        geometry.addGroup(data.bodyIndices.length, data.membraneIndices.length, 1);
+
+        geometry.computeVertexNormals();
+        return geometry;
+    }
+
+    /**
+     * body: prism with pointed head and rear, plus two ears (vertices 0-11)
+     */
+    addBody(data) {
         const w = this.bodyWidth / 2;
         const h = this.bodyHeight / 2;
         const k = this.hipRatio;
@@ -122,90 +133,81 @@ class Bat extends THREE.Object3D {
              w * 0.6, h + this.earLength, zS - this.bodyLength * 0.05           // 11 right ear
         ];
 
-        const indices = [];
+        for (let i = 0; i < positions.length; i += 3) {
+            const [x, y, z] = positions.slice(i, i + 3);
+            addVertex(data, x, y, z, (x / w + 1) / 2, (z - zRear) / (zNose - zRear));
+        }
+
+        const indices = data.bodyIndices;
         for (let i = 0; i < 4; i++) {
             const next = (i + 1) % 4;
 
             // sides
-            addOutwardTriangle(indices, positions, i, next, 4 + i);
-            addOutwardTriangle(indices, positions, next, 4 + next, 4 + i);
+            addOutwardTriangle(indices, data.positions, i, next, 4 + i);
+            addOutwardTriangle(indices, data.positions, next, 4 + next, 4 + i);
 
             // head and rear
-            addOutwardTriangle(indices, positions, i, next, 8);
-            addOutwardTriangle(indices, positions, 4 + i, 4 + next, 9);
+            addOutwardTriangle(indices, data.positions, i, next, 8);
+            addOutwardTriangle(indices, data.positions, 4 + i, 4 + next, 9);
         }
 
         // ears
         indices.push(0, 3, 10);
         indices.push(1, 0, 11);
-
-        const uvs = [];
-        for (let i = 0; i < positions.length; i += 3) {
-            uvs.push((positions[i] / w + 1) / 2, (positions[i + 2] - zRear) / (zNose - zRear));
-        }
-
-        return toGeometry(positions, uvs, indices);
     }
 
     /**
-     * creates a wing with its pivot on the side of the body
+     * wing: shoulder, hip, wrist, trailing edge and tip, in three triangles
+     * the trailing edge vertex lets the membrane bend between the hip and the tip
      * @param {number} side 1 = right, -1 = left
      */
-    createWing(side) {
-        const pivot = new THREE.Object3D();
-        pivot.position.set(side * this.bodyWidth / 2, 0, 0);
-
-        const mesh = new THREE.Mesh(this.buildWingGeometry(side), this.membraneMaterial);
-        mesh.castShadow = true;
-        pivot.add(mesh);
-        return pivot;
-    }
-
-    /**
-     * wing: two triangles (shoulder, wrist, hip) and (wrist, tip, hip)
-     * @param {number} side 1 = right, -1 = left
-     */
-    buildWingGeometry(side) {
+    addWing(data, side) {
         const w = this.bodyWidth / 2;
         const length = this.wingSpan / 2 - w;
+        const zS = this.shoulderZ;
+        const zH = this.hipZ;
 
-        const shoulder = [0, 0, this.shoulderZ];
-        const hip = [side * (w * this.hipRatio - w), 0, this.hipZ];
-        const wrist = [side * length * this.wristRatio, this.wristLift, this.shoulderZ];
-        const tip = [side * length, this.wristLift * 0.5, this.shoulderZ - this.tipSweep * length];
+        const tipZ = zS - this.tipSweep * length;
+        const trailZ = (zH + tipZ) / 2 + (zS - zH) * 0.15;   // a bit forward, like a curved membrane
 
-        const positions = [...shoulder, ...hip, ...wrist, ...tip];
-        const uvs = [
-            0, 1,
-            0, 0,
-            this.wristRatio, 1,
-            1, 1 - this.tipSweep
-        ];
-        const indices = [
-            0, 2, 1,
-            2, 3, 1
-        ];
+        const uv = (x, z) => [(Math.abs(x) - w) / length, (z - zH) / (zS - zH)];
+        const add = (x, y, z) => addVertex(data, x, y, z, ...uv(x, z));
 
-        return toGeometry(positions, uvs, indices);
+        const shoulder = add(side * w, 0, zS);
+        const hip = add(side * w * this.hipRatio, 0, zH);
+        const wrist = add(side * (w + length * this.wristRatio), this.wristLift, zS);
+        const trail = add(side * (w + length * 0.5), this.wristLift * 0.3, trailZ);
+        const tip = add(side * (w + length), this.wristLift * 0.5, tipZ);
+
+        data.membraneIndices.push(
+            shoulder, wrist, trail,
+            shoulder, trail, hip,
+            wrist, tip, trail
+        );
     }
 
     /**
      * tail: triangle between the feet and the tail tip
      */
-    buildTailGeometry() {
+    addTail(data) {
         const footY = -this.bodyHeight * 0.3;
-        const footZ = 0;   // feet at the hips so the tail is attached to the body
+        const zH = this.hipZ;   // feet at the hips so the tail is attached to the body
 
-        const positions = [
-            -this.footSpread, footY, footZ,
-             this.footSpread, footY, footZ,
-             0, 0, -this.tailLength
-        ];
-        const uvs = [0, 1, 1, 1, 0.5, 0];
-        const indices = [0, 1, 2];
+        const leftFoot = addVertex(data, -this.footSpread, footY, zH, 0, 1);
+        const rightFoot = addVertex(data, this.footSpread, footY, zH, 1, 1);
+        const tip = addVertex(data, 0, 0, zH - this.tailLength, 0.5, 0);
 
-        return toGeometry(positions, uvs, indices);
+        data.membraneIndices.push(leftFoot, rightFoot, tip);
     }
+}
+
+/**
+ * adds a vertex and returns its index
+ */
+function addVertex(data, x, y, z, u, v) {
+    data.positions.push(x, y, z);
+    data.uvs.push(u, v);
+    return data.positions.length / 3 - 1;
 }
 
 /**
@@ -230,15 +232,6 @@ function addOutwardTriangle(indices, positions, a, b, c) {
     } else {
         indices.push(a, b, c);
     }
-}
-
-function toGeometry(positions, uvs, indices) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    return geometry;
 }
 
 export { Bat };
