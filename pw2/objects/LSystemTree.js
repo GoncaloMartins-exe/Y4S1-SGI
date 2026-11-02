@@ -43,6 +43,7 @@ class LSystemTree extends THREE.Object3D {
         colorLeaf = "#226607",
         colorVariance = 0.05,
         radialSegments = 6,
+        detail = 1,
         random = Math.random
     } = {}) {
         super();
@@ -60,22 +61,28 @@ class LSystemTree extends THREE.Object3D {
         this.leafVariance = leafVariance;
         this.colorLeaf = new THREE.Color(colorLeaf);
         this.colorVariance = colorVariance;
+        this.detail = detail;
         this.random = random;
 
-        const { branches, leaves, leafColors } = this.interpret();
+        const data = this.reduce(this.interpret(), this.detail);
 
-        const branchGeometry = new THREE.CylinderGeometry(1, 1, 1, radialSegments);
+        const segments = Math.max(3, Math.round(radialSegments * this.detail));
+        const branchGeometry = new THREE.CylinderGeometry(1, 1, 1, segments);
         branchGeometry.translate(0, 0.5, 0);
         const branchMaterial = new THREE.MeshPhongMaterial({ color: colorLog });
-        this.branches = this.createInstances(branchGeometry, branchMaterial, branches);
+        this.branches = this.createInstances(branchGeometry, branchMaterial, data.branches);
 
-        const leafGeometry = new THREE.IcosahedronGeometry(1, 0);
+        // 20 faces -> 8 faces -> 4 faces
+        const leafGeometry = this.detail >= 1 ? new THREE.IcosahedronGeometry(1, 0)
+            : this.detail >= 0.5 ? new THREE.OctahedronGeometry(1)
+            : new THREE.TetrahedronGeometry(1);
         const leafMaterial = new THREE.MeshPhongMaterial({ flatShading: true });
-        this.leaves = this.createInstances(leafGeometry, leafMaterial, leaves, leafColors);
+        this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
     }
 
     interpret() {
         const branches = [];
+        const branchDepths = [];
         const leaves = [];
         const leafColors = [];
         const stack = [];
@@ -83,12 +90,13 @@ class LSystemTree extends THREE.Object3D {
             position: new THREE.Vector3(),
             quaternion: new THREE.Quaternion(),
             length: this.length,
-            radius: this.radius
+            radius: this.radius,
+            depth: 0
         };
 
         for (const symbol of this.string) {
             switch (symbol) {
-                case "F": this.move(turtle, branches); break;
+                case "F": this.move(turtle, branches, branchDepths); break;
                 case "f": this.move(turtle); break;
                 case "+": this.rotate(turtle, Z_AXIS, 1); break;
                 case "-": this.rotate(turtle, Z_AXIS, -1); break;
@@ -101,10 +109,12 @@ class LSystemTree extends THREE.Object3D {
                         position: turtle.position.clone(),
                         quaternion: turtle.quaternion.clone(),
                         length: turtle.length,
-                        radius: turtle.radius
+                        radius: turtle.radius,
+                        depth: turtle.depth
                     });
                     turtle.length *= this.lengthDecay;
                     turtle.radius *= this.radiusDecay;
+                    turtle.depth++;
                     break;
                 case "]":
                     turtle = stack.pop();
@@ -115,13 +125,14 @@ class LSystemTree extends THREE.Object3D {
             }
         }
 
-        return { branches, leaves, leafColors };
+        return { branches, branchDepths, leaves, leafColors };
     }
 
-    move(turtle, branches) {
+    move(turtle, branches, depths) {
         const length = turtle.length * (1 + this.vary(this.lengthVariance));
         if (branches) {
             branches.push(this.transform(turtle, turtle.radius, length, turtle.radius));
+            depths.push(turtle.depth);
         }
         const heading = Y_AXIS.clone().applyQuaternion(turtle.quaternion);
         turtle.position.addScaledVector(heading, length);
@@ -164,25 +175,30 @@ class LSystemTree extends THREE.Object3D {
         return mesh;
     }
 
-    // LOD: one box for the trunk and one for the canopy, with the size of the foliage
-    createLowPoly() {
-        const lowPoly = new THREE.Object3D();
+    reduce(data, detail) {
+        if (detail >= 1) return data;
 
-        this.leaves.computeBoundingBox();
-        const canopy = this.leaves.boundingBox;
-        const trunkHeight = Math.max(canopy.min.y, 0);
+        const target = Math.ceil(data.branches.length * detail);
+        const counts = [];
+        data.branchDepths.forEach((d) => counts[d] = (counts[d] || 0) + 1);
 
-        const trunkMaterial = new THREE.MeshLambertMaterial({ color: this.branches.material.color });
-        const trunk = new THREE.Mesh(new THREE.BoxGeometry(this.radius * 2, trunkHeight, this.radius * 2), trunkMaterial);
-        trunk.position.y = trunkHeight / 2;
+        let cutoff = 0, kept = 0;
+        for (; cutoff < counts.length; cutoff++) {
+            kept += counts[cutoff] || 0;
+            if (kept >= target) break;
+        }
+        const branches = data.branches.filter((_, i) => data.branchDepths[i] <= cutoff);
 
-        const size = canopy.getSize(new THREE.Vector3());
-        const crownMaterial = new THREE.MeshLambertMaterial({ color: this.colorLeaf });
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), crownMaterial);
-        canopy.getCenter(crown.position);
+        const step = Math.round(1 / detail);
+        const grow = new THREE.Vector3().setScalar(Math.sqrt(1 / detail));
+        const leaves = [], leafColors = [];
+        data.leaves.forEach((matrix, i) => {
+            if (i % step !== 0) return;
+            leaves.push(matrix.clone().scale(grow));
+            leafColors.push(data.leafColors[i]);
+        });
 
-        lowPoly.add(trunk, crown);
-        return lowPoly;
+        return { branches, leaves, leafColors };
     }
 }
 

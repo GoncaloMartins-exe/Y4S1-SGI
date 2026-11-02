@@ -276,9 +276,11 @@ class MyContents  {
         const seed = Math.floor(random() * 1e9);
         const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
 
-        const high = new LSystemTree({ ...species, string, random: seededRandom(seed) });
-        const mid = new LSystemTree({ ...species, string, random: seededRandom(seed), radialSegments: 3 });
-        const lod = createLODObject(high, mid, high.createLowPoly());
+        const make = (detail) => new LSystemTree({
+            ...species, string, detail, random: seededRandom(seed)
+        });
+
+        const lod = createLODObject(make(1), make(0.5), make(0.25));
 
         this.lodObjects.push(lod);
         return lod;
