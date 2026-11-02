@@ -13,23 +13,27 @@ class Terrain extends THREE.Object3D {
     constructor({width = 500, depth = 500, color = "#3f5a32"} = {}) {
         super();
 
-        this.width = width;
-        this.depth = depth;
-        this.color = color;
+        const terrainLoader = new THREE.TextureLoader();
 
-        this.material = new THREE.MeshPhongMaterial({
-            color: this.color,
-            specular: "#111111",
-            shininess: 10,
-            side: THREE.DoubleSide
-        });
+        const ambientLight = new THREE.AmbientLight( 0x999999 );
+        this.add(ambientLight);
 
-        const geometry = new THREE.PlaneGeometry(this.width, this.depth);
-        this.mesh = new THREE.Mesh(geometry, this.material);
-        this.mesh.rotation.x = -Math.PI / 2;
-        this.mesh.receiveShadow = true;
+        this.heightmap = terrainLoader.load('assets/heightmap.png');
+        this.texture = terrainLoader.load('assets/heightmap_color.png');
 
-        this.add(this.mesh);
+        this.terrainMaterial = new THREE.MeshStandardMaterial({
+            //map: this.texture,
+            color: 0x4e6435,
+            displacementMap: this.heightmap,
+            displacementScale: 50
+        })
+
+        this.terrainWidth = 200;
+
+        let geometry = new THREE.PlaneGeometry(this.terrainWidth, this.terrainWidth, 256, 256);
+        this.terrainMesh = new THREE.Mesh( geometry, this.terrainMaterial );
+        this.terrainMesh.rotation.x = -Math.PI / 2;
+        this.add(this.terrainMesh);
     }
 }
 
