@@ -78,7 +78,7 @@ class MyContents  {
             depth: TERRAIN_CONSTANTS.DEPTH,
             color: TERRAIN_CONSTANTS.COLOR
         });
-        this.terrain.onHeightmapReady = () => this.updateTreeTerrainPositions();
+        this.terrain.onHeightmapReady = () => this.updateTerrainObjectPositions();
         this.app.scene.add(this.terrain);
 
         this.particles = new AirborneParticles({
@@ -120,7 +120,9 @@ class MyContents  {
             new LogLowPoly(logOptions)
         );
 
-        logLOD.position.set(0.5, 0, -1.8);
+        const logTerrainOffset = LOG_CONSTANTS.RADIUS * 0.25;
+        this.logPlacements = [{ object: logLOD, x: 0.5, z: -1.8, offset: logTerrainOffset }];
+        this.terrain.placeObject(logLOD, 0.5, -1.8, logTerrainOffset);
         logLOD.rotation.y = Math.PI / 6;
 
         const logTop = LOG_CONSTANTS.RADIUS * 2;
@@ -254,6 +256,20 @@ class MyContents  {
 
         for (const { object, x, z } of this.treePlacements) {
             this.terrain.placeObject(object, x, z);
+        }
+    }
+
+    /**
+     * Updates objects placed directly on the terrain whenever the heightmap
+     * becomes available or the terrain is changed.
+     */
+    updateTerrainObjectPositions() {
+        this.updateTreeTerrainPositions();
+
+        if (!this.logPlacements) return;
+
+        for (const { object, x, z, offset = 0 } of this.logPlacements) {
+            this.terrain.placeObject(object, x, z, offset);
         }
     }
 
