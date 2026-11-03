@@ -18,7 +18,11 @@ class Terrain extends THREE.Object3D {
         const ambientLight = new THREE.AmbientLight( 0x999999 );
         this.add(ambientLight);
 
-        this.heightmap = terrainLoader.load('assets/heightmap.png');
+        this.heightmapReady = false;
+        this.heightData = null;
+        this.heightmap = terrainLoader.load('assets/heightmap.png', (texture) => {
+            this.prepareHeightData(texture.image);
+        });
         this.texture = terrainLoader.load('assets/heightmap_color.png');
 
         this.terrainMaterial = new THREE.MeshStandardMaterial({
@@ -29,11 +33,68 @@ class Terrain extends THREE.Object3D {
         })
 
         this.terrainWidth = 200;
+        this.displacementScale = 50;
+        this.terrainMaterial.displacementScale = this.displacementScale;
 
         let geometry = new THREE.PlaneGeometry(this.terrainWidth, this.terrainWidth, 256, 256);
         this.terrainMesh = new THREE.Mesh( geometry, this.terrainMaterial );
         this.terrainMesh.rotation.x = -Math.PI / 2;
         this.add(this.terrainMesh);
+    }
+
+    /**
+     * @param {CanvasImageSource} image loaded heightmap image
+     */
+    prepareHeightData(image) {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        this.heightData = context.getImageData(0, 0, canvas.width, canvas.height);
+        this.heightmapReady = true;
+
+        if (this.onHeightmapReady) this.onHeightmapReady();
+    }
+
+    /**
+     * @param {number} x terrain-space x coordinate
+     * @param {number} z terrain-space z coordinate
+     * @returns {number} terrain-space y coordinate
+     */
+    getHeightAt(x, z) {
+        if (!this.heightData) return 0;
+
+        const { width, height, data } = this.heightData;
+        const halfWidth = this.terrainWidth / 2;
+        const u = THREE.MathUtils.clamp((x + halfWidth) / this.terrainWidth, 0, 1);
+        const v = THREE.MathUtils.clamp((halfWidth - z) / this.terrainWidth, 0, 1);
+
+        const pixelX = u * (width - 1);
+        const pixelY = (1 - v) * (height - 1);
+        const x0 = Math.floor(pixelX);
+        const y0 = Math.floor(pixelY);
+        const x1 = Math.min(x0 + 1, width - 1);
+        const y1 = Math.min(y0 + 1, height - 1);
+        const tx = pixelX - x0;
+        const ty = pixelY - y0;
+
+        const sample = (sampleX, sampleY) => data[(sampleY * width + sampleX) * 4] / 255;
+        const top = THREE.MathUtils.lerp(sample(x0, y0), sample(x1, y0), tx);
+        const bottom = THREE.MathUtils.lerp(sample(x0, y1), sample(x1, y1), tx);
+
+        return THREE.MathUtils.lerp(top, bottom, ty) * this.displacementScale;
+    }
+
+    /**
+     * @param {THREE.Object3D} object object to place
+     * @param {number} x terrain-space x coordinate
+     * @param {number} z terrain-space z coordinate
+     * @param {number} offset optional clearance above the terrain
+     */
+    placeObject(object, x, z, offset = 0) {
+        object.position.set(x, this.getHeightAt(x, z) + offset, z);
     }
 }
 

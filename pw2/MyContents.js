@@ -78,6 +78,7 @@ class MyContents  {
             depth: TERRAIN_CONSTANTS.DEPTH,
             color: TERRAIN_CONSTANTS.COLOR
         });
+        this.terrain.onHeightmapReady = () => this.updateTreeTerrainPositions();
         this.app.scene.add(this.terrain);
 
         this.particles = new AirborneParticles({
@@ -200,15 +201,17 @@ class MyContents  {
         };
 
         this.trees = [];
+        this.treePlacements = [];
         for (const [species, layout] of Object.entries(treeStands)) {
             const stand = new THREE.Group();
             for (const [x, z, rotY, scale] of layout) {
                 const treeLOD = this.createPlantLOD(TREE_SPECIES[species], random);
-                treeLOD.position.set(x, 0, z);
+                this.terrain.placeObject(treeLOD, x, z);
                 treeLOD.rotation.y = rotY;
                 treeLOD.scale.setScalar(scale);
 
                 this.trees.push(treeLOD.levels[0].object);
+                this.treePlacements.push({ object: treeLOD, x, z });
                 stand.add(treeLOD);
             }
             this.forestGroup.add(stand);
@@ -244,6 +247,17 @@ class MyContents  {
     }
 
     /**
+     * Updates all tree roots after the terrain heightmap becomes available.
+     */
+    updateTreeTerrainPositions() {
+        if (!this.treePlacements) return;
+
+        for (const { object, x, z } of this.treePlacements) {
+            this.terrain.placeObject(object, x, z);
+        }
+    }
+
+    /**
      * removes the current trees and shrubs and generates them again with this.seed
      */
     regenerateVegetation() {
@@ -263,6 +277,7 @@ class MyContents  {
 
         this.lodObjects = this.lodObjects.filter((lod) => !removed.has(lod));
         this.createVegetation();
+        this.updateTreeTerrainPositions();
         this.setWireframe(this.wireframe);
     }
 
