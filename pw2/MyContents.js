@@ -78,6 +78,7 @@ class MyContents  {
             depth: TERRAIN_CONSTANTS.DEPTH,
             color: TERRAIN_CONSTANTS.COLOR
         });
+        this.app.cameraManager.setTerrain(this.terrain);
         this.terrain.onHeightmapReady = () => this.updateTerrainObjectPositions();
         this.app.scene.add(this.terrain);
 

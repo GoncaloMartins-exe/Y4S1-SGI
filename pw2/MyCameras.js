@@ -15,6 +15,8 @@ class MyCameras {
         this.freeFlySpeed = 8;
         this.freeFlyMouseSensitivity = 0.002;
         this.inputElement = null;
+        this.terrain = null;
+        this.terrainClearance = 1.5;
     }
 
     init() {
@@ -38,6 +40,10 @@ class MyCameras {
         this.activeCamera = this.cameras[this.activeCameraName];
     }
 
+    setTerrain(terrain) {
+        this.terrain = terrain;
+    }
+
     update(renderer) {
         this.updateCameraIfRequired(renderer);
         const delta = this.clock.getDelta();
@@ -46,6 +52,21 @@ class MyCameras {
             this.updateFreeFlyMovement(delta);
         } else if (this.controls !== null) {
             this.controls.update();
+        }
+
+        this.keepCameraAboveTerrain();
+    }
+
+    keepCameraAboveTerrain() {
+        if (!this.terrain || !this.activeCamera) return;
+
+        const minimumHeight = this.terrain.getHeightAt(
+            this.activeCamera.position.x,
+            this.activeCamera.position.z
+        ) + this.terrainClearance;
+
+        if (this.activeCamera.position.y < minimumHeight) {
+            this.activeCamera.position.y = minimumHeight;
         }
     }
 
