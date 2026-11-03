@@ -85,7 +85,8 @@ class MyContents  {
             count: PARTICLES_CONSTANTS.COUNT,
             width: PARTICLES_CONSTANTS.WIDTH,
             depth: PARTICLES_CONSTANTS.DEPTH,
-            height: PARTICLES_CONSTANTS.HEIGHT
+            height: PARTICLES_CONSTANTS.HEIGHT,
+            terrain: this.terrain
         });
         this.app.scene.add(this.particles);
 

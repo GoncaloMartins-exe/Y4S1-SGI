@@ -9,6 +9,7 @@ class AirborneParticles extends THREE.Object3D {
      * @param {number} options.width        horizontal area width (X axis)
      * @param {number} options.depth        horizontal area depth (Z axis)
      * @param {number} options.height       vertical bounds (Y axis)
+     * @param {Terrain} options.terrain     terrain used as the lower boundary
      * @param {number} options.size         particle size
      * @param {string|number} options.color particle color
      * @param {number} options.opacity      particle transparency
@@ -19,6 +20,7 @@ class AirborneParticles extends THREE.Object3D {
         width = 40,
         depth = 40,
         height = 12,
+        terrain = null,
         size = 0.08,
         color = "#ffffff",
         opacity = 0.6,
@@ -30,7 +32,9 @@ class AirborneParticles extends THREE.Object3D {
         this.width = width;
         this.depth = depth;
         this.height = height;
+        this.terrain = terrain;
         this.speed = speed;
+        this.groundOffset = size;
 
         const geometry = new THREE.BufferGeometry();
         const positions = new Float32Array(count * 3);
@@ -41,7 +45,7 @@ class AirborneParticles extends THREE.Object3D {
 
             // Initial random position
             positions[i3] = (Math.random() - 0.5) * width;
-            positions[i3 + 1] = Math.random() * height;
+            positions[i3 + 1] = this.getGroundHeight(positions[i3], positions[i3 + 2]) + Math.random() * height;
             positions[i3 + 2] = (Math.random() - 0.5) * depth;
 
             // Random movement direction
@@ -65,6 +69,11 @@ class AirborneParticles extends THREE.Object3D {
         this.add(this.particles);
     }
 
+    getGroundHeight(x, z) {
+        if (!this.terrain) return 0;
+        return this.terrain.getHeightAt(x, z) + this.groundOffset;
+    }
+
     update() {
         const positions = this.particles.geometry.attributes.position;
 
@@ -76,13 +85,20 @@ class AirborneParticles extends THREE.Object3D {
             positions.array[i3 + 1] += this.velocities[i3 + 1];
             positions.array[i3 + 2] += this.velocities[i3 + 2];
 
+            const groundHeight = this.getGroundHeight(positions.array[i3], positions.array[i3 + 2]);
+
+            if (positions.array[i3 + 1] < groundHeight) {
+                positions.array[i3 + 1] = groundHeight;
+                this.velocities[i3 + 1] = Math.abs(this.velocities[i3 + 1]);
+            }
+
             // Reverse direction when reaching boundaries
             if (Math.abs(positions.array[i3]) > this.width / 2) {
                 this.velocities[i3] *= -1;
             }
 
-            if (positions.array[i3 + 1] < 0 ||
-                positions.array[i3 + 1] > this.height) {
+            if (positions.array[i3 + 1] > groundHeight + this.height) {
+                positions.array[i3 + 1] = groundHeight + this.height;
                 this.velocities[i3 + 1] *= -1;
             }
 
