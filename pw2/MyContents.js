@@ -100,18 +100,24 @@ class MyContents  {
         this.groundGroup = new THREE.Group();
 
         const rock1 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
-        rock1.position.set(-2.8, 0, 1.5);
         rock1.rotation.y = 0.6;
         rock1.scale.set(1.3, 1.0, 1.1);
 
         const rock2 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
-        rock2.position.set(2.4, 0, 2.0);
         rock2.rotation.y = 2.1;
         rock2.scale.setScalar(0.8);
 
         const rock3 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
-        rock3.position.set(-2.1, 0, 2.3);
         rock3.scale.setScalar(0.45);
+
+        this.rockPlacements = [
+            { object: rock1, x: -2.8, z: 1.5 },
+            { object: rock2, x: 2.4, z: 2.0 },
+            { object: rock3, x: -2.1, z: 2.3 }
+        ];
+        for (const { object, x, z } of this.rockPlacements) {
+            this.terrain.placeObject(object, x, z);
+        }
 
         const logOptions = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
 
@@ -267,6 +273,12 @@ class MyContents  {
      */
     updateTerrainObjectPositions() {
         this.updateTreeTerrainPositions();
+
+        if (this.rockPlacements) {
+            for (const { object, x, z } of this.rockPlacements) {
+                this.terrain.placeObject(object, x, z);
+            }
+        }
 
         if (!this.logPlacements) return;
 
