@@ -168,6 +168,7 @@ class MyContents  {
 
         // Bat Group ________________________________________________________________
         this.batColonyGroup = new THREE.Group();
+        this.batPlacements = [];
 
         const numBats = 6;
         const minBatRadius = 2.0;
@@ -183,14 +184,18 @@ class MyContents  {
 
             const angle = (i / numBats) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
             const radius = minBatRadius + Math.random() * 2.0;
-            const heightOffset = (Math.random() - 0.5) * 1.2;
+            const heightOffset = 5.0 + Math.random() * 5.0;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
 
-            bat.position.set(Math.cos(angle) * radius, heightOffset, Math.sin(angle) * radius);
+            bat.position.set(x, 0, z);
             bat.rotation.y = angle + Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+            this.batPlacements.push({ bat, x, z, heightOffset });
             this.batColonyGroup.add(bat);
         }
 
-        this.batColonyGroup.position.set(0, 6, 2);
+        this.batColonyGroup.position.set(0, 0, 2);
+        this.updateBatTerrainPositions();
         this.app.scene.add(this.batColonyGroup);
     }
     
@@ -290,12 +295,28 @@ class MyContents  {
     }
 
     /**
+     * Places each bat above the terrain at its world-space x/z position.
+     */
+    updateBatTerrainPositions() {
+        if (!this.batPlacements || !this.terrain) return;
+
+        for (const { bat, x, z, heightOffset } of this.batPlacements) {
+            const terrainHeight = this.terrain.getHeightAt(
+                x,
+                z + this.batColonyGroup.position.z
+            );
+            bat.position.y = terrainHeight + heightOffset;
+        }
+    }
+
+    /**
      * Updates objects placed directly on the terrain whenever the heightmap
      * becomes available or the terrain is changed.
      */
     updateTerrainObjectPositions() {
         this.updateTreeTerrainPositions();
         this.updateShrubTerrainPositions();
+        this.updateBatTerrainPositions();
 
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {
