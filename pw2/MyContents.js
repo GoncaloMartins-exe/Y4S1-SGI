@@ -238,11 +238,13 @@ class MyContents  {
             ["FERN", -1.6, -2.6, 2.7, 1.0]    // near log
         ];
 
+        this.shrubPlacements = [];
         for (const [species, x, z, rotY, scale] of shrubLayout) {
             const shrubLOD = this.createPlantLOD(SHRUB_SPECIES[species], random);
-            shrubLOD.position.set(x, 0, z);
+            this.terrain.placeObject(shrubLOD, x, z);
             shrubLOD.rotation.y = rotY;
             shrubLOD.scale.setScalar(scale);
+            this.shrubPlacements.push({ object: shrubLOD, x, z });
             this.vegetationGroup.add(shrubLOD);
         }
     }
@@ -259,11 +261,23 @@ class MyContents  {
     }
 
     /**
+     * Updates shrub roots after the terrain heightmap becomes available.
+     */
+    updateShrubTerrainPositions() {
+        if (!this.shrubPlacements) return;
+
+        for (const { object, x, z } of this.shrubPlacements) {
+            this.terrain.placeObject(object, x, z);
+        }
+    }
+
+    /**
      * Updates objects placed directly on the terrain whenever the heightmap
      * becomes available or the terrain is changed.
      */
     updateTerrainObjectPositions() {
         this.updateTreeTerrainPositions();
+        this.updateShrubTerrainPositions();
 
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {
@@ -299,6 +313,7 @@ class MyContents  {
         this.lodObjects = this.lodObjects.filter((lod) => !removed.has(lod));
         this.createVegetation();
         this.updateTreeTerrainPositions();
+        this.updateShrubTerrainPositions();
         this.setWireframe(this.wireframe);
     }
 

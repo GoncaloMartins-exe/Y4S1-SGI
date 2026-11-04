@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Placeholder: three flattened spheres
+// A bush made from three flattened lobes.
 class Bush extends THREE.Object3D {
 
     /**
@@ -28,7 +28,7 @@ class Bush extends THREE.Object3D {
         for (const [x, z, s] of lobes) {
             const lobe = new THREE.Mesh(geometry, this.material);
             lobe.scale.set(s, s * 0.7, s);
-            lobe.position.set(x, this.radius * s * 0.4, z);
+            lobe.position.set(x, this.radius * s * 0.7, z);
             lobe.castShadow = true;
             lobe.receiveShadow = true;
             this.add(lobe);
