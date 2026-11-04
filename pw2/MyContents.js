@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { MyAxis } from './MyAxis.js';
 import { Terrain } from './objects/Terrain.js';
 import { LSystem, seededRandom } from './objects/LSystem.js';
 import { LSystemTree } from './objects/LSystemTree.js';
@@ -33,7 +32,6 @@ class MyContents  {
     */ 
     constructor(app) {
         this.app = app
-        this.axis = null
         this.lodObjects = []
 
         this.wireframe = false
@@ -51,13 +49,6 @@ class MyContents  {
      * initializes the contents
      */
     init() {
-       
-        // create once 
-        if (this.axis === null) {
-            // create and attach the axis to the scene
-            this.axis = new MyAxis(this)
-            this.app.scene.add(this.axis)
-        }
 
         // add a point light on top of the model
         const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
