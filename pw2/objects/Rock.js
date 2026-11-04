@@ -7,8 +7,9 @@ class Rock extends THREE.Object3D {
      * @param {Object} options
      * @param {number} options.radius           approximate rock radius
      * @param {string} options.texturePath      path to the rock texture
+     * @param {number} options.detail           icosahedron subdivision level
      */
-    constructor({ radius = 0.5, texturePath = "textures/rock.png" } = {}) {
+    constructor({ radius = 0.5, texturePath = "textures/rock.png", detail = 2 } = {}) {
         super();
 
         this.radius = radius;
@@ -24,7 +25,7 @@ class Rock extends THREE.Object3D {
             shininess: 5
         });
 
-        const geometry = new THREE.IcosahedronGeometry(this.radius, 2);
+        const geometry = new THREE.IcosahedronGeometry(this.radius, detail);
         const position = geometry.attributes.position;
         const vertex = new THREE.Vector3();
         let lowestY = Infinity;

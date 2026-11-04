@@ -90,15 +90,33 @@ class MyContents  {
         // Ground Group _____________________________________________________________
         this.groundGroup = new THREE.Group();
 
-        const rock1 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
+        const createRockLOD = () => createLODObject(
+            new Rock({
+                radius: ROCK_CONSTANTS.RADIUS,
+                texturePath: ROCK_CONSTANTS.TEXTURE_PATH,
+                detail: 2
+            }),
+            new Rock({
+                radius: ROCK_CONSTANTS.RADIUS,
+                texturePath: ROCK_CONSTANTS.TEXTURE_PATH,
+                detail: 1
+            }),
+            new Rock({
+                radius: ROCK_CONSTANTS.RADIUS,
+                texturePath: ROCK_CONSTANTS.TEXTURE_PATH,
+                detail: 0
+            })
+        );
+
+        const rock1 = createRockLOD();
         rock1.rotation.y = 0.6;
         rock1.scale.set(1.3, 1.0, 1.1);
 
-        const rock2 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
+        const rock2 = createRockLOD();
         rock2.rotation.y = 2.1;
         rock2.scale.setScalar(0.8);
 
-        const rock3 = new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH });
+        const rock3 = createRockLOD();
         rock3.scale.setScalar(0.45);
 
         this.rockPlacements = [
@@ -137,7 +155,7 @@ class MyContents  {
         highLog.add(this.mushroomCluster);
 
         this.groundGroup.add(rock1, rock2, rock3, logLOD);
-        this.lodObjects.push(logLOD);
+        this.lodObjects.push(rock1, rock2, rock3, logLOD);
         this.app.scene.add(this.groundGroup);
 
 
