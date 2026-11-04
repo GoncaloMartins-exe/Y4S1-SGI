@@ -17,19 +17,21 @@ class MyCameras {
         this.inputElement = null;
         this.terrain = null;
         this.terrainClearance = 1.5;
+        this.initialLookAt = new THREE.Vector3(0, 10, 0);
     }
 
     init() {
         const aspect = window.innerWidth / window.innerHeight;
 
         const perspective = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
-        perspective.position.set(10, 10, 3);
+        perspective.position.set(10, 15, 3);
+        perspective.lookAt(this.initialLookAt);
         this.cameras['Perspective'] = perspective;
 
         const freeFly = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         freeFly.position.copy(perspective.position);
         freeFly.rotation.order = 'YXZ';
-        freeFly.lookAt(0, 0, 0);
+        freeFly.lookAt(this.initialLookAt);
         this.cameras['Free Fly'] = freeFly;
         this.freeFlyYaw = freeFly.rotation.y;
         this.freeFlyPitch = freeFly.rotation.x;
@@ -50,14 +52,13 @@ class MyCameras {
 
         if (this.activeCameraName === 'Free Fly') {
             this.updateFreeFlyMovement(delta);
+            this.keepFreeFlyAboveTerrain();
         } else if (this.controls !== null) {
             this.controls.update();
         }
-
-        this.keepCameraAboveTerrain();
     }
 
-    keepCameraAboveTerrain() {
+    keepFreeFlyAboveTerrain() {
         if (!this.terrain || !this.activeCamera) return;
 
         const minimumHeight = this.terrain.getHeightAt(
@@ -90,6 +91,7 @@ class MyCameras {
                 if (this.controls === null) {
                     this.controls = new OrbitControls(this.activeCamera, renderer.domElement);
                     this.controls.enableZoom = true;
+                    this.controls.target.copy(this.initialLookAt);
                 } else {
                     this.controls.object = this.activeCamera;
                     this.controls.enabled = true;
