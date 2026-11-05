@@ -5,6 +5,8 @@ const WIND_VERTEX_SHADER = `
     uniform float uWindStrength;
 
     varying vec3 vColor;
+    varying vec3 vNormal;
+    varying vec3 vWorldPosition;
 
     void main() {
         vec4 instanceOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -20,16 +22,43 @@ const WIND_VERTEX_SHADER = `
             vColor = vec3(1.0);
         #endif
 
+        vec3 instanceScale = vec3(
+            length(instanceMatrix[0].xyz),
+            length(instanceMatrix[1].xyz),
+            length(instanceMatrix[2].xyz)
+        );
+        vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * (normal / instanceScale));
+        vWorldPosition = worldPosition.xyz;
         gl_Position = projectionMatrix * viewMatrix * worldPosition;
     }
 `;
 
 const WIND_FRAGMENT_SHADER = `
+    uniform vec3 uAmbientColor;
+    uniform vec3 uLightColor;
+    uniform vec3 uLightPosition;
+    uniform float uLightIntensity;
     uniform vec3 uBaseColor;
+
     varying vec3 vColor;
+    varying vec3 vNormal;
+    varying vec3 vWorldPosition;
 
     void main() {
-        gl_FragColor = vec4(vColor * uBaseColor, 1.0);
+        vec3 normal = normalize(vNormal);
+        vec3 toLight = uLightPosition - vWorldPosition;
+        float distanceToLight = length(toLight);
+        vec3 lightDirection = normalize(toLight);
+        float attenuation = uLightIntensity / max(distanceToLight * distanceToLight, 4.0);
+        float diffuse = max(dot(normal, lightDirection), 0.0);
+        vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
+        vec3 halfDirection = normalize(lightDirection + viewDirection);
+        float specular = pow(max(dot(normal, halfDirection), 0.0), 12.0) * 0.08;
+
+        vec3 color = vColor * uBaseColor
+            * (uAmbientColor + uLightColor * diffuse * attenuation);
+        color += uLightColor * specular * attenuation;
+        gl_FragColor = vec4(color, 1.0);
 
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -39,15 +68,30 @@ const WIND_FRAGMENT_SHADER = `
 /**
  * Creates a reusable wind-animated material for InstancedMesh vegetation.
  * @param {Object} options
+ * @param {THREE.Color} options.ambientColor Ambient light color
+ * @param {THREE.Color} options.lightColor Directional light color
+ * @param {THREE.Vector3} options.lightPosition Directional light position
+ * @param {number} options.lightIntensity Directional light intensity
  * @param {string|number|THREE.Color} options.color Base material color
  * @param {number} options.strength Wind displacement multiplier
  * @returns {THREE.ShaderMaterial}
  */
-function createWindMaterial({ color = 0xffffff, strength = 1 } = {}) {
+function createWindMaterial({
+    color = 0xffffff,
+    strength = 1,
+    ambientColor = new THREE.Color(0x555555),
+    lightColor = new THREE.Color(0xffffff),
+    lightPosition = new THREE.Vector3(0, 20, 0),
+    lightIntensity = 500
+} = {}) {
     return new THREE.ShaderMaterial({
         uniforms: {
             uTime: { value: 0 },
             uWindStrength: { value: strength },
+            uAmbientColor: { value: ambientColor.clone() },
+            uLightColor: { value: lightColor.clone() },
+            uLightPosition: { value: lightPosition.clone() },
+            uLightIntensity: { value: lightIntensity },
             uBaseColor: { value: new THREE.Color(color) }
         },
         vertexShader: WIND_VERTEX_SHADER,
