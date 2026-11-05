@@ -10,11 +10,17 @@ const WIND_VERTEX_SHADER = `
 
     void main() {
         vec4 instanceOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float phase = uTime * 1.8 + instanceOrigin.x * 0.8 + instanceOrigin.z * 0.65;
+        vec4 plantOrigin = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float distanceFromRoot = length(instanceOrigin.xyz - plantOrigin.xyz);
+        float tipFactor = smoothstep(0.0, 1.5, distanceFromRoot);
+        float phase = uTime * 1.8 + instanceOrigin.x * 0.8 + instanceOrigin.z * 0.65 + instanceOrigin.y * 0.5;
 
         vec4 worldPosition = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        float sway = sin(phase) * 0.1;
+        float localTip = smoothstep(0.0, 0.9, position.y);
+        float sway = sin(phase) * (0.12 * tipFactor + 0.025 * localTip);
+        float swayDepth = cos(phase * 0.8) * (0.08 * tipFactor + 0.02 * localTip);
         worldPosition.x += sway * uWindStrength;
+        worldPosition.z += swayDepth * uWindStrength;
 
         #ifdef USE_INSTANCING_COLOR
             vColor = instanceColor;

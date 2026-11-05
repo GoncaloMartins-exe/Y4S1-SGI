@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createWindMaterial } from './WindMaterial.js';
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -25,6 +26,7 @@ class LSystemTree extends THREE.Object3D {
      * @param {string|number} options.colorLeaf foliage color
      * @param {number} options.colorVariance    random foliage lightness offset
      * @param {number} options.radialSegments   branch radial segments
+     * @param {boolean} options.wind            animate branches and foliage in the wind
      * @param {Function} options.random         random generator (default Math.random)
      */
     constructor({
@@ -43,6 +45,7 @@ class LSystemTree extends THREE.Object3D {
         colorLeaf = "#226607",
         colorVariance = 0.05,
         radialSegments = 6,
+        wind = false,
         detail = 1,
         random = Math.random
     } = {}) {
@@ -69,14 +72,18 @@ class LSystemTree extends THREE.Object3D {
         const segments = Math.max(3, Math.round(radialSegments * this.detail));
         const branchGeometry = new THREE.CylinderGeometry(1, 1, 1, segments);
         branchGeometry.translate(0, 0.5, 0);
-        const branchMaterial = new THREE.MeshPhongMaterial({ color: colorLog });
+        const branchMaterial = wind
+            ? createWindMaterial({ color: colorLog })
+            : new THREE.MeshPhongMaterial({ color: colorLog });
         this.branches = this.createInstances(branchGeometry, branchMaterial, data.branches);
 
         // 20 faces -> 8 faces -> 4 faces
         const leafGeometry = this.detail >= 1 ? new THREE.IcosahedronGeometry(1, 0)
             : this.detail >= 0.5 ? new THREE.OctahedronGeometry(1)
             : new THREE.TetrahedronGeometry(1);
-        const leafMaterial = new THREE.MeshPhongMaterial({ flatShading: true });
+        const leafMaterial = wind
+            ? createWindMaterial()
+            : new THREE.MeshPhongMaterial({ flatShading: true });
         this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
     }
 

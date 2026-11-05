@@ -33,6 +33,8 @@ class MyContents  {
     constructor(app) {
         this.app = app
         this.lodObjects = []
+        this.windMaterials = []
+        this.windClock = new THREE.Clock()
 
         this.wireframe = false
         this.seed = 1
@@ -350,6 +352,7 @@ class MyContents  {
         }
 
         this.lodObjects = this.lodObjects.filter((lod) => !removed.has(lod));
+        this.windMaterials = [];
         this.createVegetation();
         this.updateTreeTerrainPositions();
         this.updateShrubTerrainPositions();
@@ -365,12 +368,20 @@ class MyContents  {
     createPlantLOD(species, random) {
         const seed = Math.floor(random() * 1e9);
         const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
+        const wind = species === SHRUB_SPECIES.FERN;
 
         const make = (detail) => new LSystemTree({
-            ...species, string, detail, random: seededRandom(seed)
+            ...species, string, detail, wind, random: seededRandom(seed)
         });
 
-        const lod = createLODObject(make(1), make(0.5), make(0.25));
+        const levels = [make(1), make(0.5), make(0.25)];
+        const lod = createLODObject(...levels);
+
+        if (wind) {
+            for (const tree of levels) {
+                this.windMaterials.push(tree.branches.material, tree.leaves.material);
+            }
+        }
 
         this.lodObjects.push(lod);
         return lod;
@@ -452,6 +463,11 @@ class MyContents  {
     update(camera) {
         if (this.particles) {
             this.particles.update();
+        }
+
+        const windTime = this.windClock.getElapsedTime();
+        for (const material of this.windMaterials) {
+            material.uniforms.uTime.value = windTime;
         }
 
         if (camera) {
