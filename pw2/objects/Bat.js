@@ -4,6 +4,7 @@ import * as THREE from 'three';
 // body: 12, each wing: 5, tail: 3
 // head points to +Z, wings along X
 // skeleton: 3 bones along the wingspan (left wing - torso - right wing)
+// to move the wings, rotate leftWingBone / rightWingBone around Z (the body's long axis)
 class Bat extends THREE.Object3D {
 
     /**
