@@ -164,9 +164,12 @@ class Bat extends THREE.Object3D {
              w * 0.6, h + this.earLength, zS - this.bodyLength * 0.05           // 11 right ear
         ];
 
+        // weights: middle vertices follow the torso and a bit of both wings,
+        // side vertices follow the torso and a bit of the wing on that side
         for (let i = 0; i < positions.length; i += 3) {
             const [x, y, z] = positions.slice(i, i + 3);
-            addVertex(data, x, y, z, (x / w + 1) / 2, (z - zRear) / (zNose - zRear));
+            const weights = x === 0 ? boneWeights(0, 0.1) : boneWeights(Math.sign(x), 0.2);
+            addVertex(data, x, y, z, (x / w + 1) / 2, (z - zRear) / (zNose - zRear), weights);
         }
 
         const indices = data.bodyIndices;
@@ -202,13 +205,15 @@ class Bat extends THREE.Object3D {
         const trailZ = (zH + tipZ) / 2 + (zS - zH) * 0.15;   // a bit forward, like a curved membrane
 
         const uv = (x, z) => [(Math.abs(x) - w) / length, (z - zH) / (zS - zH)];
-        const add = (x, y, z) => addVertex(data, x, y, z, ...uv(x, z));
+        const add = (x, y, z, wing) => addVertex(data, x, y, z, ...uv(x, z), boneWeights(side, wing));
 
-        const shoulder = add(side * w, 0, zS);
-        const hip = add(side * w * this.hipRatio, 0, zH);
-        const wrist = add(side * (w + length * this.wristRatio), this.wristLift, zS);
-        const trail = add(side * (w + length * 0.5), this.wristLift * 0.3, trailZ);
-        const tip = add(side * (w + length), this.wristLift * 0.5, tipZ);
+        // the further from the body, the more the vertex follows the wing bone
+        // (shoulder and hip use the same weights as the body vertices they touch)
+        const shoulder = add(side * w, 0, zS, 0.2);
+        const hip = add(side * w * this.hipRatio, 0, zH, 0.2);
+        const wrist = add(side * (w + length * this.wristRatio), this.wristLift, zS, 0.7);
+        const trail = add(side * (w + length * 0.5), this.wristLift * 0.3, trailZ, 0.6);
+        const tip = add(side * (w + length), this.wristLift * 0.5, tipZ, 0.95);
 
         data.membraneIndices.push(
             shoulder, wrist, trail,
@@ -224,9 +229,10 @@ class Bat extends THREE.Object3D {
         const footY = -this.bodyHeight * 0.3;
         const zH = this.hipZ;   // feet at the hips so the tail is attached to the body
 
-        const leftFoot = addVertex(data, -this.footSpread, footY, zH, 0, 1);
-        const rightFoot = addVertex(data, this.footSpread, footY, zH, 1, 1);
-        const tip = addVertex(data, 0, 0, zH - this.tailLength, 0.5, 0);
+        // the tail mostly follows the torso
+        const leftFoot = addVertex(data, -this.footSpread, footY, zH, 0, 1, boneWeights(-1, 0.1));
+        const rightFoot = addVertex(data, this.footSpread, footY, zH, 1, 1, boneWeights(1, 0.1));
+        const tip = addVertex(data, 0, 0, zH - this.tailLength, 0.5, 0, boneWeights(0, 0.1));
 
         data.membraneIndices.push(leftFoot, rightFoot, tip);
     }
@@ -234,14 +240,24 @@ class Bat extends THREE.Object3D {
 
 /**
  * adds a vertex and returns its index
- * for now every vertex follows only the torso bone
+ * @param {number[]} weights [torso, left wing, right wing]
  */
-function addVertex(data, x, y, z, u, v) {
+function addVertex(data, x, y, z, u, v, weights) {
     data.positions.push(x, y, z);
     data.uvs.push(u, v);
     data.skinIndices.push(0, 1, 2, 0);   // torso, left wing, right wing
-    data.skinWeights.push(1, 0, 0, 0);
+    data.skinWeights.push(...weights, 0);
     return data.positions.length / 3 - 1;
+}
+
+/**
+ * skin weights [torso, left wing, right wing], always adding up to 1
+ * @param {number} side 0 = middle of the body, 1 = right, -1 = left
+ * @param {number} wing how much the vertex follows the wing bone
+ */
+function boneWeights(side, wing) {
+    if (side === 0) return [1 - 2 * wing, wing, wing];
+    return side > 0 ? [1 - wing, 0, wing] : [1 - wing, wing, 0];
 }
 
 /**
