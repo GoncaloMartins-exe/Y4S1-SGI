@@ -37,9 +37,9 @@ class Bat extends THREE.Object3D {
         headLength = 0.2,
         earLength = 0.12,
         wingSpan = 1.8,
-        wristRatio = 0.45,
-        wristLift = 0.08,
-        tipSweep = 0.25,
+        wristRatio = 0.3,
+        wristLift = 0.2,
+        tipSweep = 0.5,
         tailLength = 0.35,
         footSpread = 0.12
     } = {}) {
@@ -193,7 +193,8 @@ class Bat extends THREE.Object3D {
 
     /**
      * wing: shoulder, hip, wrist, trailing edge and tip, in three triangles
-     * the trailing edge vertex lets the membrane bend between the hip and the tip
+     * short raised arm up to the wrist, then the wing drops to the tip,
+     * and the trailing edge is pulled in towards the wrist (curved bat membrane)
      * @param {number} side 1 = right, -1 = left
      */
     addWing(data, side) {
@@ -201,20 +202,22 @@ class Bat extends THREE.Object3D {
         const length = this.wingSpan / 2 - w;
         const zS = this.shoulderZ;
         const zH = this.hipZ;
+        const chord = zS - zH;
 
+        const wristZ = zS + chord * 0.15;   // the wrist is a bit ahead of the shoulder
         const tipZ = zS - this.tipSweep * length;
-        const trailZ = (zH + tipZ) / 2 + (zS - zH) * 0.15;   // a bit forward, like a curved membrane
+        const trailZ = (zH + tipZ) / 2 + chord * 0.45;   // deep curve in the membrane
 
-        const uv = (x, z) => [(Math.abs(x) - w) / length, (z - zH) / (zS - zH)];
+        const uv = (x, z) => [(Math.abs(x) - w) / length, (z - zH) / chord];
         const add = (x, y, z, wing) => addVertex(data, x, y, z, ...uv(x, z), boneWeights(side, wing));
 
         // the further from the body, the more the vertex follows the wing bone
         // (shoulder and hip use the same weights as the body vertices they touch)
         const shoulder = add(side * w, 0, zS, 0.2);
         const hip = add(side * w * this.hipRatio, 0, zH, 0.2);
-        const wrist = add(side * (w + length * this.wristRatio), this.wristLift, zS, 0.7);
-        const trail = add(side * (w + length * 0.5), this.wristLift * 0.3, trailZ, 0.6);
-        const tip = add(side * (w + length), this.wristLift * 0.5, tipZ, 0.95);
+        const wrist = add(side * (w + length * this.wristRatio), this.wristLift, wristZ, 0.6);
+        const trail = add(side * (w + length * 0.45), this.wristLift * 0.1, trailZ, 0.6);
+        const tip = add(side * (w + length), this.wristLift * 0.2, tipZ, 0.95);
 
         data.membraneIndices.push(
             shoulder, wrist, trail,

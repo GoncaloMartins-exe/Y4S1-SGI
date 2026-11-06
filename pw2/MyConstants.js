@@ -144,16 +144,16 @@ export const BAT_CONSTANTS = Object.freeze({
 export const BAT_VARIANTS = Object.freeze([
     {},                                                 // default
     {                                                   // big
-        bodyLength: 0.6, wingSpan: 2.4, tipSweep: 0.4,
+        bodyLength: 0.6, wingSpan: 2.4, tipSweep: 0.65,
         membraneColor: "#4a3426"
     },
     {                                                   // small, long ears
         bodyLength: 0.4, bodyWidth: 0.26, bodyHeight: 0.22,
-        earLength: 0.2, wingSpan: 1.3, wristRatio: 0.55, tipSweep: 0.15,
+        earLength: 0.2, wingSpan: 1.3, wristRatio: 0.4, tipSweep: 0.35,
         color: "#2b2420", membraneColor: "#2a2a35"
     },
     {                                                   // raised wrists, short tail
-        wristLift: 0.2, wristRatio: 0.35, tailLength: 0.2, footSpread: 0.08,
+        wristLift: 0.32, wristRatio: 0.22, tailLength: 0.2, footSpread: 0.08,
         membraneColor: "#352a3a"
     }
 ]);
