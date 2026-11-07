@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Low poly bat made with BufferGeometry, all in a single skinned mesh (25 vertices)
 // body: 12, each wing: 5, tail: 3
 // head points to +Z, wings along X
-// skeleton: 3 bones along the wingspan (left wing - torso - right wing)
+// skeleton: torso, two wing bones, and a wrist joint on each wing
 // to move the wings, rotate leftWingBone / rightWingBone around Z (the body's long axis)
 class Bat extends THREE.Object3D {
 
@@ -25,6 +25,8 @@ class Bat extends THREE.Object3D {
      * @param {number} options.tipSweep             how far back the wingtip goes
      * @param {number} options.tailLength           tail length
      * @param {number} options.footSpread           distance between the feet
+     * @param {number} options.flapPhase            starting phase of the wingbeat
+     * @param {number} options.flapSpeed            wingbeat speed in radians per second
      */
     constructor({
         scale = 1,
@@ -41,7 +43,9 @@ class Bat extends THREE.Object3D {
         wristLift = 0.2,
         tipSweep = 0.5,
         tailLength = 0.35,
-        footSpread = 0.12
+        footSpread = 0.12,
+        flapPhase = 0,
+        flapSpeed = 8
     } = {}) {
         super();
 
@@ -58,6 +62,8 @@ class Bat extends THREE.Object3D {
         this.tipSweep = tipSweep;
         this.tailLength = tailLength;
         this.footSpread = footSpread;
+        this.flapPhase = flapPhase;
+        this.flapSpeed = flapSpeed;
 
         this.hipRatio = 0.7;    // hips are narrower than the shoulders
         this.shoulderZ = this.bodyLength / 2;
@@ -98,6 +104,8 @@ class Bat extends THREE.Object3D {
      */
     buildSkeleton() {
         const w = this.bodyWidth / 2;
+        const length = this.wingSpan / 2 - w;
+        const wristZ = this.shoulderZ + (this.shoulderZ - this.hipZ) * 0.15;
 
         this.torsoBone = new THREE.Bone();
 
@@ -107,15 +115,39 @@ class Bat extends THREE.Object3D {
         this.rightWingBone = new THREE.Bone();
         this.rightWingBone.position.set(w, 0, 0);
 
+        this.leftTipBone = new THREE.Bone();
+        this.leftTipBone.position.set(-length * this.wristRatio, this.wristLift, wristZ - this.shoulderZ);
+
+        this.rightTipBone = new THREE.Bone();
+        this.rightTipBone.position.set(length * this.wristRatio, this.wristLift, wristZ - this.shoulderZ);
+
+        this.leftWingBone.add(this.leftTipBone);
+        this.rightWingBone.add(this.rightTipBone);
         this.torsoBone.add(this.leftWingBone, this.rightWingBone);
         this.mesh.add(this.torsoBone);
 
         // bone matrices must be up to date before the skeleton saves the bind pose
         this.mesh.updateMatrixWorld(true);
 
-        // order matters: it is the bone index used in skinIndex (0 torso, 1 left, 2 right)
-        this.skeleton = new THREE.Skeleton([this.torsoBone, this.leftWingBone, this.rightWingBone]);
+        // order matters: it is the bone index used in skinIndex
+        this.skeleton = new THREE.Skeleton([
+            this.torsoBone,
+            this.leftWingBone,
+            this.rightWingBone,
+            this.leftTipBone,
+            this.rightTipBone
+        ]);
         this.mesh.bind(this.skeleton);
+    }
+
+    update(time) {
+        const flap = Math.sin(time * this.flapSpeed + this.flapPhase) * 0.65;
+        const delayedFlap = Math.sin(time * this.flapSpeed + this.flapPhase - 0.2) * 0.65;
+
+        this.leftWingBone.rotation.z = -flap;
+        this.rightWingBone.rotation.z = flap;
+        this.leftTipBone.rotation.z = -(delayedFlap - flap);
+        this.rightTipBone.rotation.z = delayedFlap - flap;
     }
 
     /**
@@ -209,7 +241,8 @@ class Bat extends THREE.Object3D {
         const trailZ = (zH + tipZ) / 2 + chord * 0.45;   // deep curve in the membrane
 
         const uv = (x, z) => [(Math.abs(x) - w) / length, (z - zH) / chord];
-        const add = (x, y, z, wing) => addVertex(data, x, y, z, ...uv(x, z), boneWeights(side, wing));
+        const add = (x, y, z, wing, tip = 0) =>
+            addVertex(data, x, y, z, ...uv(x, z), boneWeights(side, wing, tip));
 
         // the further from the body, the more the vertex follows the wing bone
         // (shoulder and hip use the same weights as the body vertices they touch)
@@ -217,7 +250,7 @@ class Bat extends THREE.Object3D {
         const hip = add(side * w * this.hipRatio, 0, zH, 0.2);
         const wrist = add(side * (w + length * this.wristRatio), this.wristLift, wristZ, 0.6);
         const trail = add(side * (w + length * 0.45), this.wristLift * 0.1, trailZ, 0.6);
-        const tip = add(side * (w + length), this.wristLift * 0.2, tipZ, 0.95);
+        const tip = add(side * (w + length), this.wristLift * 0.2, tipZ, 0.05, 0.9);
 
         data.membraneIndices.push(
             shoulder, wrist, trail,
@@ -244,24 +277,50 @@ class Bat extends THREE.Object3D {
 
 /**
  * adds a vertex and returns its index
- * @param {number[]} weights [torso, left wing, right wing]
+ * @param {{indices: number[], values: number[]}} weights skinning indices and weights
  */
 function addVertex(data, x, y, z, u, v, weights) {
     data.positions.push(x, y, z);
     data.uvs.push(u, v);
-    data.skinIndices.push(0, 1, 2, 0);   // torso, left wing, right wing
-    data.skinWeights.push(...weights, 0);
+    data.skinIndices.push(...weights.indices);
+    data.skinWeights.push(...weights.values);
     return data.positions.length / 3 - 1;
 }
 
 /**
- * skin weights [torso, left wing, right wing], always adding up to 1
+ * skin weights for the torso, matching wing, and optional wrist bone
  * @param {number} side 0 = middle of the body, 1 = right, -1 = left
  * @param {number} wing how much the vertex follows the wing bone
  */
-function boneWeights(side, wing) {
-    if (side === 0) return [1 - 2 * wing, wing, wing];
-    return side > 0 ? [1 - wing, 0, wing] : [1 - wing, wing, 0];
+function boneWeights(side, wing, tip = 0) {
+    if (side === 0) {
+        return {
+            indices: [0, 1, 2, 0],
+            values: [1 - 2 * wing, wing, wing, 0]
+        };
+    }
+
+    if (side > 0) {
+        return tip > 0
+            ? {
+                indices: [0, 2, 4, 0],
+                values: [1 - wing - tip, wing, tip, 0]
+            }
+            : {
+                indices: [0, 1, 2, 0],
+                values: [1 - wing, 0, wing, 0]
+            };
+    }
+
+    return tip > 0
+        ? {
+            indices: [0, 1, 3, 0],
+            values: [1 - wing - tip, wing, tip, 0]
+        }
+        : {
+            indices: [0, 1, 2, 0],
+            values: [1 - wing, wing, 0, 0]
+        };
 }
 
 /**

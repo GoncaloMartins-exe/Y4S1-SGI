@@ -181,6 +181,8 @@ class MyContents  {
                 scale: BAT_CONSTANTS.SCALE,
                 color: BAT_CONSTANTS.COLOR,
                 membraneColor: BAT_CONSTANTS.MEMBRANE_COLOR,
+                flapPhase: Math.random() * Math.PI * 2,
+                flapSpeed: 7 + Math.random() * 2,
                 ...BAT_VARIANTS[i % BAT_VARIANTS.length]
             });
 
@@ -466,6 +468,10 @@ class MyContents  {
         }
 
         const windTime = this.windClock.getElapsedTime();
+        for (const { bat } of this.batPlacements) {
+            bat.update(windTime);
+        }
+
         for (const material of this.windMaterials) {
             material.uniforms.uTime.value = windTime;
         }
