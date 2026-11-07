@@ -26,8 +26,8 @@ class Terrain extends THREE.Object3D {
         this.texture = terrainLoader.load('assets/heightmap_color.png');
 
         this.terrainMaterial = new THREE.MeshStandardMaterial({
-            //map: this.texture,
-            color: 0x4e6435,
+            map: this.texture,
+            color: 0x6f9a4a,
             displacementMap: this.heightmap,
             displacementScale: 50
         })
