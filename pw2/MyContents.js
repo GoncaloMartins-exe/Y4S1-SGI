@@ -88,10 +88,11 @@ class MyContents  {
         this.terrain.onHeightmapReady = () => this.updateTerrainObjectPositions();
         this.app.scene.add(this.terrain);
 
+        const terrainSize = this.terrain.terrainMesh.geometry.parameters;
         this.particles = new AirborneParticles({
             count: PARTICLES_CONSTANTS.COUNT,
-            width: PARTICLES_CONSTANTS.WIDTH,
-            depth: PARTICLES_CONSTANTS.DEPTH,
+            width: terrainSize.width,
+            depth: terrainSize.height,
             height: PARTICLES_CONSTANTS.HEIGHT,
             terrain: this.terrain
         });

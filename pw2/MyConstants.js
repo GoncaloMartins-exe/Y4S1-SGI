@@ -177,9 +177,7 @@ export const BAT_FLIGHT_CONSTANTS = Object.freeze({
 });
 
 export const PARTICLES_CONSTANTS = Object.freeze({
-    COUNT: 800,
-    WIDTH: 40,
-    DEPTH: 40,
+    COUNT: 20000,
     HEIGHT: 12,
     SIZE: 0.08,
     COLOR: "#ffffff",
