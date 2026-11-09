@@ -559,7 +559,7 @@ class MyContents  {
         this.time += animationDelta;
 
         if (this.particles) {
-            this.particles.update();
+            this.particles.update(animationDelta === 0 ? 0 : this.animationSpeed);
         }
 
         for (const animation of this.batAnimations) {

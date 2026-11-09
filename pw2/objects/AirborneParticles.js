@@ -74,16 +74,22 @@ class AirborneParticles extends THREE.Object3D {
         return this.terrain.getHeightAt(x, z) + this.groundOffset;
     }
 
-    update() {
+    /**
+     * Updates particle positions using a multiplier for the current scene speed.
+     * @param {number} speedMultiplier 1 preserves the original movement speed.
+     */
+    update(speedMultiplier = 1) {
+        if (speedMultiplier === 0) return;
+
         const positions = this.particles.geometry.attributes.position;
 
         for (let i = 0; i < this.count; i++) {
             const i3 = i * 3;
 
             // Update position
-            positions.array[i3] += this.velocities[i3];
-            positions.array[i3 + 1] += this.velocities[i3 + 1];
-            positions.array[i3 + 2] += this.velocities[i3 + 2];
+            positions.array[i3] += this.velocities[i3] * speedMultiplier;
+            positions.array[i3 + 1] += this.velocities[i3 + 1] * speedMultiplier;
+            positions.array[i3 + 2] += this.velocities[i3 + 2] * speedMultiplier;
 
             const groundHeight = this.getGroundHeight(positions.array[i3], positions.array[i3 + 2]);
 
