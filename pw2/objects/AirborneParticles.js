@@ -14,6 +14,7 @@ class AirborneParticles extends THREE.Object3D {
      * @param {string|number} options.color particle color
      * @param {number} options.opacity      particle transparency
      * @param {number} options.speed        particle velocity
+      * @param {number} options.maxDistance  maximum camera distance at which a particle is visible
      */
     constructor({
         count = 800,
@@ -24,7 +25,8 @@ class AirborneParticles extends THREE.Object3D {
         size = 0.08,
         color = "#ffffff",
         opacity = 0.6,
-        speed = 0.005
+        speed = 0.005,
+        maxDistance = Infinity
     } = {}) {
         super();
 
@@ -34,10 +36,12 @@ class AirborneParticles extends THREE.Object3D {
         this.height = height;
         this.terrain = terrain;
         this.speed = speed;
+        this.maxDistance = maxDistance;
         this.groundOffset = size;
 
         const geometry = new THREE.BufferGeometry();
         const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3).fill(1);
         this.velocities = new Float32Array(count * 3);
 
         for (let i = 0; i < count; i++) {
@@ -55,9 +59,11 @@ class AirborneParticles extends THREE.Object3D {
         }
 
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
         this.material = new THREE.PointsMaterial({
             color,
+            vertexColors: true,
             size,
             transparent: true,
             opacity,
@@ -77,43 +83,58 @@ class AirborneParticles extends THREE.Object3D {
     /**
      * Updates particle positions using a multiplier for the current scene speed.
      * @param {number} speedMultiplier 1 preserves the original movement speed.
+        * @param {THREE.Camera|null} camera Camera used to test each particle's visibility range.
      */
-    update(speedMultiplier = 1) {
-        if (speedMultiplier === 0) return;
-
+    update(speedMultiplier = 1, camera = null) {
         const positions = this.particles.geometry.attributes.position;
+        const colors = this.particles.geometry.attributes.color;
+        const maxDistanceSquared = this.maxDistance * this.maxDistance;
 
         for (let i = 0; i < this.count; i++) {
             const i3 = i * 3;
 
-            // Update position
-            positions.array[i3] += this.velocities[i3] * speedMultiplier;
-            positions.array[i3 + 1] += this.velocities[i3 + 1] * speedMultiplier;
-            positions.array[i3 + 2] += this.velocities[i3 + 2] * speedMultiplier;
+            if (speedMultiplier !== 0) {
+                // Update position
+                positions.array[i3] += this.velocities[i3] * speedMultiplier;
+                positions.array[i3 + 1] += this.velocities[i3 + 1] * speedMultiplier;
+                positions.array[i3 + 2] += this.velocities[i3 + 2] * speedMultiplier;
 
-            const groundHeight = this.getGroundHeight(positions.array[i3], positions.array[i3 + 2]);
+                const groundHeight = this.getGroundHeight(positions.array[i3], positions.array[i3 + 2]);
 
-            if (positions.array[i3 + 1] < groundHeight) {
-                positions.array[i3 + 1] = groundHeight;
-                this.velocities[i3 + 1] = Math.abs(this.velocities[i3 + 1]);
+                if (positions.array[i3 + 1] < groundHeight) {
+                    positions.array[i3 + 1] = groundHeight;
+                    this.velocities[i3 + 1] = Math.abs(this.velocities[i3 + 1]);
+                }
+
+                // Reverse direction when reaching boundaries
+                if (Math.abs(positions.array[i3]) > this.width / 2) {
+                    this.velocities[i3] *= -1;
+                }
+
+                if (positions.array[i3 + 1] > groundHeight + this.height) {
+                    positions.array[i3 + 1] = groundHeight + this.height;
+                    this.velocities[i3 + 1] *= -1;
+                }
+
+                if (Math.abs(positions.array[i3 + 2]) > this.depth / 2) {
+                    this.velocities[i3 + 2] *= -1;
+                }
             }
 
-            // Reverse direction when reaching boundaries
-            if (Math.abs(positions.array[i3]) > this.width / 2) {
-                this.velocities[i3] *= -1;
-            }
-
-            if (positions.array[i3 + 1] > groundHeight + this.height) {
-                positions.array[i3 + 1] = groundHeight + this.height;
-                this.velocities[i3 + 1] *= -1;
-            }
-
-            if (Math.abs(positions.array[i3 + 2]) > this.depth / 2) {
-                this.velocities[i3 + 2] *= -1;
+            if (camera) {
+                const dx = positions.array[i3] - camera.position.x;
+                const dy = positions.array[i3 + 1] - camera.position.y;
+                const dz = positions.array[i3 + 2] - camera.position.z;
+                const isVisible = dx * dx + dy * dy + dz * dz <= maxDistanceSquared;
+                const colorValue = isVisible ? 1 : 0;
+                colors.array[i3] = colorValue;
+                colors.array[i3 + 1] = colorValue;
+                colors.array[i3 + 2] = colorValue;
             }
         }
-        
-        positions.needsUpdate = true;
+
+        if (speedMultiplier !== 0) positions.needsUpdate = true;
+        if (camera) colors.needsUpdate = true;
     }
 }
 

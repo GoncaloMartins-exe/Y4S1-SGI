@@ -94,6 +94,7 @@ class MyContents  {
             width: terrainSize.width,
             depth: terrainSize.height,
             height: PARTICLES_CONSTANTS.HEIGHT,
+            maxDistance: LOD_DISTANCES.LOW,
             terrain: this.terrain
         });
         this.app.scene.add(this.particles);
@@ -560,7 +561,7 @@ class MyContents  {
         this.time += animationDelta;
 
         if (this.particles) {
-            this.particles.update(animationDelta === 0 ? 0 : this.animationSpeed);
+            this.particles.update(animationDelta === 0 ? 0 : this.animationSpeed, camera);
         }
 
         for (const animation of this.batAnimations) {
