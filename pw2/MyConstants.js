@@ -158,6 +158,24 @@ export const BAT_VARIANTS = Object.freeze([
     }
 ]);
 
+// bat flight paths
+export const BAT_FLIGHT_CONSTANTS = Object.freeze({
+    FLOCKS: [3, 2, 1],          // bats in each flock
+    SEED: 7,
+    KEYFRAMES: 7,
+    CENTER_SPREAD: 6,
+    MIN_RADIUS: 3,
+    MAX_RADIUS: 8,
+    MIN_ALTITUDE: 7.5,          // above the terrain
+    ALTITUDE_BAND: 1,
+    ALTITUDE_STEP: 3,           // between flocks
+    MIN_SPEED: 2.5,
+    MAX_SPEED: 4,
+    FLOCK_SPACING: 2.5,
+    GROUND_SMOOTHING: 0.5,
+    PATH_COLORS: ["#ffcc33", "#33ccff", "#ff5577"]
+});
+
 export const PARTICLES_CONSTANTS = Object.freeze({
     COUNT: 800,
     WIDTH: 40,

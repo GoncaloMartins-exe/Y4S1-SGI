@@ -7,6 +7,8 @@ import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
 import { Mushroom } from './objects/Mushroom.js';
+import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
+import { generateFlockPaths } from './animation/BatPaths.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -14,6 +16,7 @@ import {
     SHRUB_SPECIES,
     BAT_CONSTANTS,
     BAT_VARIANTS,
+    BAT_FLIGHT_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
@@ -34,7 +37,17 @@ class MyContents  {
         this.app = app
         this.lodObjects = []
         this.windMaterials = []
-        this.windClock = new THREE.Clock()
+        this.time = 0
+        this.bats = []
+        this.batAnimations = []
+        this.batFlocks = []
+        this.batPathHelpers = null
+
+        // animation (gui)
+        this.animationPaused = false
+        this.animationSpeed = 1
+        this.showBatPaths = false
+        this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
 
         this.wireframe = false
         this.seed = 1
@@ -170,10 +183,8 @@ class MyContents  {
 
         // Bat Group ________________________________________________________________
         this.batColonyGroup = new THREE.Group();
-        this.batPlacements = [];
 
-        const numBats = 6;
-        const minBatRadius = 2.0;
+        const numBats = BAT_FLIGHT_CONSTANTS.FLOCKS.reduce((sum, size) => sum + size, 0);
 
         for (let i = 0; i < numBats; i++) {
             // each bat uses one of the bat types
@@ -186,20 +197,11 @@ class MyContents  {
                 ...BAT_VARIANTS[i % BAT_VARIANTS.length]
             });
 
-            const angle = (i / numBats) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-            const radius = minBatRadius + Math.random() * 2.0;
-            const heightOffset = 5.0 + Math.random() * 5.0;
-            const x = Math.cos(angle) * radius;
-            const z = Math.sin(angle) * radius;
-
-            bat.position.set(x, 0, z);
-            bat.rotation.y = angle + Math.PI / 2 + (Math.random() - 0.5) * 0.3;
-            this.batPlacements.push({ bat, x, z, heightOffset });
+            this.bats.push(bat);
             this.batColonyGroup.add(bat);
         }
 
-        this.batColonyGroup.position.set(0, 0, 2);
-        this.updateBatTerrainPositions();
+        this.createBatAnimations();
         this.app.scene.add(this.batColonyGroup);
     }
     
@@ -299,18 +301,108 @@ class MyContents  {
     }
 
     /**
-     * Places each bat above the terrain at its world-space x/z position.
+     * creates the flight path of each bat (similar paths in the same flock)
      */
-    updateBatTerrainPositions() {
-        if (!this.batPlacements || !this.terrain) return;
+    createBatAnimations() {
+        const random = seededRandom(this.batSeed);
+        const paths = [];
+        this.batFlocks = [];
 
-        for (const { bat, x, z, heightOffset } of this.batPlacements) {
-            const terrainHeight = this.terrain.getHeightAt(
-                x,
-                z + this.batColonyGroup.position.z
-            );
-            bat.position.y = terrainHeight + heightOffset;
+        BAT_FLIGHT_CONSTANTS.FLOCKS.forEach((size, flock) => {
+            for (let i = 0; i < size; i++) this.batFlocks.push(flock);
+
+            const minAltitude = BAT_FLIGHT_CONSTANTS.MIN_ALTITUDE + flock * BAT_FLIGHT_CONSTANTS.ALTITUDE_STEP;
+            const spread = BAT_FLIGHT_CONSTANTS.CENTER_SPREAD;
+
+            paths.push(...generateFlockPaths(random, size, BAT_FLIGHT_CONSTANTS.FLOCK_SPACING, {
+                center: new THREE.Vector3((random() - 0.5) * spread, 0, (random() - 0.5) * spread),
+                keyframes: BAT_FLIGHT_CONSTANTS.KEYFRAMES,
+                minRadius: BAT_FLIGHT_CONSTANTS.MIN_RADIUS,
+                maxRadius: BAT_FLIGHT_CONSTANTS.MAX_RADIUS,
+                minAltitude,
+                maxAltitude: minAltitude + BAT_FLIGHT_CONSTANTS.ALTITUDE_BAND,
+                minSpeed: BAT_FLIGHT_CONSTANTS.MIN_SPEED,
+                maxSpeed: BAT_FLIGHT_CONSTANTS.MAX_SPEED
+            }));
+        });
+
+        this.batAnimations = this.bats.map((bat, i) => new KeyframeAnimation(bat, paths[i]));
+        this.batGroundHeights = [];
+        this.placeBatsAboveTerrain(0);
+        this.updateBatPathHelpers();
+    }
+
+    /**
+     * shows the bat paths and their keyframes
+     */
+    updateBatPathHelpers() {
+        if (this.batPathHelpers) {
+            this.batPathHelpers.traverse((object) => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) object.material.dispose();
+            });
+            this.app.scene.remove(this.batPathHelpers);
+            this.batPathHelpers = null;
         }
+
+        if (!this.showBatPaths) return;
+
+        this.batPathHelpers = new THREE.Group();
+        const keyframeGeometry = new THREE.SphereGeometry(0.15, 8, 6);
+        const colors = BAT_FLIGHT_CONSTANTS.PATH_COLORS;
+        const divisions = 200;
+
+        this.batAnimations.forEach((animation, i) => {
+            const color = colors[this.batFlocks[i] % colors.length];
+
+            // smoothed terrain height
+            const points = animation.curve.getPoints(divisions);
+            const heights = points.map((point) => this.terrain.getHeightAt(point.x, point.z));
+            const range = 10;
+            const ground = heights.map((_, k) => {
+                let sum = 0;
+                for (let j = -range; j <= range; j++) {
+                    sum += heights[THREE.MathUtils.euclideanModulo(k + j, heights.length)];
+                }
+                return sum / (2 * range + 1);
+            });
+            points.forEach((point, k) => point.y += ground[k]);
+
+            const line = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(points),
+                new THREE.LineBasicMaterial({ color })
+            );
+            this.batPathHelpers.add(line);
+
+            const keyframeMaterial = new THREE.MeshBasicMaterial({ color });
+            const keyframes = animation.curve.points;
+            keyframes.forEach((keyframe, k) => {
+                const index = Math.round((k / keyframes.length) * divisions);
+                const marker = new THREE.Mesh(keyframeGeometry, keyframeMaterial);
+                marker.position.set(keyframe.x, keyframe.y + ground[index], keyframe.z);
+                this.batPathHelpers.add(marker);
+            });
+        });
+
+        this.app.scene.add(this.batPathHelpers);
+    }
+
+    /**
+     * adds the terrain height (smoothed) to the bats
+     * @param {number} delta
+     */
+    placeBatsAboveTerrain(delta) {
+        const smoothing = 1 - Math.exp(-delta / BAT_FLIGHT_CONSTANTS.GROUND_SMOOTHING);
+
+        this.bats.forEach((bat, i) => {
+            const ground = this.terrain.getHeightAt(bat.position.x, bat.position.z);
+            const previous = this.batGroundHeights[i];
+
+            this.batGroundHeights[i] = previous === undefined
+                ? ground
+                : THREE.MathUtils.lerp(previous, ground, smoothing);
+            bat.position.y += this.batGroundHeights[i];
+        });
     }
 
     /**
@@ -320,7 +412,7 @@ class MyContents  {
     updateTerrainObjectPositions() {
         this.updateTreeTerrainPositions();
         this.updateShrubTerrainPositions();
-        this.updateBatTerrainPositions();
+        this.updateBatPathHelpers();
 
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {
@@ -462,18 +554,25 @@ class MyContents  {
      * this method is called from the render method of the app
      * 
      */
-    update(camera) {
+    update(camera, delta) {
+        const animationDelta = this.animationPaused ? 0 : delta * this.animationSpeed;
+        this.time += animationDelta;
+
         if (this.particles) {
             this.particles.update();
         }
 
-        const windTime = this.windClock.getElapsedTime();
-        for (const { bat } of this.batPlacements) {
-            bat.update(windTime);
+        for (const animation of this.batAnimations) {
+            animation.update(animationDelta);
+        }
+        this.placeBatsAboveTerrain(animationDelta);
+
+        for (const bat of this.bats) {
+            bat.update(this.time);
         }
 
         for (const material of this.windMaterials) {
-            material.uniforms.uTime.value = windTime;
+            material.uniforms.uTime.value = this.time;
         }
 
         if (camera) {
