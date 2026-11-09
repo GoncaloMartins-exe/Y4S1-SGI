@@ -33,6 +33,10 @@
 | Stochastic L-System Trees | Luís Martins | 202304025 |
 | Stochastic L-System Shrubs | Luís Martins | 202304025 |
 | Vegetation Regeneration (GUI) | Luís Martins | 202304025 |
+| Global Clock (delta time) | Luís Martins | 202304025 |
+| Keyframe Animation | Luís Martins | 202304025 |
+| Bat Flight Paths and Flocks | Luís Martins | 202304025 |
+| Animation Controls (GUI) | Luís Martins | 202304025 |
 
 
 ## Issues/Problems
