@@ -19,6 +19,7 @@ class MyApp  {
         // other attributes
         this.renderer = null
         this.cameraManager = new MyCameras()
+        this.clock = new THREE.Clock()
         this.gui = null
         this.axis = null
         this.contents == null
@@ -73,11 +74,14 @@ class MyApp  {
     */
     render () {
         this.stats.begin()
-        this.cameraManager.update(this.renderer)
+
+        const delta = Math.min(this.clock.getDelta(), 0.1)
+
+        this.cameraManager.update(this.renderer, delta)
 
         // update the animation if contents were provided
         if (this.cameraManager.activeCamera !== undefined && this.cameraManager.activeCamera !== null) {
-            this.contents.update(this.cameraManager.activeCamera)
+            this.contents.update(this.cameraManager.activeCamera, delta)
         }
 
         // render the scene

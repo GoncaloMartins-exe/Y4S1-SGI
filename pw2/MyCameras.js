@@ -8,7 +8,6 @@ class MyCameras {
         this.lastCameraName = null;
         this.cameras = {};
         this.controls = null;
-        this.clock = new THREE.Clock();
         this.freeFlyKeys = new Set();
         this.freeFlyYaw = 0;
         this.freeFlyPitch = 0;
@@ -46,9 +45,8 @@ class MyCameras {
         this.terrain = terrain;
     }
 
-    update(renderer) {
+    update(renderer, delta) {
         this.updateCameraIfRequired(renderer);
-        const delta = this.clock.getDelta();
 
         if (this.activeCameraName === 'Free Fly') {
             this.updateFreeFlyMovement(delta);
