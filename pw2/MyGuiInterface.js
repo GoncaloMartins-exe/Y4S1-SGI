@@ -69,6 +69,26 @@ class MyGuiInterface  {
         };
         vegetationFolder.add(actions, 'regenerate');
         vegetationFolder.open()
+
+        // adds a folder to control the animations
+        const animationFolder = this.datgui.addFolder('Animation')
+        animationFolder.add(this.contents, 'animationPaused').name("pause")
+        animationFolder.add(this.contents, 'animationSpeed', 0, 3, 0.1).name("speed")
+        animationFolder.add(this.contents, 'showBatPaths')
+            .name("show bat paths")
+            .onChange(() => this.contents.updateBatPathHelpers());
+        const batSeedController = animationFolder.add(this.contents, 'batSeed').step(1)
+            .name("bat paths seed")
+            .onFinishChange(() => this.contents.createBatAnimations());
+        const animationActions = {
+            'new bat paths': () => {
+                this.contents.batSeed = Math.floor(Math.random() * 10000);
+                batSeedController.updateDisplay();
+                this.contents.createBatAnimations();
+            }
+        };
+        animationFolder.add(animationActions, 'new bat paths');
+        animationFolder.open()
     }
 }
 
