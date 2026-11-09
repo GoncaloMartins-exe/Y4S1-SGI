@@ -6,6 +6,7 @@ import { Log, LogMidPoly, LogLowPoly } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
+import { Drone } from './objects/Drone.js';
 import { Mushroom } from './objects/Mushroom.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
@@ -87,6 +88,16 @@ class MyContents  {
         this.app.cameraManager.setTerrain(this.terrain);
         this.terrain.onHeightmapReady = () => this.updateTerrainObjectPositions();
         this.app.scene.add(this.terrain);
+
+        this.drone = new Drone({ scale: 0.5 });
+        this.dronePlacement = { x: 1, z: 1, offset: 2 };
+        this.terrain.placeObject(
+            this.drone,
+            this.dronePlacement.x,
+            this.dronePlacement.z,
+            this.dronePlacement.offset
+        );
+        this.app.scene.add(this.drone);
 
         const terrainSize = this.terrain.terrainMesh.geometry.parameters;
         this.particles = new AirborneParticles({
@@ -415,6 +426,11 @@ class MyContents  {
         this.updateTreeTerrainPositions();
         this.updateShrubTerrainPositions();
         this.updateBatPathHelpers();
+
+        if (this.dronePlacement) {
+            const { x, z, offset } = this.dronePlacement;
+            this.terrain.placeObject(this.drone, x, z, offset);
+        }
 
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {
