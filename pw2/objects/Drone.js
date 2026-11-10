@@ -14,20 +14,34 @@ class Drone extends THREE.Object3D {
     } = {}) {
         super();
 
+        const dimensions = {
+            body: { width: 0.8, height: 0.2 * (2 / 3), depth: 0.6 },
+            arm: { length: 1.8, width: 0.08, heightRatio: 2 / 3 },
+            landingGear: { supportSize: 0.06, supportHeight: 0.32, skidHeight: 0.06, skidDepth: 0.08 },
+            motor: { radius: 0.09 },
+            propeller: { bladeLength: 0.42, bladeThickness: 0.025, bladeWidth: 0.09, connectorRadius: 0.055, connectorHeight: 0.03 }
+        };
+        const armHeight = dimensions.body.height * dimensions.arm.heightRatio;
+        const bodyTopY = dimensions.body.height / 2;
+        const armY = bodyTopY - armHeight / 2;
+        const armTopY = armY + armHeight / 2;
+        const rotorOffset = dimensions.arm.length / (2 * Math.sqrt(2));
+
         const bodyMaterial = new THREE.MeshStandardMaterial({ color, flatShading: true });
         const propellerMaterial = new THREE.MeshStandardMaterial({ color: propellerColor });
 
         const body = new THREE.Mesh(
-            new THREE.BoxGeometry(0.8, 0.2, 0.6),
+            new THREE.BoxGeometry(dimensions.body.width, dimensions.body.height, dimensions.body.depth),
             bodyMaterial
         );
         body.castShadow = true;
         body.receiveShadow = true;
         this.add(body);
 
-        const armGeometry = new THREE.BoxGeometry(1.8, 0.08, 0.08);
+        const armGeometry = new THREE.BoxGeometry(dimensions.arm.length, armHeight, dimensions.arm.width);
         const arm = new THREE.Mesh(armGeometry, bodyMaterial);
         arm.castShadow = true;
+        arm.position.y = armY;
         arm.rotation.y = Math.PI / 4;
         this.add(arm);
 
@@ -37,20 +51,25 @@ class Drone extends THREE.Object3D {
 
         // Landing gear
         const landingGear = new THREE.Group();
-        const supportGeometry = new THREE.BoxGeometry(0.06, 0.32, 0.06);
-        const skidGeometry = new THREE.BoxGeometry(1.3, 0.06, 0.08);
-        for (const x of [-0.37, 0.37]) {
-            for (const z of [-0.27, 0.27]) {
+        const { supportSize, supportHeight, skidHeight, skidDepth } = dimensions.landingGear;
+        const bodyBottomY = -dimensions.body.height / 2;
+        const supportX = dimensions.body.width / 2 - supportSize / 2;
+        const supportZ = dimensions.body.depth / 2 - supportSize / 2;
+        const supportGeometry = new THREE.BoxGeometry(supportSize, supportHeight, supportSize);
+        const skidGeometry = new THREE.BoxGeometry(dimensions.arm.length * 0.72, skidHeight, skidDepth);
+        for (const x of [-supportX, supportX]) {
+            for (const z of [-supportZ, supportZ]) {
                 const support = new THREE.Mesh(supportGeometry, bodyMaterial);
-                support.position.set(x, -0.22, z);
+                support.position.set(x, bodyBottomY - supportHeight / 2, z);
                 support.castShadow = true;
                 support.receiveShadow = true;
                 landingGear.add(support);
             }
         }
-        for (const z of [-0.27, 0.27]) {
+        const skidY = bodyBottomY - supportHeight - skidHeight / 2;
+        for (const z of [-supportZ, supportZ]) {
             const skid = new THREE.Mesh(skidGeometry, bodyMaterial);
-            skid.position.set(0, -0.39, z);
+            skid.position.set(0, skidY, z);
             skid.castShadow = true;
             skid.receiveShadow = true;
             landingGear.add(skid);
@@ -58,35 +77,35 @@ class Drone extends THREE.Object3D {
         this.add(landingGear);
 
         this.propellers = [];
-        const propellerBladeGeometry = new THREE.BoxGeometry(0.42, 0.025, 0.09);
-        const propellerConnectorGeometry = new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16);
-        const motorGeometry = new THREE.CylinderGeometry(0.09, 0.09, 0.12, 12);
-        const positions = [
-            [-0.65, 0, -0.65],
-            [0.65, 0, -0.65],
-            [-0.65, 0, 0.65],
-            [0.65, 0, 0.65]
-        ];
+        const { bladeLength, bladeThickness, bladeWidth, connectorRadius, connectorHeight } = dimensions.propeller;
+        const propellerBladeGeometry = new THREE.BoxGeometry(bladeLength, bladeThickness, bladeWidth);
+        const propellerConnectorGeometry = new THREE.CylinderGeometry(connectorRadius, connectorRadius, connectorHeight, 16);
+        const motorGeometry = new THREE.CylinderGeometry(dimensions.motor.radius, dimensions.motor.radius, armHeight, 12);
+        const motorY = armY;
+        const motorTopY = motorY + armHeight / 2;
+        const rotorY = Math.max(armTopY, motorTopY) + connectorHeight / 2;
 
-        for (const [x, y, z] of positions) {
-            const motor = new THREE.Mesh(motorGeometry, bodyMaterial);
-            motor.position.set(x, y, z);
-            motor.castShadow = true;
-            this.add(motor);
+        for (const x of [-rotorOffset, rotorOffset]) {
+            for (const z of [-rotorOffset, rotorOffset]) {
+                const motor = new THREE.Mesh(motorGeometry, bodyMaterial);
+                motor.position.set(x, motorY, z);
+                motor.castShadow = true;
+                this.add(motor);
 
-            const propeller = new THREE.Group();
-            propeller.position.set(x, y + 0.08, z);
-            for (const bladeX of [-0.22, 0.22]) {
-                const blade = new THREE.Mesh(propellerBladeGeometry, propellerMaterial);
-                blade.position.x = bladeX;
-                blade.castShadow = true;
-                propeller.add(blade);
+                const propeller = new THREE.Group();
+                propeller.position.set(x, rotorY, z);
+                for (const bladeX of [-bladeLength / 2, bladeLength / 2]) {
+                    const blade = new THREE.Mesh(propellerBladeGeometry, propellerMaterial);
+                    blade.position.x = bladeX;
+                    blade.castShadow = true;
+                    propeller.add(blade);
+                }
+                const connector = new THREE.Mesh(propellerConnectorGeometry, bodyMaterial);
+                connector.castShadow = true;
+                propeller.add(connector);
+                this.add(propeller);
+                this.propellers.push(propeller);
             }
-            const connector = new THREE.Mesh(propellerConnectorGeometry, bodyMaterial);
-            connector.castShadow = true;
-            propeller.add(connector);
-            this.add(propeller);
-            this.propellers.push(propeller);
         }
 
         this.scale.setScalar(scale);
