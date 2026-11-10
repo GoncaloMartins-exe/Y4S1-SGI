@@ -528,7 +528,7 @@ class MyContents  {
      */
     setWireframe(value) {
         this.wireframe = value
-        const roots = [this.terrain, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
+        const roots = [this.terrain, this.drone, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
 
         for (const root of roots) {
             root.traverse((object) => {

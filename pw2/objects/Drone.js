@@ -35,6 +35,28 @@ class Drone extends THREE.Object3D {
         secondArm.rotation.y = -Math.PI / 4;
         this.add(secondArm);
 
+        // Landing gear
+        const landingGear = new THREE.Group();
+        const supportGeometry = new THREE.BoxGeometry(0.06, 0.32, 0.06);
+        const skidGeometry = new THREE.BoxGeometry(1.3, 0.06, 0.08);
+        for (const x of [-0.37, 0.37]) {
+            for (const z of [-0.27, 0.27]) {
+                const support = new THREE.Mesh(supportGeometry, bodyMaterial);
+                support.position.set(x, -0.22, z);
+                support.castShadow = true;
+                support.receiveShadow = true;
+                landingGear.add(support);
+            }
+        }
+        for (const z of [-0.27, 0.27]) {
+            const skid = new THREE.Mesh(skidGeometry, bodyMaterial);
+            skid.position.set(0, -0.39, z);
+            skid.castShadow = true;
+            skid.receiveShadow = true;
+            landingGear.add(skid);
+        }
+        this.add(landingGear);
+
         this.propellers = [];
         const propellerGeometry = new THREE.CylinderGeometry(0.28, 0.28, 0.025, 16);
         const motorGeometry = new THREE.CylinderGeometry(0.09, 0.09, 0.12, 12);
