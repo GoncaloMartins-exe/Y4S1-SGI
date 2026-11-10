@@ -59,6 +59,7 @@ class Drone extends THREE.Object3D {
 
         this.propellers = [];
         const propellerBladeGeometry = new THREE.BoxGeometry(0.42, 0.025, 0.09);
+        const propellerConnectorGeometry = new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16);
         const motorGeometry = new THREE.CylinderGeometry(0.09, 0.09, 0.12, 12);
         const positions = [
             [-0.65, 0, -0.65],
@@ -81,6 +82,9 @@ class Drone extends THREE.Object3D {
                 blade.castShadow = true;
                 propeller.add(blade);
             }
+            const connector = new THREE.Mesh(propellerConnectorGeometry, bodyMaterial);
+            connector.castShadow = true;
+            propeller.add(connector);
             this.add(propeller);
             this.propellers.push(propeller);
         }
