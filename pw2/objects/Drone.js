@@ -16,6 +16,7 @@ class Drone extends THREE.Object3D {
 
         const dimensions = {
             body: { width: 0.8, height: 0.2 * (2 / 3), depth: 0.6 },
+            camera: { size: 0.20, lensRadius: 0.08, lensLength: 0.08 },
             arm: { length: 1.8, width: 0.08, heightRatio: 2 / 3 },
             landingGear: { supportSize: 0.06, supportHeight: 0.32, skidHeight: 0.06, skidDepth: 0.08 },
             motor: { radius: 0.09 },
@@ -37,6 +38,30 @@ class Drone extends THREE.Object3D {
         body.castShadow = true;
         body.receiveShadow = true;
         this.add(body);
+
+        // Camera
+        const cameraBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x222222, flatShading: true });
+        const cameraBody = new THREE.Mesh(
+            new THREE.BoxGeometry(dimensions.camera.size, dimensions.camera.size, dimensions.camera.size),
+            cameraBodyMaterial
+        );
+        cameraBody.position.y = -dimensions.body.height / 2 - dimensions.camera.size / 2;
+        cameraBody.castShadow = true;
+        cameraBody.receiveShadow = true;
+        this.add(cameraBody);
+
+        const cameraLens = new THREE.Mesh(
+            new THREE.CylinderGeometry(dimensions.camera.lensRadius, dimensions.camera.lensRadius, dimensions.camera.lensLength, 16),
+            new THREE.MeshStandardMaterial({ color: 0x182b3a, metalness: 0.65, roughness: 0.2 })
+        );
+        cameraLens.rotation.z = -Math.PI / 2;
+        cameraLens.position.set(
+            dimensions.camera.size / 2 + dimensions.camera.lensLength / 2,
+            cameraBody.position.y,
+            0
+        );
+        cameraLens.castShadow = true;
+        this.add(cameraLens);
 
         const armGeometry = new THREE.BoxGeometry(dimensions.arm.length, armHeight, dimensions.arm.width);
         const arm = new THREE.Mesh(armGeometry, bodyMaterial);
