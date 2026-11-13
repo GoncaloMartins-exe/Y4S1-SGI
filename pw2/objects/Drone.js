@@ -6,13 +6,16 @@ class Drone extends THREE.Object3D {
      * @param {number} options.scale                    overall scale factor
      * @param {string|number} options.color             body and arm color
      * @param {string|number} options.propellerColor    propeller color
+        * @param {number} options.propellerSpeed        propeller speed in radians per second
      */
     constructor({
         scale = 1,
         color = "#333333",
-        propellerColor = "#777777"
+        propellerColor = "#777777",
+        propellerSpeed = 45
     } = {}) {
         super();
+        this.propellerSpeed = propellerSpeed;
 
         const dimensions = {
             body: { width: 0.8, height: 0.2 * (2 / 3), depth: 0.6 },
@@ -164,6 +167,20 @@ class Drone extends THREE.Object3D {
         }
 
         this.scale.setScalar(scale);
+    }
+
+    /**
+     * Rotates the propellers using elapsed time in seconds.
+     * @param {number} delta seconds since the previous frame
+     */
+    update(delta) {
+        this.propellers.forEach((propeller, index) => {
+            const direction = index % 2 === 0 ? 1 : -1;
+            propeller.rotation.y = THREE.MathUtils.euclideanModulo(
+                propeller.rotation.y + direction * this.propellerSpeed * delta,
+                Math.PI * 2
+            );
+        });
     }
 }
 

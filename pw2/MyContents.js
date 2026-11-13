@@ -576,6 +576,10 @@ class MyContents  {
         const animationDelta = this.animationPaused ? 0 : delta * this.animationSpeed;
         this.time += animationDelta;
 
+        if (this.drone) {
+            this.drone.update(animationDelta);
+        }
+
         if (this.particles) {
             this.particles.update(animationDelta === 0 ? 0 : this.animationSpeed, camera);
         }
