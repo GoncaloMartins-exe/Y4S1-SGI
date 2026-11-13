@@ -55,7 +55,7 @@ class LSystemTree extends THREE.Object3D {
         vineCount = 4,
         vineLength = 2,
         vineRadius = 0.025,
-        vineColor = "#526b35",
+        vineColor = colorLeaf,
         detail = 1,
         random = Math.random
     } = {}) {
