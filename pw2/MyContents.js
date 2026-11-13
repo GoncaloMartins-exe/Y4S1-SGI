@@ -483,7 +483,12 @@ class MyContents  {
         const wind = species === SHRUB_SPECIES.FERN;
 
         const make = (detail) => new LSystemTree({
-            ...species, string, detail, wind, random: seededRandom(seed)
+            ...species,
+            string,
+            detail,
+            wind,
+            vines: Object.values(TREE_SPECIES).includes(species),
+            random: seededRandom(seed)
         });
 
         const levels = [make(1), make(0.5), make(0.25)];

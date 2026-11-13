@@ -27,6 +27,11 @@ class LSystemTree extends THREE.Object3D {
      * @param {number} options.colorVariance    random foliage lightness offset
      * @param {number} options.radialSegments   branch radial segments
      * @param {boolean} options.wind            animate branches and foliage in the wind
+        * @param {boolean} options.vines           add hanging vines to the canopy
+        * @param {number} options.vineCount        number of vines per tree
+        * @param {number} options.vineLength       hanging vine length
+        * @param {number} options.vineRadius       vine radius
+        * @param {string|number} options.vineColor vine color
      * @param {Function} options.random         random generator (default Math.random)
      */
     constructor({
@@ -46,6 +51,11 @@ class LSystemTree extends THREE.Object3D {
         colorVariance = 0.05,
         radialSegments = 6,
         wind = false,
+        vines = false,
+        vineCount = 4,
+        vineLength = 2,
+        vineRadius = 0.025,
+        vineColor = "#526b35",
         detail = 1,
         random = Math.random
     } = {}) {
@@ -67,7 +77,11 @@ class LSystemTree extends THREE.Object3D {
         this.detail = detail;
         this.random = random;
 
-        const data = this.reduce(this.interpret(), this.detail);
+        const interpreted = this.interpret();
+        const vineMatrices = vines
+            ? this.createVineMatrices(interpreted.leaves, vineCount, vineLength ?? length * 6, vineRadius)
+            : [];
+        const data = this.reduce(interpreted, this.detail);
 
         const segments = Math.max(3, Math.round(radialSegments * this.detail));
         const branchGeometry = new THREE.CylinderGeometry(1, 1, 1, segments);
@@ -85,6 +99,12 @@ class LSystemTree extends THREE.Object3D {
             ? createWindMaterial()
             : new THREE.MeshPhongMaterial({ flatShading: true });
         this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
+
+        if (vineMatrices.length > 0) {
+            const vineGeometry = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, segments));
+            const vineMaterial = new THREE.MeshPhongMaterial({ color: vineColor });
+            this.vines = this.createInstances(vineGeometry, vineMaterial, vineMatrices);
+        }
     }
 
     interpret() {
@@ -171,6 +191,64 @@ class LSystemTree extends THREE.Object3D {
 
     transform(turtle, x, y, z) {
         return new THREE.Matrix4().compose(turtle.position, turtle.quaternion, new THREE.Vector3(x, y, z));
+    }
+
+    createVineMatrices(leafMatrices, count, length, radius) {
+        if (count <= 0 || length <= 0 || radius <= 0 || leafMatrices.length === 0) return [];
+
+        const anchors = leafMatrices.map((matrix) => new THREE.Vector3().setFromMatrixPosition(matrix));
+        let topY = -Infinity;
+        for (const point of anchors) topY = Math.max(topY, point.y);
+        const crownAnchors = anchors.filter((point) => point.y >= topY * 0.55);
+        if (crownAnchors.length === 0) return [];
+
+        const segmentLength = 0.22;
+        const segmentsPerVine = Math.max(1, Math.ceil(length / segmentLength));
+        const matrices = [];
+        const axis = new THREE.Vector3();
+        const segmentStart = new THREE.Vector3();
+        const segmentEnd = new THREE.Vector3();
+        const midpoint = new THREE.Vector3();
+        const quaternion = new THREE.Quaternion();
+        const scale = new THREE.Vector3();
+
+        for (let vineIndex = 0; vineIndex < count; vineIndex++) {
+            const targetAngle = (vineIndex / count) * Math.PI * 2;
+            let anchor = crownAnchors[0];
+            let closestAngle = Infinity;
+            for (const candidate of crownAnchors) {
+                const candidateAngle = Math.atan2(candidate.z, candidate.x);
+                const angleDifference = Math.abs(Math.atan2(
+                    Math.sin(candidateAngle - targetAngle),
+                    Math.cos(candidateAngle - targetAngle)
+                ));
+                if (angleDifference < closestAngle) {
+                    closestAngle = angleDifference;
+                    anchor = candidate;
+                }
+            }
+
+            const start = anchor.clone();
+            start.x *= 0.8;
+            start.z *= 0.8;
+
+            for (let segment = 0; segment < segmentsPerVine; segment++) {
+                const t0 = segment / segmentsPerVine;
+                const t1 = (segment + 1) / segmentsPerVine;
+                segmentStart.set(start.x, start.y - length * t0, start.z);
+                segmentEnd.set(start.x, start.y - length * t1, start.z);
+                axis.subVectors(segmentEnd, segmentStart);
+                const segmentSize = axis.length();
+                midpoint.addVectors(segmentStart, segmentEnd).multiplyScalar(0.5);
+                quaternion.setFromUnitVectors(Y_AXIS, axis.normalize());
+
+                const taper = 1 - 0.45 * t0;
+                scale.set(radius * taper, segmentSize * 1.02, radius * taper);
+                matrices.push(new THREE.Matrix4().compose(midpoint, quaternion, scale));
+            }
+        }
+
+        return matrices;
     }
 
     createInstances(geometry, material, matrices, colors = []) {
