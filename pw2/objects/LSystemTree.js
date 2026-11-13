@@ -102,7 +102,7 @@ class LSystemTree extends THREE.Object3D {
 
         if (vineMatrices.length > 0) {
             const vineGeometry = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, segments));
-            const vineMaterial = new THREE.MeshPhongMaterial({ color: vineColor });
+            const vineMaterial = createWindMaterial({ color: vineColor, strength: 0.5, continuous: true });
             this.vines = this.createInstances(vineGeometry, vineMaterial, vineMatrices);
         }
     }

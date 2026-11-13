@@ -494,10 +494,11 @@ class MyContents  {
         const levels = [make(1), make(0.5), make(0.25)];
         const lod = createLODObject(...levels);
 
-        if (wind) {
-            for (const tree of levels) {
+        for (const tree of levels) {
+            if (wind) {
                 this.windMaterials.push(tree.branches.material, tree.leaves.material);
             }
+            if (tree.vines) this.windMaterials.push(tree.vines.material);
         }
 
         this.lodObjects.push(lod);
