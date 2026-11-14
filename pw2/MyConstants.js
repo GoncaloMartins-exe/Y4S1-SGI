@@ -176,6 +176,26 @@ export const BAT_FLIGHT_CONSTANTS = Object.freeze({
     PATH_COLORS: ["#ffcc33", "#33ccff", "#ff5577"]
 });
 
+// bat colony with flocking (boids)
+export const FLOCKING_CONSTANTS = Object.freeze({
+    COUNT: 50,
+    // rule weights
+    SEPARATION: 3,
+    ALIGNMENT: 1,
+    COHESION: 1,
+    PERCEPTION_RADIUS: 4,
+    SEPARATION_RADIUS: 2,       // a bit more than the wingspan
+    FIELD_OF_VIEW: 270,         // degrees
+    MIN_SPEED: 2,               // bats cannot hover
+    MAX_SPEED: 4.5,
+    MAX_ACCELERATION: 4,
+    // area where the colony flies
+    AREA_RADIUS: 10,
+    MIN_ALTITUDE: 4,            // above the terrain
+    MAX_ALTITUDE: 10,
+    BOUNDS_STRENGTH: 2
+});
+
 export const PARTICLES_CONSTANTS = Object.freeze({
     COUNT: 800,
     WIDTH: 40,
