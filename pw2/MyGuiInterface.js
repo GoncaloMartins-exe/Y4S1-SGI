@@ -74,6 +74,9 @@ class MyGuiInterface  {
         const animationFolder = this.datgui.addFolder('Animation')
         animationFolder.add(this.contents, 'animationPaused').name("pause")
         animationFolder.add(this.contents, 'animationSpeed', 0, 3, 0.1).name("speed")
+        animationFolder.add(this.contents, 'batMode', ['keyframes', 'flocking'])
+            .name("bat mode")
+            .onChange(() => this.contents.updateBatMode());
         animationFolder.add(this.contents, 'showBatPaths')
             .name("show bat paths")
             .onChange(() => this.contents.updateBatPathHelpers());

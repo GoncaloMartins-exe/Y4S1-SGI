@@ -9,6 +9,7 @@ import { AirborneParticles } from './objects/AirborneParticles.js';
 import { Mushroom } from './objects/Mushroom.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
+import { Flock } from './animation/Flock.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -17,6 +18,7 @@ import {
     BAT_CONSTANTS,
     BAT_VARIANTS,
     BAT_FLIGHT_CONSTANTS,
+    FLOCKING_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
@@ -42,12 +44,28 @@ class MyContents  {
         this.batAnimations = []
         this.batFlocks = []
         this.batPathHelpers = null
+        this.flockBats = []
+        this.batFlock = null
 
         // animation (gui)
         this.animationPaused = false
         this.animationSpeed = 1
+        this.batMode = 'flocking'      // 'keyframes' or 'flocking'
         this.showBatPaths = false
         this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
+
+        // flocking parameters (the flock reads them every frame, so the gui can change them)
+        this.flockParams = {
+            separation: FLOCKING_CONSTANTS.SEPARATION,
+            alignment: FLOCKING_CONSTANTS.ALIGNMENT,
+            cohesion: FLOCKING_CONSTANTS.COHESION,
+            perceptionRadius: FLOCKING_CONSTANTS.PERCEPTION_RADIUS,
+            separationRadius: FLOCKING_CONSTANTS.SEPARATION_RADIUS,
+            fieldOfView: FLOCKING_CONSTANTS.FIELD_OF_VIEW,
+            minSpeed: FLOCKING_CONSTANTS.MIN_SPEED,
+            maxSpeed: FLOCKING_CONSTANTS.MAX_SPEED,
+            maxAcceleration: FLOCKING_CONSTANTS.MAX_ACCELERATION
+        }
 
         this.wireframe = false
         this.seed = 1
@@ -182,27 +200,65 @@ class MyContents  {
         this.createVegetation();
 
         // Bat Group ________________________________________________________________
+        // bats with keyframe animation (flight paths)
         this.batColonyGroup = new THREE.Group();
 
         const numBats = BAT_FLIGHT_CONSTANTS.FLOCKS.reduce((sum, size) => sum + size, 0);
 
         for (let i = 0; i < numBats; i++) {
-            // each bat uses one of the bat types
-            const bat = new Bat({
-                scale: BAT_CONSTANTS.SCALE,
-                color: BAT_CONSTANTS.COLOR,
-                membraneColor: BAT_CONSTANTS.MEMBRANE_COLOR,
-                flapPhase: Math.random() * Math.PI * 2,
-                flapSpeed: 7 + Math.random() * 2,
-                ...BAT_VARIANTS[i % BAT_VARIANTS.length]
-            });
-
+            const bat = this.createBat(i);
             this.bats.push(bat);
             this.batColonyGroup.add(bat);
         }
 
         this.createBatAnimations();
         this.app.scene.add(this.batColonyGroup);
+
+        // bats with flocking
+        this.flockColonyGroup = new THREE.Group();
+
+        for (let i = 0; i < FLOCKING_CONSTANTS.COUNT; i++) {
+            const bat = this.createBat(i);
+            this.flockBats.push(bat);
+            this.flockColonyGroup.add(bat);
+        }
+
+        this.batFlock = new Flock(this.flockBats, this.flockParams, {
+            center: new THREE.Vector3(0, 0, 0),
+            radius: FLOCKING_CONSTANTS.AREA_RADIUS,
+            minAltitude: FLOCKING_CONSTANTS.MIN_ALTITUDE,
+            maxAltitude: FLOCKING_CONSTANTS.MAX_ALTITUDE,
+            strength: FLOCKING_CONSTANTS.BOUNDS_STRENGTH,
+            groundHeight: (x, z) => this.terrain.getHeightAt(x, z)
+        });
+        this.batFlock.reset();
+        this.app.scene.add(this.flockColonyGroup);
+
+        this.updateBatMode();
+    }
+
+    /**
+     * creates a bat (each bat uses one of the bat types)
+     * @param {number} i index of the bat
+     */
+    createBat(i) {
+        return new Bat({
+            scale: BAT_CONSTANTS.SCALE,
+            color: BAT_CONSTANTS.COLOR,
+            membraneColor: BAT_CONSTANTS.MEMBRANE_COLOR,
+            flapPhase: Math.random() * Math.PI * 2,
+            flapSpeed: 7 + Math.random() * 2,
+            ...BAT_VARIANTS[i % BAT_VARIANTS.length]
+        });
+    }
+
+    /**
+     * shows only the bats of the selected mode (keyframes or flocking)
+     */
+    updateBatMode() {
+        this.batColonyGroup.visible = this.batMode === 'keyframes';
+        this.flockColonyGroup.visible = this.batMode === 'flocking';
+        this.updateBatPathHelpers();
     }
     
     /**
@@ -345,7 +401,7 @@ class MyContents  {
             this.batPathHelpers = null;
         }
 
-        if (!this.showBatPaths) return;
+        if (!this.showBatPaths || this.batMode !== 'keyframes') return;
 
         this.batPathHelpers = new THREE.Group();
         const keyframeGeometry = new THREE.SphereGeometry(0.15, 8, 6);
@@ -413,6 +469,9 @@ class MyContents  {
         this.updateTreeTerrainPositions();
         this.updateShrubTerrainPositions();
         this.updateBatPathHelpers();
+
+        // the flocking bats start again above the real terrain
+        if (this.batFlock) this.batFlock.reset();
 
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {
@@ -562,12 +621,18 @@ class MyContents  {
             this.particles.update();
         }
 
-        for (const animation of this.batAnimations) {
-            animation.update(animationDelta);
+        // only the bats of the selected mode move
+        if (this.batMode === 'keyframes') {
+            for (const animation of this.batAnimations) {
+                animation.update(animationDelta);
+            }
+            this.placeBatsAboveTerrain(animationDelta);
+        } else {
+            this.batFlock.update(animationDelta);
         }
-        this.placeBatsAboveTerrain(animationDelta);
 
-        for (const bat of this.bats) {
+        const activeBats = this.batMode === 'keyframes' ? this.bats : this.flockBats;
+        for (const bat of activeBats) {
             bat.update(this.time);
         }
 
