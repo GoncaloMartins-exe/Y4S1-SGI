@@ -57,21 +57,11 @@ class MyContents  {
         this.showBatPaths = false
         this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
         this.dronePatrolEnabled = true
+        this.showDangerRadius = false
 
         // flocking parameters (the flock reads them every frame, so the gui can change them)
-        this.flockParams = {
-            separation: FLOCKING_CONSTANTS.SEPARATION,
-            alignment: FLOCKING_CONSTANTS.ALIGNMENT,
-            cohesion: FLOCKING_CONSTANTS.COHESION,
-            perceptionRadius: FLOCKING_CONSTANTS.PERCEPTION_RADIUS,
-            separationRadius: FLOCKING_CONSTANTS.SEPARATION_RADIUS,
-            fieldOfView: FLOCKING_CONSTANTS.FIELD_OF_VIEW,
-            minSpeed: FLOCKING_CONSTANTS.MIN_SPEED,
-            maxSpeed: FLOCKING_CONSTANTS.MAX_SPEED,
-            maxAcceleration: FLOCKING_CONSTANTS.MAX_ACCELERATION,
-            avoidance: AVOIDANCE_CONSTANTS.WEIGHT,
-            avoidanceRadius: AVOIDANCE_CONSTANTS.RADIUS
-        }
+        this.flockParams = {}
+        this.resetFlockParams()
 
         this.wireframe = false
         this.seed = 1
@@ -122,6 +112,7 @@ class MyContents  {
         );
         this.app.scene.add(this.drone);
         this.createDronePatrol();
+        this.createDangerRadiusHelper();
 
         const terrainSize = this.terrain.terrainMesh.geometry.parameters;
         this.particles = new AirborneParticles({
@@ -274,6 +265,50 @@ class MyContents  {
         const direction = new THREE.Vector3(-x, 0, -z).normalize().setY(1).normalize();
 
         this.batFlock.emerge({ position, direction, interval: FLOCKING_CONSTANTS.EMERGENCE_INTERVAL });
+    }
+
+    /**
+     * flocking parameters back to the default values
+     * (the same object is kept, because the flock and the gui use it)
+     */
+    resetFlockParams() {
+        Object.assign(this.flockParams, {
+            separation: FLOCKING_CONSTANTS.SEPARATION,
+            alignment: FLOCKING_CONSTANTS.ALIGNMENT,
+            cohesion: FLOCKING_CONSTANTS.COHESION,
+            perceptionRadius: FLOCKING_CONSTANTS.PERCEPTION_RADIUS,
+            separationRadius: FLOCKING_CONSTANTS.SEPARATION_RADIUS,
+            fieldOfView: FLOCKING_CONSTANTS.FIELD_OF_VIEW,
+            minSpeed: FLOCKING_CONSTANTS.MIN_SPEED,
+            maxSpeed: FLOCKING_CONSTANTS.MAX_SPEED,
+            maxAcceleration: FLOCKING_CONSTANTS.MAX_ACCELERATION,
+            avoidance: AVOIDANCE_CONSTANTS.WEIGHT,
+            avoidanceRadius: AVOIDANCE_CONSTANTS.RADIUS
+        });
+    }
+
+    /**
+     * transparent sphere around the drone with the danger radius (shown from the gui)
+     */
+    createDangerRadiusHelper() {
+        this.dangerRadiusHelper = new THREE.Mesh(
+            new THREE.SphereGeometry(1, 24, 16),
+            new THREE.MeshBasicMaterial({ color: "#ff3333", wireframe: true, transparent: true, opacity: 0.35, depthWrite: false })
+        );
+        this.dangerRadiusHelper.visible = false;
+        this.app.scene.add(this.dangerRadiusHelper);
+    }
+
+    /**
+     * the sphere follows the drone and has the current danger radius
+     */
+    updateDangerRadiusHelper() {
+        const radius = this.flockParams.avoidanceRadius;
+        this.dangerRadiusHelper.visible = this.showDangerRadius && this.batMode === 'flocking' && radius > 0;
+        if (!this.dangerRadiusHelper.visible) return;
+
+        this.drone.getWorldPosition(this.dangerRadiusHelper.position);
+        this.dangerRadiusHelper.scale.setScalar(radius);
     }
 
     /**
@@ -726,6 +761,7 @@ class MyContents  {
         if (this.drone) {
             if (this.dronePatrolEnabled) this.updateDronePatrol(animationDelta);
             this.drone.update(animationDelta);
+            this.updateDangerRadiusHelper();
         }
 
         if (this.particles) {

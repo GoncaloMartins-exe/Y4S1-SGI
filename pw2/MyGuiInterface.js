@@ -93,10 +93,53 @@ class MyGuiInterface  {
         };
         animationFolder.add(animationActions, 'new bat paths');
         animationFolder.add(animationActions, 'restart emergence');
-        animationFolder.add(this.contents, 'dronePatrolEnabled')
+        animationFolder.open()
+
+        // adds a folder to control the flocking (the flock reads the parameters every frame)
+        const params = this.contents.flockParams;
+        const flockingFolder = this.datgui.addFolder('Flocking')
+
+        const weightsFolder = flockingFolder.addFolder('Rule weights')
+        weightsFolder.add(params, 'separation', 0, 10, 0.1)
+        weightsFolder.add(params, 'alignment', 0, 5, 0.1)
+        weightsFolder.add(params, 'cohesion', 0, 5, 0.1)
+        weightsFolder.add(params, 'avoidance', 0, 5, 0.1)
+
+        const perceptionFolder = flockingFolder.addFolder('Perception')
+        perceptionFolder.add(params, 'perceptionRadius', 0.5, 10, 0.1).name("perception radius")
+        perceptionFolder.add(params, 'separationRadius', 0.5, 5, 0.1).name("separation radius")
+        perceptionFolder.add(params, 'fieldOfView', 30, 360, 1).name("field of view (°)")
+        perceptionFolder.add(params, 'avoidanceRadius', 0, 10, 0.1).name("danger radius")
+
+        // the min speed is never above the max speed
+        const movementFolder = flockingFolder.addFolder('Movement')
+        const minSpeedController = movementFolder.add(params, 'minSpeed', 0.5, 10, 0.1).name("min speed")
+        const maxSpeedController = movementFolder.add(params, 'maxSpeed', 0.5, 10, 0.1).name("max speed")
+        minSpeedController.onChange((value) => {
+            if (params.maxSpeed < value) {
+                params.maxSpeed = value;
+                maxSpeedController.updateDisplay();
+            }
+        });
+        maxSpeedController.onChange((value) => {
+            if (params.minSpeed > value) {
+                params.minSpeed = value;
+                minSpeedController.updateDisplay();
+            }
+        });
+        movementFolder.add(params, 'maxAcceleration', 0.5, 15, 0.1).name("max acceleration")
+
+        const dangerFolder = flockingFolder.addFolder('Danger (drone)')
+        dangerFolder.add(this.contents, 'dronePatrolEnabled')
             .name("drone patrol (test)")
             .onChange(() => this.contents.updateDronePatrolMode());
-        animationFolder.open()
+        dangerFolder.add(this.contents, 'showDangerRadius').name("show danger radius")
+
+        flockingFolder.add({ 'reset parameters': () => {
+            this.contents.resetFlockParams();
+            flockingFolder.controllersRecursive().forEach((controller) => controller.updateDisplay());
+        } }, 'reset parameters');
+        flockingFolder.open()
     }
 }
 
