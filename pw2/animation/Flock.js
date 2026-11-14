@@ -40,35 +40,43 @@ class Flock {
         this.params = params;
         this.bounds = bounds;
 
+        this.time = 0;
+        this.roost = null;
+        this.random = Math.random;
+
+        // only the active boids fly (the others are still in the roost)
         this.boids = objects.map((object) => ({
             object,
             position: object.position,
             velocity: new THREE.Vector3(),
-            acceleration: new THREE.Vector3()
+            acceleration: new THREE.Vector3(),
+            active: false,
+            releaseTime: 0
         }));
     }
 
     /**
-     * places the boids at random inside the bounds, flying in random directions
-     * @param {Function} random returns numbers in [0, 1)
+     * crepuscular emergence: the boids leave the roost one at a time
+     * and join the others, until the whole colony flies together
+     * @param {Object} roost
+     * @param {THREE.Vector3} roost.position    exit of the roost
+     * @param {THREE.Vector3} roost.direction   direction in which the boids leave (normalized)
+     * @param {number} roost.interval           average time between two boids (seconds)
+     * @param {Function} random                 returns numbers in [0, 1)
      */
-    reset(random = Math.random) {
-        const { center, radius, minAltitude, maxAltitude, groundHeight } = this.bounds;
-        const { minSpeed, maxSpeed } = this.params;
+    emerge(roost, random = Math.random) {
+        this.roost = roost;
+        this.random = random;
+        this.time = 0;
 
+        let releaseTime = 0;
         for (const boid of this.boids) {
-            const angle = random() * Math.PI * 2;
-            const distance = Math.sqrt(random()) * radius;
-            const x = center.x + Math.cos(angle) * distance;
-            const z = center.z + Math.sin(angle) * distance;
-            boid.position.set(x, groundHeight(x, z) + lerp(minAltitude, maxAltitude, random()), z);
+            boid.active = false;
+            boid.releaseTime = releaseTime;
+            boid.object.visible = false;
 
-            const heading = random() * Math.PI * 2;
-            boid.velocity.set(Math.cos(heading), (random() - 0.5) * 0.2, Math.sin(heading))
-                .setLength(lerp(minSpeed, maxSpeed, random()));
-            boid.acceleration.set(0, 0, 0);
-
-            this.lookForward(boid);
+            // irregular gaps between the boids
+            releaseTime += roost.interval * (0.5 + random());
         }
     }
 
@@ -78,10 +86,37 @@ class Flock {
     update(delta) {
         if (delta <= 0) return;
 
+        this.time += delta;
+        for (const boid of this.boids) {
+            if (!boid.active && this.roost && this.time >= boid.releaseTime) this.release(boid);
+        }
+
         // first every boid decides where to go, then they all move
         // (so no boid reacts to a neighbour that already moved in this frame)
-        for (const boid of this.boids) this.computeAcceleration(boid);
-        for (const boid of this.boids) this.move(boid, delta);
+        for (const boid of this.boids) if (boid.active) this.computeAcceleration(boid);
+        for (const boid of this.boids) if (boid.active) this.move(boid, delta);
+    }
+
+    /**
+     * the boid leaves the roost: it appears at the exit, flying outwards
+     * @param {Object} boid
+     */
+    release(boid) {
+        const { position, direction } = this.roost;
+        const { minSpeed, maxSpeed } = this.params;
+        const random = this.random;
+
+        _toOther.set(random() - 0.5, random() - 0.5, random() - 0.5);
+        boid.position.copy(position).addScaledVector(_toOther, 0.3);
+
+        _toOther.set(random() - 0.5, random() - 0.5, random() - 0.5);
+        boid.velocity.copy(direction).addScaledVector(_toOther, 0.6)
+            .setLength(lerp(minSpeed, maxSpeed, random()));
+        boid.acceleration.set(0, 0, 0);
+
+        boid.active = true;
+        boid.object.visible = true;
+        this.lookForward(boid);
     }
 
     /**
@@ -100,7 +135,7 @@ class Flock {
         let neighbours = 0;
 
         for (const other of this.boids) {
-            if (other === boid) continue;
+            if (other === boid || !other.active) continue;
 
             _toOther.subVectors(other.position, boid.position);
             const distance = _toOther.length();

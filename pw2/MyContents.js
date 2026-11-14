@@ -231,10 +231,24 @@ class MyContents  {
             strength: FLOCKING_CONSTANTS.BOUNDS_STRENGTH,
             groundHeight: (x, z) => this.terrain.getHeightAt(x, z)
         });
-        this.batFlock.reset();
+        this.startBatEmergence();
         this.app.scene.add(this.flockColonyGroup);
 
         this.updateBatMode();
+    }
+
+    /**
+     * crepuscular emergence: the flocking bats leave the roost one at a time
+     * (the roost depends on the terrain height, so it starts again when the terrain is ready)
+     */
+    startBatEmergence() {
+        const { ROOST_X: x, ROOST_Z: z } = FLOCKING_CONSTANTS;
+        const position = new THREE.Vector3(x, this.terrain.getHeightAt(x, z) + FLOCKING_CONSTANTS.ROOST_HEIGHT, z);
+
+        // up and towards the center of the area (origin)
+        const direction = new THREE.Vector3(-x, 0, -z).normalize().setY(1).normalize();
+
+        this.batFlock.emerge({ position, direction, interval: FLOCKING_CONSTANTS.EMERGENCE_INTERVAL });
     }
 
     /**
@@ -470,8 +484,8 @@ class MyContents  {
         this.updateShrubTerrainPositions();
         this.updateBatPathHelpers();
 
-        // the flocking bats start again above the real terrain
-        if (this.batFlock) this.batFlock.reset();
+        // the flocking bats emerge again from the roost on the real terrain
+        if (this.batFlock) this.startBatEmergence();
 
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {

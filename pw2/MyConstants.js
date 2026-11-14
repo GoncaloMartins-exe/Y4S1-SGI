@@ -193,7 +193,12 @@ export const FLOCKING_CONSTANTS = Object.freeze({
     AREA_RADIUS: 10,
     MIN_ALTITUDE: 4,            // above the terrain
     MAX_ALTITUDE: 10,
-    BOUNDS_STRENGTH: 2
+    BOUNDS_STRENGTH: 2,
+    // crepuscular emergence: the bats leave a hollow in the big willow, one at a time
+    ROOST_X: -6.5,
+    ROOST_Z: 4.5,
+    ROOST_HEIGHT: 1.5,          // above the terrain
+    EMERGENCE_INTERVAL: 0.2     // average time between two bats (seconds)
 });
 
 export const PARTICLES_CONSTANTS = Object.freeze({

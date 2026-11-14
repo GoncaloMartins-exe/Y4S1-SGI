@@ -88,9 +88,11 @@ class MyGuiInterface  {
                 this.contents.batSeed = Math.floor(Math.random() * 10000);
                 batSeedController.updateDisplay();
                 this.contents.createBatAnimations();
-            }
+            },
+            'restart emergence': () => this.contents.startBatEmergence()
         };
         animationFolder.add(animationActions, 'new bat paths');
+        animationFolder.add(animationActions, 'restart emergence');
         animationFolder.open()
     }
 }
