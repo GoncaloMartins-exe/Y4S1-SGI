@@ -3,6 +3,7 @@ import * as THREE from 'three';
 const WIND_VERTEX_SHADER = `
     uniform float uTime;
     uniform float uWindStrength;
+    uniform float uContinuousWind;
 
     varying vec3 vColor;
     varying vec3 vNormal;
@@ -15,12 +16,21 @@ const WIND_VERTEX_SHADER = `
         float tipFactor = smoothstep(0.0, 1.5, distanceFromRoot);
         float phase = uTime * 1.8 + instanceOrigin.x * 0.8 + instanceOrigin.z * 0.65 + instanceOrigin.y * 0.5;
 
-        vec4 worldPosition = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        float localTip = smoothstep(0.0, 0.9, position.y);
-        float sway = sin(phase) * (0.12 * tipFactor + 0.025 * localTip);
-        float swayDepth = cos(phase * 0.8) * (0.08 * tipFactor + 0.02 * localTip);
-        worldPosition.x += sway * uWindStrength;
-        worldPosition.z += swayDepth * uWindStrength;
+        vec4 localPosition = instanceMatrix * vec4(position, 1.0);
+        vec4 worldPosition = modelMatrix * localPosition;
+        if (uContinuousWind > 0.5) {
+            float vineTipFactor = smoothstep(0.0, 1.5, length(localPosition.xyz));
+            float vinePhase = uTime * 1.8 - localPosition.y * 2.4
+                + localPosition.x * 0.8 + localPosition.z * 0.65;
+            worldPosition.x += sin(vinePhase) * 0.12 * vineTipFactor * uWindStrength;
+            worldPosition.z += cos(vinePhase * 0.8) * 0.08 * vineTipFactor * uWindStrength;
+        } else {
+            float localTip = smoothstep(0.0, 0.9, position.y);
+            float sway = sin(phase) * (0.12 * tipFactor + 0.025 * localTip);
+            float swayDepth = cos(phase * 0.8) * (0.08 * tipFactor + 0.02 * localTip);
+            worldPosition.x += sway * uWindStrength;
+            worldPosition.z += swayDepth * uWindStrength;
+        }
 
         #ifdef USE_INSTANCING_COLOR
             vColor = instanceColor;
@@ -80,11 +90,13 @@ const WIND_FRAGMENT_SHADER = `
  * @param {number} options.lightIntensity Directional light intensity
  * @param {string|number|THREE.Color} options.color Base material color
  * @param {number} options.strength Wind displacement multiplier
+ * @param {boolean} options.continuous Apply a continuous vertex-based wave across connected instances
  * @returns {THREE.ShaderMaterial}
  */
 function createWindMaterial({
     color = 0xffffff,
     strength = 1,
+    continuous = false,
     ambientColor = new THREE.Color(0x555555),
     lightColor = new THREE.Color(0xffffff),
     lightPosition = new THREE.Vector3(0, 20, 0),
@@ -94,6 +106,7 @@ function createWindMaterial({
         uniforms: {
             uTime: { value: 0 },
             uWindStrength: { value: strength },
+            uContinuousWind: { value: continuous ? 1 : 0 },
             uAmbientColor: { value: ambientColor.clone() },
             uLightColor: { value: lightColor.clone() },
             uLightPosition: { value: lightPosition.clone() },

@@ -6,6 +6,7 @@ import { Log, LogMidPoly, LogLowPoly } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
+import { Drone } from './objects/Drone.js';
 import { Mushroom } from './objects/Mushroom.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
@@ -106,11 +107,23 @@ class MyContents  {
         this.terrain.onHeightmapReady = () => this.updateTerrainObjectPositions();
         this.app.scene.add(this.terrain);
 
+        this.drone = new Drone({ scale: 0.5 });
+        this.dronePlacement = { x: 1, z: 1, offset: 2 };
+        this.terrain.placeObject(
+            this.drone,
+            this.dronePlacement.x,
+            this.dronePlacement.z,
+            this.dronePlacement.offset
+        );
+        this.app.scene.add(this.drone);
+
+        const terrainSize = this.terrain.terrainMesh.geometry.parameters;
         this.particles = new AirborneParticles({
             count: PARTICLES_CONSTANTS.COUNT,
-            width: PARTICLES_CONSTANTS.WIDTH,
-            depth: PARTICLES_CONSTANTS.DEPTH,
+            width: terrainSize.width,
+            depth: terrainSize.height,
             height: PARTICLES_CONSTANTS.HEIGHT,
+            maxDistance: LOD_DISTANCES.LOW,
             terrain: this.terrain
         });
         this.app.scene.add(this.particles);
@@ -487,6 +500,11 @@ class MyContents  {
         // the flocking bats emerge again from the roost on the real terrain
         if (this.batFlock) this.startBatEmergence();
 
+        if (this.dronePlacement) {
+            const { x, z, offset } = this.dronePlacement;
+            this.terrain.placeObject(this.drone, x, z, offset);
+        }
+
         if (this.rockPlacements) {
             for (const { object, x, z } of this.rockPlacements) {
                 this.terrain.placeObject(object, x, z);
@@ -538,16 +556,22 @@ class MyContents  {
         const wind = species === SHRUB_SPECIES.FERN;
 
         const make = (detail) => new LSystemTree({
-            ...species, string, detail, wind, random: seededRandom(seed)
+            ...species,
+            string,
+            detail,
+            wind,
+            vines: Object.values(TREE_SPECIES).includes(species),
+            random: seededRandom(seed)
         });
 
         const levels = [make(1), make(0.5), make(0.25)];
         const lod = createLODObject(...levels);
 
-        if (wind) {
-            for (const tree of levels) {
+        for (const tree of levels) {
+            if (wind) {
                 this.windMaterials.push(tree.branches.material, tree.leaves.material);
             }
+            if (tree.vines) this.windMaterials.push(tree.vines.material);
         }
 
         this.lodObjects.push(lod);
@@ -583,7 +607,7 @@ class MyContents  {
      */
     setWireframe(value) {
         this.wireframe = value
-        const roots = [this.terrain, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
+        const roots = [this.terrain, this.drone, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
 
         for (const root of roots) {
             root.traverse((object) => {
@@ -631,8 +655,12 @@ class MyContents  {
         const animationDelta = this.animationPaused ? 0 : delta * this.animationSpeed;
         this.time += animationDelta;
 
+        if (this.drone) {
+            this.drone.update(animationDelta);
+        }
+
         if (this.particles) {
-            this.particles.update();
+            this.particles.update(animationDelta === 0 ? 0 : this.animationSpeed, camera);
         }
 
         // only the bats of the selected mode move
