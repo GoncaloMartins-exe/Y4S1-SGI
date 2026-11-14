@@ -23,6 +23,8 @@
 | ---------------- | ----- | ------ |
 | Camera Perspectives | Luís Martins | 202304025 |
 | Bats | Gonçalo Martins | 202306967 |
+| Bat Geometry (BufferGeometry, single mesh) | Guilherme Oliveira | 202304717 |
+| Bat Skeleton and Skin Weights | Guilherme Oliveira | 202304717 |
 | Terrain | Gonçalo Martins | 202306967 |
 | Trees | Gonçalo Martins | 202306967 |
 | Airborne Particles | Gonçalo Martins | 202306967 |
@@ -39,6 +41,12 @@
 | Animation Controls (GUI) | Luís Martins | 202304025 |
 | Flocking (Reynolds rules) | Luís Martins | 202304025 |
 | Crepuscular Emergence | Luís Martins | 202304025 |
+| Scene Composition (placement of trees, rocks, log and mushrooms) | Guilherme Oliveira | 202304717 |
+| Wireframe Toggle (GUI) | Guilherme Oliveira | 202304717 |
+| Flocking Avoidance (bats flee from dangers) | Guilherme Oliveira | 202304717 |
+| Flocking Controls (GUI) | Guilherme Oliveira | 202304717 |
+| Drone Test Patrol (keyframes) | Guilherme Oliveira | 202304717 |
+| Owl Predator (keyframe animation) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
