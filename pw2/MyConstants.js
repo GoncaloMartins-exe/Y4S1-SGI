@@ -201,6 +201,23 @@ export const FLOCKING_CONSTANTS = Object.freeze({
     EMERGENCE_INTERVAL: 0.2     // average time between two bats (seconds)
 });
 
+// test patrol of the drone through the area of the bat colony
+// (only to test the avoidance, the user will control the drone later)
+export const DRONE_PATROL_CONSTANTS = Object.freeze({
+    // [x, altitude above the terrain, z]
+    KEYFRAMES: [
+        [ 8, 7,  0],
+        [ 3, 6,  6],
+        [-4, 8,  5],
+        [-8, 6, -1],
+        [-3, 7, -7],
+        [ 4, 6, -5]
+    ],
+    SPEED: 3,
+    TILT: 0.15,                 // radians, nose down while flying forward
+    GROUND_SMOOTHING: 0.5
+});
+
 export const PARTICLES_CONSTANTS = Object.freeze({
     COUNT: 20000,
     HEIGHT: 12,

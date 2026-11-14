@@ -93,6 +93,9 @@ class MyGuiInterface  {
         };
         animationFolder.add(animationActions, 'new bat paths');
         animationFolder.add(animationActions, 'restart emergence');
+        animationFolder.add(this.contents, 'dronePatrolEnabled')
+            .name("drone patrol (test)")
+            .onChange(() => this.contents.updateDronePatrolMode());
         animationFolder.open()
     }
 }

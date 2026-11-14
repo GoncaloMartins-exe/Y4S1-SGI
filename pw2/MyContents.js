@@ -20,6 +20,7 @@ import {
     BAT_VARIANTS,
     BAT_FLIGHT_CONSTANTS,
     FLOCKING_CONSTANTS,
+    DRONE_PATROL_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
@@ -54,6 +55,7 @@ class MyContents  {
         this.batMode = 'flocking'      // 'keyframes' or 'flocking'
         this.showBatPaths = false
         this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
+        this.dronePatrolEnabled = true
 
         // flocking parameters (the flock reads them every frame, so the gui can change them)
         this.flockParams = {
@@ -116,6 +118,7 @@ class MyContents  {
             this.dronePlacement.offset
         );
         this.app.scene.add(this.drone);
+        this.createDronePatrol();
 
         const terrainSize = this.terrain.terrainMesh.geometry.parameters;
         this.particles = new AirborneParticles({
@@ -262,6 +265,62 @@ class MyContents  {
         const direction = new THREE.Vector3(-x, 0, -z).normalize().setY(1).normalize();
 
         this.batFlock.emerge({ position, direction, interval: FLOCKING_CONSTANTS.EMERGENCE_INTERVAL });
+    }
+
+    /**
+     * test patrol of the drone: a keyframe loop through the area of the bat colony
+     * (only to test the avoidance of the bats, the user will control the drone later)
+     * the animation moves an invisible target; the drone follows it above the terrain
+     */
+    createDronePatrol() {
+        const positions = DRONE_PATROL_CONSTANTS.KEYFRAMES.map(([x, altitude, z]) => new THREE.Vector3(x, altitude, z));
+
+        // constant speed: the time of each segment depends on its length
+        const times = [0];
+        positions.forEach((position, i) => {
+            const next = positions[(i + 1) % positions.length];
+            times.push(times[i] + position.distanceTo(next) / DRONE_PATROL_CONSTANTS.SPEED);
+        });
+        const duration = times.pop();
+
+        this.dronePatrolTarget = new THREE.Object3D();
+        this.dronePatrol = new KeyframeAnimation(this.dronePatrolTarget, { positions, times, duration });
+        this.droneGroundHeight = undefined;
+
+        // the animation turns +Z to the front, but the front of the drone (camera) is +X
+        this.droneFrontRotation = new THREE.Quaternion()
+            .setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2)
+            .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -DRONE_PATROL_CONSTANTS.TILT));
+    }
+
+    /**
+     * moves the drone along the patrol (smoothed terrain height, like the bats)
+     * @param {number} delta
+     */
+    updateDronePatrol(delta) {
+        this.dronePatrol.update(delta);
+
+        const target = this.dronePatrolTarget.position;
+        const ground = this.terrain.getHeightAt(target.x, target.z);
+        const smoothing = 1 - Math.exp(-delta / DRONE_PATROL_CONSTANTS.GROUND_SMOOTHING);
+        this.droneGroundHeight = this.droneGroundHeight === undefined
+            ? ground
+            : THREE.MathUtils.lerp(this.droneGroundHeight, ground, smoothing);
+
+        this.drone.position.set(target.x, target.y + this.droneGroundHeight, target.z);
+        this.drone.quaternion.copy(this.dronePatrolTarget.quaternion).multiply(this.droneFrontRotation);
+    }
+
+    /**
+     * turns the test patrol on or off (off: the drone goes back to its place)
+     */
+    updateDronePatrolMode() {
+        if (this.dronePatrolEnabled) return;
+
+        const { x, z, offset } = this.dronePlacement;
+        this.terrain.placeObject(this.drone, x, z, offset);
+        this.drone.quaternion.identity();
+        this.droneGroundHeight = undefined;
     }
 
     /**
@@ -656,6 +715,7 @@ class MyContents  {
         this.time += animationDelta;
 
         if (this.drone) {
+            if (this.dronePatrolEnabled) this.updateDronePatrol(animationDelta);
             this.drone.update(animationDelta);
         }
 
