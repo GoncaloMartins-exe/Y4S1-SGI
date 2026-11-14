@@ -10,7 +10,7 @@ import { Drone } from './objects/Drone.js';
 import { Mushroom } from './objects/Mushroom.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
-import { Flock } from './animation/Flock.js';
+import { AvoidingFlock } from './animation/AvoidingFlock.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -20,6 +20,7 @@ import {
     BAT_VARIANTS,
     BAT_FLIGHT_CONSTANTS,
     FLOCKING_CONSTANTS,
+    AVOIDANCE_CONSTANTS,
     DRONE_PATROL_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
@@ -67,7 +68,9 @@ class MyContents  {
             fieldOfView: FLOCKING_CONSTANTS.FIELD_OF_VIEW,
             minSpeed: FLOCKING_CONSTANTS.MIN_SPEED,
             maxSpeed: FLOCKING_CONSTANTS.MAX_SPEED,
-            maxAcceleration: FLOCKING_CONSTANTS.MAX_ACCELERATION
+            maxAcceleration: FLOCKING_CONSTANTS.MAX_ACCELERATION,
+            avoidance: AVOIDANCE_CONSTANTS.WEIGHT,
+            avoidanceRadius: AVOIDANCE_CONSTANTS.RADIUS
         }
 
         this.wireframe = false
@@ -239,14 +242,20 @@ class MyContents  {
             this.flockColonyGroup.add(bat);
         }
 
-        this.batFlock = new Flock(this.flockBats, this.flockParams, {
+        this.batFlock = new AvoidingFlock(this.flockBats, this.flockParams, {
             center: new THREE.Vector3(0, 0, 0),
             radius: FLOCKING_CONSTANTS.AREA_RADIUS,
             minAltitude: FLOCKING_CONSTANTS.MIN_ALTITUDE,
             maxAltitude: FLOCKING_CONSTANTS.MAX_ALTITUDE,
             strength: FLOCKING_CONSTANTS.BOUNDS_STRENGTH,
             groundHeight: (x, z) => this.terrain.getHeightAt(x, z)
+        }, {
+            acceleration: AVOIDANCE_CONSTANTS.ESCAPE_ACCELERATION,
+            speed: AVOIDANCE_CONSTANTS.ESCAPE_SPEED,
+            panicTime: AVOIDANCE_CONSTANTS.PANIC_TIME
         });
+        // the drone is a dangerous entity for the bats
+        this.batFlock.addDanger(this.drone);
         this.startBatEmergence();
         this.app.scene.add(this.flockColonyGroup);
 

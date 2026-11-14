@@ -201,6 +201,15 @@ export const FLOCKING_CONSTANTS = Object.freeze({
     EMERGENCE_INTERVAL: 0.2     // average time between two bats (seconds)
 });
 
+// avoidance rule: the bats flee abruptly from dangerous entities (the drone)
+export const AVOIDANCE_CONSTANTS = Object.freeze({
+    WEIGHT: 1,
+    RADIUS: 4,
+    ESCAPE_ACCELERATION: 6,     // multiples of the max acceleration (abrupt)
+    ESCAPE_SPEED: 1.6,          // multiples of the max speed
+    PANIC_TIME: 1               // seconds escaping after the danger is gone
+});
+
 // test patrol of the drone through the area of the bat colony
 // (only to test the avoidance, the user will control the drone later)
 export const DRONE_PATROL_CONSTANTS = Object.freeze({
