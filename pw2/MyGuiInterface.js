@@ -129,10 +129,13 @@ class MyGuiInterface  {
         });
         movementFolder.add(params, 'maxAcceleration', 0.5, 15, 0.1).name("max acceleration")
 
-        const dangerFolder = flockingFolder.addFolder('Danger (drone)')
+        const dangerFolder = flockingFolder.addFolder('Dangers')
         dangerFolder.add(this.contents, 'dronePatrolEnabled')
             .name("drone patrol (test)")
             .onChange(() => this.contents.updateDronePatrolMode());
+        dangerFolder.add(this.contents, 'owlEnabled')
+            .name("owl (predator)")
+            .onChange(() => this.contents.updateOwlMode());
         dangerFolder.add(this.contents, 'showDangerRadius').name("show danger radius")
 
         flockingFolder.add({ 'reset parameters': () => {

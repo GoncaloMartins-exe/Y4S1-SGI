@@ -7,6 +7,7 @@ import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
 import { Drone } from './objects/Drone.js';
+import { Owl } from './objects/Owl.js';
 import { Mushroom } from './objects/Mushroom.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
@@ -22,6 +23,7 @@ import {
     FLOCKING_CONSTANTS,
     AVOIDANCE_CONSTANTS,
     DRONE_PATROL_CONSTANTS,
+    OWL_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
@@ -58,6 +60,7 @@ class MyContents  {
         this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
         this.dronePatrolEnabled = true
         this.showDangerRadius = false
+        this.owlEnabled = true
 
         // flocking parameters (the flock reads them every frame, so the gui can change them)
         this.flockParams = {}
@@ -112,7 +115,7 @@ class MyContents  {
         );
         this.app.scene.add(this.drone);
         this.createDronePatrol();
-        this.createDangerRadiusHelper();
+        this.createOwl();
 
         const terrainSize = this.terrain.terrainMesh.geometry.parameters;
         this.particles = new AirborneParticles({
@@ -245,8 +248,10 @@ class MyContents  {
             speed: AVOIDANCE_CONSTANTS.ESCAPE_SPEED,
             panicTime: AVOIDANCE_CONSTANTS.PANIC_TIME
         });
-        // the drone is a dangerous entity for the bats
+        // the drone and the owl are dangerous entities for the bats
         this.batFlock.addDanger(this.drone);
+        this.batFlock.addDanger(this.owl);
+        this.createDangerRadiusHelpers();
         this.startBatEmergence();
         this.app.scene.add(this.flockColonyGroup);
 
@@ -288,71 +293,104 @@ class MyContents  {
     }
 
     /**
-     * transparent sphere around the drone with the danger radius (shown from the gui)
+     * spheres that show the danger radius around each danger
      */
-    createDangerRadiusHelper() {
-        this.dangerRadiusHelper = new THREE.Mesh(
-            new THREE.SphereGeometry(1, 24, 16),
-            new THREE.MeshBasicMaterial({ color: "#ff3333", wireframe: true, transparent: true, opacity: 0.35, depthWrite: false })
-        );
-        this.dangerRadiusHelper.visible = false;
-        this.app.scene.add(this.dangerRadiusHelper);
+    createDangerRadiusHelpers() {
+        const geometry = new THREE.SphereGeometry(1, 24, 16);
+        const material = new THREE.MeshBasicMaterial({
+            color: "#ff3333", wireframe: true, transparent: true, opacity: 0.35, depthWrite: false
+        });
+
+        this.dangerRadiusHelpers = this.batFlock.dangers.map(() => {
+            const sphere = new THREE.Mesh(geometry, material);
+            sphere.visible = false;
+            this.app.scene.add(sphere);
+            return sphere;
+        });
     }
 
     /**
-     * the sphere follows the drone and has the current danger radius
+     * each sphere follows its danger and has the current danger radius
      */
-    updateDangerRadiusHelper() {
+    updateDangerRadiusHelpers() {
         const radius = this.flockParams.avoidanceRadius;
-        this.dangerRadiusHelper.visible = this.showDangerRadius && this.batMode === 'flocking' && radius > 0;
-        if (!this.dangerRadiusHelper.visible) return;
+        const show = this.showDangerRadius && this.batMode === 'flocking' && radius > 0;
 
-        this.drone.getWorldPosition(this.dangerRadiusHelper.position);
-        this.dangerRadiusHelper.scale.setScalar(radius);
+        this.batFlock.dangers.forEach((danger, i) => {
+            const sphere = this.dangerRadiusHelpers[i];
+            sphere.visible = show && danger.visible;
+            if (!sphere.visible) return;
+
+            danger.getWorldPosition(sphere.position);
+            sphere.scale.setScalar(radius);
+        });
     }
 
     /**
-     * test patrol of the drone: a keyframe loop through the area of the bat colony
-     * (only to test the avoidance of the bats, the user will control the drone later)
-     * the animation moves an invisible target; the drone follows it above the terrain
+     * keyframe loop at constant speed above the terrain (drone and owl)
+     * the animation moves an invisible target and the object follows it
+     * @param {number[][]} keyframes        [x, altitude above the terrain, z]
+     * @param {number} speed
+     * @param {number} groundSmoothing      seconds to follow a change of the terrain height
+     * @param {THREE.Quaternion} frontRotation from +Z to the front of the object
      */
-    createDronePatrol() {
-        const positions = DRONE_PATROL_CONSTANTS.KEYFRAMES.map(([x, altitude, z]) => new THREE.Vector3(x, altitude, z));
+    createKeyframeFlight(keyframes, speed, groundSmoothing, frontRotation = new THREE.Quaternion()) {
+        const positions = keyframes.map(([x, altitude, z]) => new THREE.Vector3(x, altitude, z));
 
         // constant speed: the time of each segment depends on its length
         const times = [0];
         positions.forEach((position, i) => {
             const next = positions[(i + 1) % positions.length];
-            times.push(times[i] + position.distanceTo(next) / DRONE_PATROL_CONSTANTS.SPEED);
+            times.push(times[i] + position.distanceTo(next) / speed);
         });
         const duration = times.pop();
 
-        this.dronePatrolTarget = new THREE.Object3D();
-        this.dronePatrol = new KeyframeAnimation(this.dronePatrolTarget, { positions, times, duration });
-        this.droneGroundHeight = undefined;
-
-        // the animation turns +Z to the front, but the front of the drone (camera) is +X
-        this.droneFrontRotation = new THREE.Quaternion()
-            .setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2)
-            .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -DRONE_PATROL_CONSTANTS.TILT));
+        const target = new THREE.Object3D();
+        return {
+            target,
+            animation: new KeyframeAnimation(target, { positions, times, duration }),
+            groundSmoothing,
+            frontRotation,
+            groundHeight: undefined
+        };
     }
 
     /**
-     * moves the drone along the patrol (smoothed terrain height, like the bats)
+     * moves the object along its keyframe flight (smoothed terrain height, like the bats)
+     * @param {Object} flight   created by createKeyframeFlight
+     * @param {THREE.Object3D} object
      * @param {number} delta
      */
-    updateDronePatrol(delta) {
-        this.dronePatrol.update(delta);
+    updateKeyframeFlight(flight, object, delta) {
+        flight.animation.update(delta);
 
-        const target = this.dronePatrolTarget.position;
+        const target = flight.target.position;
         const ground = this.terrain.getHeightAt(target.x, target.z);
-        const smoothing = 1 - Math.exp(-delta / DRONE_PATROL_CONSTANTS.GROUND_SMOOTHING);
-        this.droneGroundHeight = this.droneGroundHeight === undefined
+        const smoothing = 1 - Math.exp(-delta / flight.groundSmoothing);
+        flight.groundHeight = flight.groundHeight === undefined
             ? ground
-            : THREE.MathUtils.lerp(this.droneGroundHeight, ground, smoothing);
+            : THREE.MathUtils.lerp(flight.groundHeight, ground, smoothing);
 
-        this.drone.position.set(target.x, target.y + this.droneGroundHeight, target.z);
-        this.drone.quaternion.copy(this.dronePatrolTarget.quaternion).multiply(this.droneFrontRotation);
+        object.position.set(target.x, target.y + flight.groundHeight, target.z);
+        object.quaternion.copy(flight.target.quaternion).multiply(flight.frontRotation);
+    }
+
+    /**
+     * test patrol of the drone: a keyframe loop through the area of the bat colony
+     * (only to test the avoidance of the bats, the user will control the drone later)
+     */
+    createDronePatrol() {
+        // the animation turns +Z to the front, but the front of the drone (camera) is +X
+        const frontRotation = new THREE.Quaternion()
+            .setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2)
+            .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -DRONE_PATROL_CONSTANTS.TILT));
+
+        this.dronePatrol = this.createKeyframeFlight(
+            DRONE_PATROL_CONSTANTS.KEYFRAMES,
+            DRONE_PATROL_CONSTANTS.SPEED,
+            DRONE_PATROL_CONSTANTS.GROUND_SMOOTHING,
+            frontRotation
+        );
     }
 
     /**
@@ -364,7 +402,36 @@ class MyContents  {
         const { x, z, offset } = this.dronePlacement;
         this.terrain.placeObject(this.drone, x, z, offset);
         this.drone.quaternion.identity();
-        this.droneGroundHeight = undefined;
+        this.dronePatrol.groundHeight = undefined;
+    }
+
+    /**
+     * owl: a predator of the bats that flies in a keyframe loop through the colony
+     */
+    createOwl() {
+        this.owl = new Owl({
+            scale: OWL_CONSTANTS.SCALE,
+            color: OWL_CONSTANTS.COLOR,
+            wingColor: OWL_CONSTANTS.WING_COLOR,
+            faceColor: OWL_CONSTANTS.FACE_COLOR,
+            eyeColor: OWL_CONSTANTS.EYE_COLOR,
+            flapSpeed: OWL_CONSTANTS.FLAP_SPEED
+        });
+        this.owlFlight = this.createKeyframeFlight(
+            OWL_CONSTANTS.KEYFRAMES,
+            OWL_CONSTANTS.SPEED,
+            OWL_CONSTANTS.GROUND_SMOOTHING
+        );
+        this.updateKeyframeFlight(this.owlFlight, this.owl, 0);
+        this.updateOwlMode();
+        this.app.scene.add(this.owl);
+    }
+
+    /**
+     * shows or hides the owl (a hidden owl is not a danger for the bats)
+     */
+    updateOwlMode() {
+        this.owl.visible = this.owlEnabled;
     }
 
     /**
@@ -710,7 +777,7 @@ class MyContents  {
      */
     setWireframe(value) {
         this.wireframe = value
-        const roots = [this.terrain, this.drone, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
+        const roots = [this.terrain, this.drone, this.owl, this.forestGroup, this.groundGroup, this.vegetationGroup, this.batColonyGroup]
 
         for (const root of roots) {
             root.traverse((object) => {
@@ -759,9 +826,17 @@ class MyContents  {
         this.time += animationDelta;
 
         if (this.drone) {
-            if (this.dronePatrolEnabled) this.updateDronePatrol(animationDelta);
+            if (this.dronePatrolEnabled) this.updateKeyframeFlight(this.dronePatrol, this.drone, animationDelta);
             this.drone.update(animationDelta);
-            this.updateDangerRadiusHelper();
+        }
+
+        if (this.owl && this.owl.visible) {
+            this.updateKeyframeFlight(this.owlFlight, this.owl, animationDelta);
+            this.owl.update(this.time);
+        }
+
+        if (this.dangerRadiusHelpers) {
+            this.updateDangerRadiusHelpers();
         }
 
         if (this.particles) {

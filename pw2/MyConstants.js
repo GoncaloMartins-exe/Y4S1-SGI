@@ -227,6 +227,27 @@ export const DRONE_PATROL_CONSTANTS = Object.freeze({
     GROUND_SMOOTHING: 0.5
 });
 
+// owl: a predator of the bats, with a keyframe loop through the colony
+export const OWL_CONSTANTS = Object.freeze({
+    // [x, altitude above the terrain, z]
+    KEYFRAMES: [
+        [ 9, 9,  3],
+        [ 3, 8,  9],
+        [-6, 9,  7],
+        [-9, 7, -2],
+        [-2, 6, -1],
+        [ 5, 8, -8]
+    ],
+    SPEED: 4.5,
+    SCALE: 1.3,
+    COLOR: "#7a5a3a",
+    WING_COLOR: "#6b4a2c",
+    FACE_COLOR: "#d9c3a0",
+    EYE_COLOR: "#ffb000",
+    FLAP_SPEED: 6,
+    GROUND_SMOOTHING: 0.5
+});
+
 export const PARTICLES_CONSTANTS = Object.freeze({
     COUNT: 20000,
     HEIGHT: 12,
