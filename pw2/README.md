@@ -37,6 +37,8 @@
 | Keyframe Animation | Luís Martins | 202304025 |
 | Bat Flight Paths and Flocks | Luís Martins | 202304025 |
 | Animation Controls (GUI) | Luís Martins | 202304025 |
+| Flocking (Reynolds rules) | Luís Martins | 202304025 |
+| Crepuscular Emergence | Luís Martins | 202304025 |
 
 
 ## Issues/Problems
