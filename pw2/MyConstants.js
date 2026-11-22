@@ -11,6 +11,12 @@ export const TREE_CONSTANTS = Object.freeze({
     COLOR_LEAF: "#226607"
 });
 
+// Controls the number of extra trees and the minimum distance between their trunks.
+export const TREE_DISTRIBUTION = Object.freeze({
+    COUNT: 800,
+    MIN_DISTANCE: 2
+});
+
 // L-System tree species
 export const TREE_SPECIES = Object.freeze({
     OAK: {

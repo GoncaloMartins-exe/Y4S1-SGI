@@ -16,6 +16,7 @@ import { AvoidingFlock } from './animation/AvoidingFlock.js';
 import {
     TERRAIN_CONSTANTS,
     TREE_SPECIES,
+    TREE_DISTRIBUTION,
     SHRUB_SPECIES,
     BAT_CONSTANTS,
     BAT_VARIANTS,
@@ -498,6 +499,35 @@ class MyContents  {
                 stand.add(treeLOD);
             }
             this.forestGroup.add(stand);
+        }
+
+        // Distribute seeded trees across the terrain while keeping a minimum spacing.
+        const speciesNames = Object.keys(TREE_SPECIES);
+        const terrainHalfSize = this.terrain.terrainWidth / 2 - 8;
+        let addedTrees = 0;
+        let attempts = 0;
+        const maxAttempts = TREE_DISTRIBUTION.COUNT * 200;
+        while (addedTrees < TREE_DISTRIBUTION.COUNT && attempts < maxAttempts) {
+            attempts++;
+            const x = (random() * 2 - 1) * terrainHalfSize;
+            const z = (random() * 2 - 1) * terrainHalfSize;
+
+            // Keep clear of the central scene and maintain spacing from every existing tree.
+            if (Math.hypot(x, z) < 18) continue;
+            const tooClose = this.treePlacements.some(({ x: otherX, z: otherZ }) =>
+                Math.hypot(x - otherX, z - otherZ) < TREE_DISTRIBUTION.MIN_DISTANCE
+            );
+            if (tooClose) continue;
+
+            const species = speciesNames[Math.floor(random() * speciesNames.length)];
+            const treeLOD = this.createPlantLOD(TREE_SPECIES[species], random);
+            this.terrain.placeObject(treeLOD, x, z);
+            treeLOD.rotation.y = random() * Math.PI * 2;
+            treeLOD.scale.setScalar(0.8 + random() * 0.5);
+            this.trees.push(treeLOD.levels[0].object);
+            this.treePlacements.push({ object: treeLOD, x, z });
+            this.forestGroup.add(treeLOD);
+            addedTrees++;
         }
 
         // mushrooms at the base of a tree (added to the tree so they follow it)
