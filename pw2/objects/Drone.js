@@ -16,6 +16,7 @@ class Drone extends THREE.Object3D {
     } = {}) {
         super();
         this.propellerSpeed = propellerSpeed;
+        this.navigationLightTime = 0;
 
         const dimensions = {
             body: { width: 0.8, height: 0.2 * (2 / 3), depth: 0.6 },
@@ -32,23 +33,73 @@ class Drone extends THREE.Object3D {
         const armTopY = armY + armHeight / 2;
         const rotorOffset = dimensions.arm.length / (2 * Math.sqrt(2));
 
-        const bodyMaterial = new THREE.MeshStandardMaterial({ color, flatShading: true });
-        const propellerMaterial = new THREE.MeshStandardMaterial({ color: propellerColor });
+        const bodyMaterial = new THREE.MeshStandardMaterial({ color, metalness: 0.28, roughness: 0.48 });
+        const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x20262a, metalness: 0.45, roughness: 0.42 });
+        const trimMaterial = new THREE.MeshStandardMaterial({ color: 0x68747a, metalness: 0.72, roughness: 0.28 });
+        const propellerMaterial = new THREE.MeshStandardMaterial({ color: propellerColor, metalness: 0.18, roughness: 0.36 });
+        const accentMaterial = new THREE.MeshStandardMaterial({ color: 0xf0a51b, metalness: 0.25, roughness: 0.42 });
+        const ledRedMaterial = new THREE.MeshStandardMaterial({ color: 0xff2424, emissive: 0x8b0808, emissiveIntensity: 0.65 });
+        const ledGreenMaterial = new THREE.MeshStandardMaterial({ color: 0x36ff9a, emissive: 0x08733b, emissiveIntensity: 0.65 });
 
-        const body = new THREE.Mesh(
-            new THREE.BoxGeometry(dimensions.body.width, dimensions.body.height, dimensions.body.depth),
-            bodyMaterial
-        );
+        // Rounded, beveled fuselage in plan view instead of a sharp-edged box.
+        const bodyShape = new THREE.Shape();
+        const halfW = dimensions.body.width / 2;
+        const halfD = dimensions.body.depth / 2;
+        const corner = 0.075;
+        bodyShape.moveTo(-halfW + corner, -halfD);
+        bodyShape.lineTo(halfW - corner, -halfD);
+        bodyShape.quadraticCurveTo(halfW, -halfD, halfW, -halfD + corner);
+        bodyShape.lineTo(halfW, halfD - corner);
+        bodyShape.quadraticCurveTo(halfW, halfD, halfW - corner, halfD);
+        bodyShape.lineTo(-halfW + corner, halfD);
+        bodyShape.quadraticCurveTo(-halfW, halfD, -halfW, halfD - corner);
+        bodyShape.lineTo(-halfW, -halfD + corner);
+        bodyShape.quadraticCurveTo(-halfW, -halfD, -halfW + corner, -halfD);
+        const bodyGeometry = new THREE.ExtrudeGeometry(bodyShape, {
+            depth: dimensions.body.height,
+            bevelEnabled: true,
+            bevelSegments: 3,
+            steps: 1,
+            bevelSize: 0.018,
+            bevelThickness: 0.014
+        });
+        bodyGeometry.translate(0, 0, -dimensions.body.height / 2);
+        bodyGeometry.rotateX(Math.PI / 2);
+        bodyGeometry.computeVertexNormals();
+        const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
         body.castShadow = true;
         body.receiveShadow = true;
         this.add(body);
+
+        // Subtle top shell, service panels and fasteners make the central frame read as a built aircraft body.
+        const bodyTop = dimensions.body.height / 2;
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.035, 0.4), frameMaterial);
+        shell.position.set(-0.035, bodyTop + 0.014, 0);
+        shell.castShadow = true;
+        this.add(shell);
+        const hatch = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.012, 0.22), bodyMaterial);
+        hatch.position.set(-0.035, bodyTop + 0.039, 0);
+        this.add(hatch);
+        const screwGeometry = new THREE.CylinderGeometry(0.012, 0.012, 0.008, 10);
+        const screwY = bodyTop + 0.0355;
+        for (const x of [-0.27, 0.2]) for (const z of [-0.19, 0.19]) {
+            const screw = new THREE.Mesh(screwGeometry, trimMaterial);
+            screw.position.set(x, screwY, z);
+            this.add(screw);
+        }
+        // Cooling slots sit clear of the raised service hatch.
+        for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+            const vent = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.006, 0.045), frameMaterial);
+            vent.position.set(-0.22 + i * 0.105, bodyTop + 0.035, side * 0.17);
+            this.add(vent);
+        }
 
         // Gimbal camera: yaw motor + U-shaped yoke + pitch pivots + camera + lens
         const { size, lensRadius, lensLength } = dimensions.camera;
         const { motorRadius, motorHeight, yokeThickness, yokeGap } = dimensions.gimbal;
         const gimbalMaterial = new THREE.MeshStandardMaterial({ color: 0x555b60, metalness: 0.65, roughness: 0.35 });
-        const cameraBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x222222, flatShading: true });
-        const lensMaterial = new THREE.MeshStandardMaterial({ color: 0x182b3a, metalness: 0.65, roughness: 0.2 });
+        const cameraBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x171b1e, metalness: 0.3, roughness: 0.32 });
+        const lensMaterial = new THREE.MeshPhysicalMaterial({ color: 0x182b3a, metalness: 0.72, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08 });
 
         const bodyBottomY = -dimensions.body.height / 2;
         const cameraX = dimensions.body.width / 2 - size / 2 - lensLength / 2;
@@ -108,6 +159,15 @@ class Drone extends THREE.Object3D {
         secondArm.rotation.y = -Math.PI / 4;
         this.add(secondArm);
 
+        // Short contrasting bands identify the four arm ends without changing the X-frame layout.
+        for (const x of [-rotorOffset * 0.79, rotorOffset * 0.79]) for (const z of [-rotorOffset * 0.79, rotorOffset * 0.79]) {
+            const band = new THREE.Mesh(new THREE.BoxGeometry(0.16, armHeight + 0.008, 0.095), accentMaterial);
+            band.position.set(x, armY, z);
+            band.rotation.y = x * z > 0 ? -Math.PI / 4 : Math.PI / 4;
+            band.castShadow = true;
+            this.add(band);
+        }
+
         // Landing gear
         const landingGear = new THREE.Group();
         const { supportSize, supportHeight, skidHeight, skidDepth } = dimensions.landingGear;
@@ -135,6 +195,7 @@ class Drone extends THREE.Object3D {
         this.add(landingGear);
 
         this.propellers = [];
+        this.navigationLights = [];
         const { bladeLength, bladeThickness, bladeWidth, connectorRadius, connectorHeight } = dimensions.propeller;
         const propellerBladeGeometry = new THREE.BoxGeometry(bladeLength, bladeThickness, bladeWidth);
         const propellerConnectorGeometry = new THREE.CylinderGeometry(connectorRadius, connectorRadius, connectorHeight, 16);
@@ -145,10 +206,19 @@ class Drone extends THREE.Object3D {
 
         for (const x of [-rotorOffset, rotorOffset]) {
             for (const z of [-rotorOffset, rotorOffset]) {
-                const motor = new THREE.Mesh(motorGeometry, bodyMaterial);
+                const motor = new THREE.Mesh(motorGeometry, frameMaterial);
                 motor.position.set(x, motorY, z);
                 motor.castShadow = true;
                 this.add(motor);
+
+                // Exposed brushless motor bell and a fine metallic rim above each arm.
+                const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.073, 0.078, 0.075, 24), trimMaterial);
+                bell.position.set(x, motorTopY + 0.035, z);
+                bell.castShadow = true;
+                this.add(bell);
+                const bellCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 20), frameMaterial);
+                bellCap.position.set(x, motorTopY + 0.079, z);
+                this.add(bellCap);
 
                 const propeller = new THREE.Group();
                 propeller.position.set(x, rotorY, z);
@@ -163,6 +233,11 @@ class Drone extends THREE.Object3D {
                 propeller.add(connector);
                 this.add(propeller);
                 this.propellers.push(propeller);
+
+                const led = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.025, 0.045), ledRedMaterial);
+                led.position.set(x, motorY - armHeight / 2 - 0.014, z);
+                this.add(led);
+                this.navigationLights.push(led);
             }
         }
 
@@ -174,6 +249,15 @@ class Drone extends THREE.Object3D {
      * @param {number} delta seconds since the previous frame
      */
     update(delta) {
+        this.navigationLightTime += delta;
+        const redPhase = Math.floor(this.navigationLightTime / 0.5) % 2 === 0;
+        const lightColor = redPhase ? 0xff2424 : 0x36ff9a;
+        const lightEmission = redPhase ? 0x8b0808 : 0x08733b;
+        this.navigationLights.forEach(light => {
+            light.material.color.setHex(lightColor);
+            light.material.emissive.setHex(lightEmission);
+        });
+
         this.propellers.forEach((propeller, index) => {
             const direction = index % 2 === 0 ? 1 : -1;
             propeller.rotation.y = THREE.MathUtils.euclideanModulo(

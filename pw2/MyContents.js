@@ -59,7 +59,7 @@ class MyContents  {
         this.batMode = 'flocking'      // 'keyframes' or 'flocking'
         this.showBatPaths = false
         this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
-        this.dronePatrolEnabled = true
+        this.dronePatrolEnabled = false
         this.showDangerRadius = false
         this.owlEnabled = true
 
