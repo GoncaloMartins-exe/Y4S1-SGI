@@ -44,10 +44,18 @@ class MyGuiInterface  {
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
-        cameraFolder.add(this.app.cameraManager, 'activeCameraName', [ 'Perspective', 'Free Fly' ] )
+        // listen(): the camera can also change from the keyboard
+        cameraFolder.add(this.app.cameraManager, 'activeCameraName', Object.keys(this.app.cameraManager.cameras))
             .name("active camera")
+            .listen()
             .onChange((cameraName) => this.app.cameraManager.setActiveCamera(cameraName));
         cameraFolder.open()
+
+        // adds a folder with the base speeds of the drone piloted by the user
+        const droneFolder = this.datgui.addFolder('Drone')
+        droneFolder.add(this.contents.droneControlParams, 'moveSpeed', 0.5, 20, 0.1).name("move speed")
+        droneFolder.add(this.contents.droneControlParams, 'rotationSpeed', 10, 360, 1).name("rotation speed (°/s)")
+        droneFolder.open()
 
         // adds a folder to switch between fill and wireframe
         const sceneFolder = this.datgui.addFolder('Scene')
@@ -130,8 +138,10 @@ class MyGuiInterface  {
         movementFolder.add(params, 'maxAcceleration', 0.5, 15, 0.1).name("max acceleration")
 
         const dangerFolder = flockingFolder.addFolder('Dangers')
+        // listen(): the patrol also turns off when the user presses a key of the drone
         dangerFolder.add(this.contents, 'dronePatrolEnabled')
             .name("drone patrol (test)")
+            .listen()
             .onChange(() => this.contents.updateDronePatrolMode());
         dangerFolder.add(this.contents, 'owlEnabled')
             .name("owl (predator)")
