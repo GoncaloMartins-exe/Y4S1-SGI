@@ -233,6 +233,33 @@ export const DRONE_PATROL_CONSTANTS = Object.freeze({
     GROUND_SMOOTHING: 0.5
 });
 
+// drone piloted by the user with the keyboard (W/S, A/D, I/J)
+export const DRONE_CONTROL_CONSTANTS = Object.freeze({
+    MOVE_SPEED: 4,              // base moving speed, units per second (gui)
+    ROTATION_SPEED: 90,         // base rotating speed, degrees per second (gui)
+    VERTICAL_SPEED_RATIO: 0.6,  // up / down speed relative to the moving speed
+    ACCELERATION_TIME: 0.35,    // seconds to get close to the speed asked by the keys
+    MIN_ALTITUDE: 0.5,          // height above the terrain
+    MAX_ALTITUDE: 30,
+    BOUNDS_MARGIN: 5,           // distance kept from the edges of the terrain
+    MAX_PITCH: 0.25,            // radians, nose down at full forward speed
+    MAX_ROLL: 0.3,              // radians, sideways lean when turning at full speed
+    TILT_TIME: 0.2,
+    PROPELLER_BOOST: 0.6        // propellers 60% faster at full effort
+});
+
+// third person camera that follows the drone
+export const DRONE_CAMERA_CONSTANTS = Object.freeze({
+    DISTANCE: 3,                // behind the drone (the mouse wheel changes it)
+    MIN_DISTANCE: 1.5,
+    MAX_DISTANCE: 12,
+    ZOOM_SPEED: 0.001,          // per unit of wheel movement
+    HEIGHT_RATIO: 0.4,          // height above the drone relative to the distance
+    LOOK_HEIGHT: 0.3,           // the camera looks a little above the drone
+    FOLLOW_TIME: 0.15,          // seconds to get close to its place behind the drone
+    TERRAIN_CLEARANCE: 0.5
+});
+
 // owl: a predator of the bats, with a keyframe loop through the colony
 export const OWL_CONSTANTS = Object.freeze({
     // [x, altitude above the terrain, z]

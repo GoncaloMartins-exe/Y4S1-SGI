@@ -77,12 +77,13 @@ class MyApp  {
 
         const delta = Math.min(this.clock.getDelta(), 0.1)
 
-        this.cameraManager.update(this.renderer, delta)
-
         // update the animation if contents were provided
         if (this.cameraManager.activeCamera !== undefined && this.cameraManager.activeCamera !== null) {
             this.contents.update(this.cameraManager.activeCamera, delta)
         }
+
+        // after the contents, so the drone camera follows the drone where it is in this frame
+        this.cameraManager.update(this.renderer, delta)
 
         // render the scene
         this.renderer.render(this.scene, this.cameraManager.activeCamera);

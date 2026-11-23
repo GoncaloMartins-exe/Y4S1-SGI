@@ -12,6 +12,7 @@ import { Mushroom } from './objects/Mushroom.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
 import { AvoidingFlock } from './animation/AvoidingFlock.js';
+import { DroneController } from './controls/DroneController.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -24,6 +25,7 @@ import {
     FLOCKING_CONSTANTS,
     AVOIDANCE_CONSTANTS,
     DRONE_PATROL_CONSTANTS,
+    DRONE_CONTROL_CONSTANTS,
     OWL_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
@@ -59,8 +61,14 @@ class MyContents  {
         this.batMode = 'flocking'      // 'keyframes' or 'flocking'
         this.showBatPaths = false
         this.batSeed = BAT_FLIGHT_CONSTANTS.SEED
-        this.dronePatrolEnabled = true
+        this.dronePatrolEnabled = false    // the user pilots the drone (the patrol is only a test)
         this.showDangerRadius = false
+
+        // base speeds of the drone piloted by the user (the controller reads them every frame)
+        this.droneControlParams = {
+            moveSpeed: DRONE_CONTROL_CONSTANTS.MOVE_SPEED,
+            rotationSpeed: DRONE_CONTROL_CONSTANTS.ROTATION_SPEED
+        }
         this.owlEnabled = true
 
         // flocking parameters (the flock reads them every frame, so the gui can change them)
@@ -115,7 +123,9 @@ class MyContents  {
             this.dronePlacement.offset
         );
         this.app.scene.add(this.drone);
+        this.app.cameraManager.setDrone(this.drone);
         this.createDronePatrol();
+        this.createDroneController();
         this.createOwl();
 
         const terrainSize = this.terrain.terrainMesh.geometry.parameters;
@@ -395,15 +405,32 @@ class MyContents  {
     }
 
     /**
-     * turns the test patrol on or off (off: the drone goes back to its place)
+     * keyboard control of the drone: W/S forward/backward, A/D turn, I/J up/down
+     * (the Drone TPS camera follows it)
+     */
+    createDroneController() {
+        const C = DRONE_CONTROL_CONSTANTS;
+        this.droneController = new DroneController(this.drone, this.terrain, this.droneControlParams, {
+            verticalSpeedRatio: C.VERTICAL_SPEED_RATIO,
+            accelerationTime: C.ACCELERATION_TIME,
+            minAltitude: C.MIN_ALTITUDE,
+            maxAltitude: C.MAX_ALTITUDE,
+            boundsMargin: C.BOUNDS_MARGIN,
+            maxPitch: C.MAX_PITCH,
+            maxRoll: C.MAX_ROLL,
+            tiltTime: C.TILT_TIME,
+            propellerBoost: C.PROPELLER_BOOST
+        });
+    }
+
+    /**
+     * turns the test patrol on or off (off: the user pilots the drone from where it is)
      */
     updateDronePatrolMode() {
         if (this.dronePatrolEnabled) return;
 
-        const { x, z, offset } = this.dronePlacement;
-        this.terrain.placeObject(this.drone, x, z, offset);
-        this.drone.quaternion.identity();
         this.dronePatrol.groundHeight = undefined;
+        this.droneController.takeControl();
     }
 
     /**
@@ -856,7 +883,15 @@ class MyContents  {
         this.time += animationDelta;
 
         if (this.drone) {
+            // pressing a key of the drone during the test patrol gives the control to the user
+            if (this.dronePatrolEnabled && this.droneController.hasInput()) {
+                this.dronePatrolEnabled = false;
+                this.updateDronePatrolMode();
+            }
+
+            // the user pilots in real time, so pausing or slowing the animations does not affect it
             if (this.dronePatrolEnabled) this.updateKeyframeFlight(this.dronePatrol, this.drone, animationDelta);
+            else this.droneController.update(delta);
             this.drone.update(animationDelta);
         }
 

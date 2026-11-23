@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DRONE_CAMERA_CONSTANTS } from './MyConstants.js';
+
+// third person camera of the drone (it follows the drone piloted with W/S, A/D, I/J)
+const DRONE_TPS = 'Drone TPS';
 
 class MyCameras {
     constructor() {
@@ -8,14 +12,10 @@ class MyCameras {
         this.lastCameraName = null;
         this.cameras = {};
         this.controls = null;
-        this.freeFlyKeys = new Set();
-        this.freeFlyYaw = 0;
-        this.freeFlyPitch = 0;
-        this.freeFlySpeed = 8;
-        this.freeFlyMouseSensitivity = 0.002;
         this.inputElement = null;
         this.terrain = null;
-        this.terrainClearance = 1.5;
+        this.drone = null;
+        this.droneCameraDistance = DRONE_CAMERA_CONSTANTS.DISTANCE;
         this.initialLookAt = new THREE.Vector3(0, 10, 0);
     }
 
@@ -27,13 +27,8 @@ class MyCameras {
         perspective.lookAt(this.initialLookAt);
         this.cameras['Perspective'] = perspective;
 
-        const freeFly = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
-        freeFly.position.copy(perspective.position);
-        freeFly.rotation.order = 'YXZ';
-        freeFly.lookAt(this.initialLookAt);
-        this.cameras['Free Fly'] = freeFly;
-        this.freeFlyYaw = freeFly.rotation.y;
-        this.freeFlyPitch = freeFly.rotation.x;
+        // placed behind the drone when it becomes active
+        this.cameras[DRONE_TPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
     }
 
     setActiveCamera(cameraName) {
@@ -45,27 +40,23 @@ class MyCameras {
         this.terrain = terrain;
     }
 
+    /**
+     * @param {THREE.Object3D} drone the object followed by the third person camera (its front is +X)
+     */
+    setDrone(drone) {
+        this.drone = drone;
+    }
+
+    /**
+     * called after the contents are updated, so the drone camera uses where the drone is in this frame
+     */
     update(renderer, delta) {
         this.updateCameraIfRequired(renderer);
 
-        if (this.activeCameraName === 'Free Fly') {
-            this.updateFreeFlyMovement(delta);
-            this.keepFreeFlyAboveTerrain();
+        if (this.activeCameraName === DRONE_TPS) {
+            this.followDrone(delta);
         } else if (this.controls !== null) {
             this.controls.update();
-        }
-    }
-
-    keepFreeFlyAboveTerrain() {
-        if (!this.terrain || !this.activeCamera) return;
-
-        const minimumHeight = this.terrain.getHeightAt(
-            this.activeCamera.position.x,
-            this.activeCamera.position.z
-        ) + this.terrainClearance;
-
-        if (this.activeCamera.position.y < minimumHeight) {
-            this.activeCamera.position.y = minimumHeight;
         }
     }
 
@@ -77,15 +68,13 @@ class MyCameras {
 
             this.onResize(renderer);
 
-            if (this.activeCameraName === 'Free Fly') {
+            if (this.activeCameraName === DRONE_TPS) {
                 if (this.controls !== null) {
                     this.controls.enabled = false;
                 }
-                this.attachFreeFlyInput(renderer.domElement);
+                this.attachDroneCameraInput(renderer.domElement);
+                this.followDrone(0, true);
             } else {
-                if (document.pointerLockElement === renderer.domElement) {
-                    document.exitPointerLock();
-                }
                 if (this.controls === null) {
                     this.controls = new OrbitControls(this.activeCamera, renderer.domElement);
                     this.controls.enableZoom = true;
@@ -99,77 +88,68 @@ class MyCameras {
         }
     }
 
-    attachFreeFlyInput(element) {
+    /**
+     * mouse wheel: the drone camera gets closer to / further from the drone
+     */
+    attachDroneCameraInput(element) {
         if (this.inputElement === element) {
             return;
         }
 
         this.inputElement = element;
-        element.addEventListener('pointerdown', (event) => {
-            if (this.activeCameraName !== 'Free Fly' || event.button !== 0) {
+        element.addEventListener('wheel', (event) => {
+            if (this.activeCameraName !== DRONE_TPS) {
                 return;
             }
-            if (document.pointerLockElement !== element) {
-                element.requestPointerLock()?.catch((error) => {
-                    console.error('Could not lock the pointer for the Free Fly camera:', error);
-                });
-            }
-        });
-        document.addEventListener('mousemove', (event) => {
-            if (document.pointerLockElement !== element || this.activeCameraName !== 'Free Fly') {
-                return;
-            }
+            event.preventDefault();
 
-            this.freeFlyYaw -= event.movementX * this.freeFlyMouseSensitivity;
-            this.freeFlyPitch -= event.movementY * this.freeFlyMouseSensitivity;
-            this.freeFlyPitch = THREE.MathUtils.clamp(
-                this.freeFlyPitch,
-                -Math.PI / 2 + 0.01,
-                Math.PI / 2 - 0.01
+            const { MIN_DISTANCE, MAX_DISTANCE, ZOOM_SPEED } = DRONE_CAMERA_CONSTANTS;
+            this.droneCameraDistance = THREE.MathUtils.clamp(
+                this.droneCameraDistance * Math.exp(event.deltaY * ZOOM_SPEED),
+                MIN_DISTANCE,
+                MAX_DISTANCE
             );
-            this.applyFreeFlyRotation();
-        });
-
-        window.addEventListener('keydown', (event) => {
-            if (this.activeCameraName === 'Free Fly') {
-                this.freeFlyKeys.add(event.code);
-            }
-        });
-        window.addEventListener('keyup', (event) => {
-            this.freeFlyKeys.delete(event.code);
-        });
-        window.addEventListener('blur', () => {
-            this.freeFlyKeys.clear();
-        });
+        }, { passive: false });
     }
 
-    updateFreeFlyMovement(delta) {
-        const forward = new THREE.Vector3();
-        this.activeCamera.getWorldDirection(forward);
-        const right = new THREE.Vector3().crossVectors(forward, this.activeCamera.up).normalize();
-        const movement = new THREE.Vector3();
+    /**
+     * third person view: the camera goes smoothly to a place behind and above the drone and looks at it
+     * (it uses only the horizontal front of the drone, so the lean of the drone does not shake the camera)
+     * @param {number} delta seconds since the previous frame
+     * @param {boolean} snap true to go straight to that place (when the camera becomes active)
+     */
+    followDrone(delta, snap = false) {
+        if (!this.drone) return;
 
-        if (this.freeFlyKeys.has('KeyW')) movement.add(forward);
-        if (this.freeFlyKeys.has('KeyS')) movement.sub(forward);
-        if (this.freeFlyKeys.has('KeyD')) movement.add(right);
-        if (this.freeFlyKeys.has('KeyA')) movement.sub(right);
-        if (this.freeFlyKeys.has('KeyR')) movement.y += 1;
-        if (this.freeFlyKeys.has('KeyF')) movement.y -= 1;
+        const { HEIGHT_RATIO, LOOK_HEIGHT, FOLLOW_TIME } = DRONE_CAMERA_CONSTANTS;
+        const camera = this.cameras[DRONE_TPS];
 
-        if (movement.lengthSq() > 0) {
-            movement.normalize();
+        const front = new THREE.Vector3(1, 0, 0).applyQuaternion(this.drone.quaternion).setY(0);
+        if (front.lengthSq() < 1e-6) front.set(1, 0, 0);
+        front.normalize();
 
-            const speed = this.freeFlyKeys.has('ShiftLeft') ||
-                        this.freeFlyKeys.has('ShiftRight')
-                ? this.freeFlySpeed * 1.5
-                : this.freeFlySpeed;
+        const goal = this.drone.position.clone().addScaledVector(front, -this.droneCameraDistance);
+        goal.y += this.droneCameraDistance * HEIGHT_RATIO;
 
-            this.activeCamera.position.addScaledVector(movement, speed * delta);
+        const smoothing = snap ? 1 : 1 - Math.exp(-delta / FOLLOW_TIME);
+        camera.position.lerp(goal, smoothing);
+        this.keepAboveTerrain(camera);
+
+        camera.lookAt(this.drone.position.x, this.drone.position.y + LOOK_HEIGHT, this.drone.position.z);
+    }
+
+    /**
+     * the drone camera never goes under the terrain (e.g. behind the drone going down a hill)
+     */
+    keepAboveTerrain(camera) {
+        if (!this.terrain) return;
+
+        const minimumHeight = this.terrain.getHeightAt(camera.position.x, camera.position.z) +
+            DRONE_CAMERA_CONSTANTS.TERRAIN_CLEARANCE;
+
+        if (camera.position.y < minimumHeight) {
+            camera.position.y = minimumHeight;
         }
-    }
-
-    applyFreeFlyRotation() {
-        this.cameras['Free Fly'].rotation.set(this.freeFlyPitch, this.freeFlyYaw, 0, 'YXZ');
     }
 
     onResize(renderer) {
