@@ -47,6 +47,9 @@
 | Flocking Controls (GUI) | Guilherme Oliveira | 202304717 |
 | Drone Test Patrol (keyframes) | Guilherme Oliveira | 202304717 |
 | Owl Predator (keyframe animation) | Guilherme Oliveira | 202304717 |
+| Drone Keyboard Control (W/S, A/D, I/J) | Luís Martins | 202304025 |
+| Drone Speed Controls (GUI) | Luís Martins | 202304025 |
+| Drone Third-Person Camera (replaces Free Fly) | Luís Martins | 202304025 |
 
 
 ## Issues/Problems
