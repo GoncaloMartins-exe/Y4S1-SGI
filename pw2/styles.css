@@ -20,3 +20,26 @@ body {
     font-size: 20px; 
     z-index: 1000; 
 }
+
+/* drone hud (speed and heading), bottom left over the canvas */
+#hud {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    padding: 8px 12px;
+    color: lightgreen;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(144, 238, 144, 0.5);
+    border-radius: 4px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 18px;
+    line-height: 1.4;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+#hud span {
+    display: inline-block;
+    min-width: 3.5em;
+    text-align: right;
+}
