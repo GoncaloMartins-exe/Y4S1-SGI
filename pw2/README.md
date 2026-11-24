@@ -50,6 +50,10 @@
 | Drone Keyboard Control (W/S, A/D, I/J) | Luís Martins | 202304025 |
 | Drone Speed Controls (GUI) | Luís Martins | 202304025 |
 | Drone Third-Person Camera (replaces Free Fly) | Luís Martins | 202304025 |
+| Drone First-Person Camera (Drone FPS) | Guilherme Oliveira | 202304717 |
+| Camera Switching (C key) | Guilherme Oliveira | 202304717 |
+| Drone Lights: Spotlight and LEDs (L key) | Guilherme Oliveira | 202304717 |
+| Drone HUD (speed and heading) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
