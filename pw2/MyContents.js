@@ -425,6 +425,15 @@ class MyContents  {
     }
 
     /**
+     * hud: speed and heading (degrees) of the drone, and if the lights are on
+     */
+    updateDroneHud() {
+        document.getElementById('hud-speed').textContent = this.drone.speed.toFixed(1);
+        document.getElementById('hud-heading').textContent = (this.drone.heading * 180 / Math.PI).toFixed(0);
+        document.getElementById('hud-lights').textContent = this.drone.lightsOn ? 'on' : 'off';
+    }
+
+    /**
      * L: turns the lights of the drone on and off (not while writing in a field of the gui)
      */
     attachDroneLightsKey() {
@@ -905,6 +914,7 @@ class MyContents  {
             if (this.dronePatrolEnabled) this.updateKeyframeFlight(this.dronePatrol, this.drone, animationDelta);
             else this.droneController.update(delta);
             this.drone.update(animationDelta);
+            this.updateDroneHud();
         }
 
         if (this.owl && this.owl.visible) {
