@@ -126,6 +126,7 @@ class MyContents  {
         this.app.cameraManager.setDrone(this.drone);
         this.createDronePatrol();
         this.createDroneController();
+        this.attachDroneLightsKey();
         this.createOwl();
 
         const terrainSize = this.terrain.terrainMesh.geometry.parameters;
@@ -420,6 +421,17 @@ class MyContents  {
             maxRoll: C.MAX_ROLL,
             tiltTime: C.TILT_TIME,
             propellerBoost: C.PROPELLER_BOOST
+        });
+    }
+
+    /**
+     * L: turns the lights of the drone on and off (not while writing in a field of the gui)
+     */
+    attachDroneLightsKey() {
+        window.addEventListener('keydown', (event) => {
+            if (event.code !== 'KeyL' || event.repeat) return;
+            if (event.target instanceof HTMLInputElement && event.target.type === 'text') return;
+            this.drone.toggleLights();
         });
     }
 
