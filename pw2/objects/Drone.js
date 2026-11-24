@@ -172,7 +172,52 @@ class Drone extends THREE.Object3D {
             }
         }
 
+        // lights (L key): a spotlight under the nose pointing to the front and down, and a led under each motor
+        // the target is a child of the drone, so the spotlight follows it when it moves and turns
+        this.spotLight = new THREE.SpotLight(0xfff1d8, 0, 30, Math.PI / 7, 0.5, 1.5);
+        this.spotLight.position.set(dimensions.body.width / 2, bodyBottomY, 0);
+        this.spotLight.target.position.set(dimensions.body.width / 2 + 6, bodyBottomY - 4, 0);
+        this.spotLightIntensity = 30;
+        this.add(this.spotLight);
+        this.add(this.spotLight.target);
+
+        // green leds at the front (+X) and red ones at the back, like the navigation lights of a real drone
+        this.leds = [];
+        const ledRadius = 0.035;
+        const ledGeometry = new THREE.SphereGeometry(ledRadius, 10, 8);
+        for (const x of [-rotorOffset, rotorOffset]) {
+            const ledMaterial = new THREE.MeshStandardMaterial({
+                color: 0x222222,
+                emissive: x > 0 ? 0x33ff66 : 0xff2222
+            });
+            for (const z of [-rotorOffset, rotorOffset]) {
+                const led = new THREE.Mesh(ledGeometry, ledMaterial);
+                led.position.set(x, motorY - armHeight / 2 - ledRadius * 0.6, z);
+                this.add(led);
+            }
+            this.leds.push(ledMaterial);
+        }
+
+        this.setLights(true);
+
         this.scale.setScalar(scale);
+    }
+
+    /**
+     * turns the spotlight and the leds on or off
+     * (the intensity goes to 0 instead of hiding the light, so the shaders are not compiled again)
+     * @param {boolean} on
+     */
+    setLights(on) {
+        this.lightsOn = on;
+        this.spotLight.intensity = on ? this.spotLightIntensity : 0;
+        for (const material of this.leds) {
+            material.emissiveIntensity = on ? 2 : 0;
+        }
+    }
+
+    toggleLights() {
+        this.setLights(!this.lightsOn);
     }
 
     /**
