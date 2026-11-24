@@ -36,6 +36,22 @@ class MyCameras {
 
         // placed at the lens of the drone in every frame
         this.cameras[DRONE_FPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+
+        this.attachCameraKey();
+    }
+
+    /**
+     * C: goes to the next camera (after the last one it goes back to the first)
+     * the gui dropdown has listen(), so it shows the new camera by itself
+     */
+    attachCameraKey() {
+        window.addEventListener('keydown', (event) => {
+            if (event.code !== 'KeyC' || event.repeat || isTyping(event)) return;
+
+            const names = Object.keys(this.cameras);
+            const next = (names.indexOf(this.activeCameraName) + 1) % names.length;
+            this.setActiveCamera(names[next]);
+        });
     }
 
     /**
@@ -201,6 +217,20 @@ class MyCameras {
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
     }
+}
+
+// inputs that keep the focus after a click but do not take text (same as in the DroneController)
+const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'range', 'color']);
+
+/**
+ * @param {KeyboardEvent} event
+ * @returns {boolean} true when the user is writing in a text field (e.g. a gui number)
+ */
+function isTyping(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.isContentEditable || target.tagName === 'TEXTAREA') return true;
+    return target.tagName === 'INPUT' && !NON_TEXT_INPUTS.has(target.type);
 }
 
 export { MyCameras };
