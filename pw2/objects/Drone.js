@@ -171,23 +171,27 @@ class Drone extends THREE.Object3D {
         // Landing gear
         const landingGear = new THREE.Group();
         const { supportSize, supportHeight, skidHeight, skidDepth } = dimensions.landingGear;
-        const supportX = dimensions.body.width / 2 - supportSize / 2;
-        const supportZ = dimensions.body.depth / 2 - supportSize / 2;
+        // Fuselage edges are rounded (beveled): place the landing gear supports at the
+        // rounded corners instead of the sharp virtual corners of the body bounding box.
+        // Midpoint of the quadratic bevel curve that rounds each fuselage corner.
+        const cx = halfW - corner / 4;
+        const cz = halfD - corner / 4;
+        const inset = supportSize / 2;
         const supportGeometry = new THREE.BoxGeometry(supportSize, supportHeight, supportSize);
         const skidGeometry = new THREE.BoxGeometry(dimensions.arm.length * 0.72, skidHeight, skidDepth);
-        for (const x of [-supportX, supportX]) {
-            for (const z of [-supportZ, supportZ]) {
+        for (const sx of [-1, 1]) {
+            for (const sz of [-1, 1]) {
                 const support = new THREE.Mesh(supportGeometry, bodyMaterial);
-                support.position.set(x, bodyBottomY - supportHeight / 2, z);
+                support.position.set(sx * (cx - inset), bodyBottomY - supportHeight / 2, sz * (cz - inset));
                 support.castShadow = true;
                 support.receiveShadow = true;
                 landingGear.add(support);
             }
         }
         const skidY = bodyBottomY - supportHeight - skidHeight / 2;
-        for (const z of [-supportZ, supportZ]) {
+        for (const sz of [-1, 1]) {
             const skid = new THREE.Mesh(skidGeometry, bodyMaterial);
-            skid.position.set(0, skidY, z);
+            skid.position.set(0, skidY, sz * (cz - inset));
             skid.castShadow = true;
             skid.receiveShadow = true;
             landingGear.add(skid);
