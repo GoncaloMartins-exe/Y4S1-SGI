@@ -97,6 +97,12 @@ class Drone extends THREE.Object3D {
         cameraLens.rotation.z = -Math.PI / 2;
         addPart(cameraLens, cameraX + size / 2 + lensLength / 2, cameraY, 0);
 
+        // point a little in front of the lens, used by the first person camera (Drone FPS)
+        // so the parts of the drone are not seen through the near plane
+        this.lensPoint = new THREE.Object3D();
+        this.lensPoint.position.set(cameraX + size / 2 + lensLength + 0.06, cameraY, 0);
+        this.add(this.lensPoint);
+
         const armGeometry = new THREE.BoxGeometry(dimensions.arm.length, armHeight, dimensions.arm.width);
         const arm = new THREE.Mesh(armGeometry, bodyMaterial);
         arm.castShadow = true;

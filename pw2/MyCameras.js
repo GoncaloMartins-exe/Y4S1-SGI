@@ -4,6 +4,10 @@ import { DRONE_CAMERA_CONSTANTS } from './MyConstants.js';
 
 // third person camera of the drone (it follows the drone piloted with W/S, A/D, I/J)
 const DRONE_TPS = 'Drone TPS';
+// first person camera of the drone (it sees what the gimbal camera under the nose of the drone sees)
+const DRONE_FPS = 'Drone FPS';
+// the gimbal keeps the first person camera level and looking a little down (radians)
+const DRONE_FPS_TILT = THREE.MathUtils.degToRad(-8);
 
 class MyCameras {
     constructor() {
@@ -29,6 +33,16 @@ class MyCameras {
 
         // placed behind the drone when it becomes active
         this.cameras[DRONE_TPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+
+        // placed at the lens of the drone in every frame
+        this.cameras[DRONE_FPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+    }
+
+    /**
+     * @returns {boolean} true if the camera moves with the drone (so the orbit controls are off)
+     */
+    isDroneCamera(cameraName) {
+        return cameraName === DRONE_TPS || cameraName === DRONE_FPS;
     }
 
     setActiveCamera(cameraName) {
@@ -55,6 +69,8 @@ class MyCameras {
 
         if (this.activeCameraName === DRONE_TPS) {
             this.followDrone(delta);
+        } else if (this.activeCameraName === DRONE_FPS) {
+            this.lookFromDrone();
         } else if (this.controls !== null) {
             this.controls.update();
         }
@@ -68,12 +84,16 @@ class MyCameras {
 
             this.onResize(renderer);
 
-            if (this.activeCameraName === DRONE_TPS) {
+            if (this.isDroneCamera(this.activeCameraName)) {
                 if (this.controls !== null) {
                     this.controls.enabled = false;
                 }
-                this.attachDroneCameraInput(renderer.domElement);
-                this.followDrone(0, true);
+                if (this.activeCameraName === DRONE_TPS) {
+                    this.attachDroneCameraInput(renderer.domElement);
+                    this.followDrone(0, true);
+                } else {
+                    this.lookFromDrone();
+                }
             } else {
                 if (this.controls === null) {
                     this.controls = new OrbitControls(this.activeCamera, renderer.domElement);
@@ -136,6 +156,28 @@ class MyCameras {
         this.keepAboveTerrain(camera);
 
         camera.lookAt(this.drone.position.x, this.drone.position.y + LOOK_HEIGHT, this.drone.position.z);
+    }
+
+    /**
+     * first person view: the camera is at the lens of the drone and looks to its front
+     * like a real gimbal, it only follows the turns of the drone (yaw) and stays level when the drone leans,
+     * so the image does not shake while flying
+     */
+    lookFromDrone() {
+        if (!this.drone) return;
+
+        const camera = this.cameras[DRONE_FPS];
+
+        this.drone.updateMatrixWorld();
+        if (this.drone.lensPoint) {
+            this.drone.lensPoint.getWorldPosition(camera.position);
+        } else {
+            camera.position.copy(this.drone.position);
+        }
+
+        // yaw of the drone; the front of the drone is +X and a camera looks to -Z, so it turns -90 degrees in Y
+        const yaw = new THREE.Euler().setFromQuaternion(this.drone.quaternion, 'YZX').y;
+        camera.rotation.set(DRONE_FPS_TILT, yaw - Math.PI / 2, 0, 'YXZ');
     }
 
     /**
