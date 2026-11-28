@@ -630,6 +630,27 @@ class MyContents  {
         batch.entries.push({ x, z, rotation, scale });
     }
 
+    // creates the LOD roots for all tree batches and adds them to the forest group
+    finishTreeBatches(batches) {
+        this.treeBatches = [];
+        const localMatrix = new THREE.Matrix4();
+
+        this.treeLodRoots = [];
+        for (const [key, batch] of batches) {
+            const lod = new THREE.LOD();
+            const centerY = batch.entries.reduce(
+                (sum, tree) => sum + this.terrain.getHeightAt(tree.x, tree.z), 0
+            ) / batch.entries.length;
+            lod.position.set(batch.centerX, centerY, batch.centerZ);
+            lod.name = `tree-lod-${key}`;
+            lod.userData.treeEntries = batch.entries;
+            lod.userData.centerY = centerY;
+            this.treeLodRoots.push(lod);
+            this.forestGroup.add(lod);
+            this.lodObjects.push(lod);
+        }
+    }
+
     // updates the instance matrices of all trees in a batch after the terrain heightmap becomes available
     updateTreeBatchMatrices(batch) {
         const rootMatrix = new THREE.Matrix4();
