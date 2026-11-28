@@ -949,12 +949,12 @@ class MyContents  {
         for (const material of this.windMaterials) {
             material.uniforms.uTime.value = this.time;
         }
+    }
 
-        if (camera) {
-            for (let i = 0; i < this.lodObjects.length; i++) {
-                this.lodObjects[i].update(camera);
-            }
-        }
+    updateLODs(camera) {
+        if (!camera) return;
+        camera.updateMatrixWorld(true);
+        for (const lod of this.lodObjects) lod.update(camera);
     }
 
 }

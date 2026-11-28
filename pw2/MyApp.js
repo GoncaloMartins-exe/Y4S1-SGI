@@ -85,6 +85,9 @@ class MyApp  {
         // after the contents, so the drone camera follows the drone where it is in this frame
         this.cameraManager.update(this.renderer, delta)
 
+        // update the LODs of the contents based on the active camera
+        this.contents.updateLODs(this.cameraManager.activeCamera)
+
         // render the scene
         this.renderer.render(this.scene, this.cameraManager.activeCamera);
 
