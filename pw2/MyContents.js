@@ -646,6 +646,44 @@ class MyContents  {
             lod.userData.treeEntries = batch.entries;
             lod.userData.centerY = centerY;
             this.treeLodRoots.push(lod);
+            for (let level = 0; level < batch.models.length; level++) {
+                const model = batch.models[level];
+                const levelGroup = new THREE.Group();
+                for (const kind of ['branches', 'leaves', 'vines']) {
+                    const source = model[kind];
+                    if (!source) continue;
+                    const count = batch.entries.length * source.count;
+                    const mesh = new THREE.InstancedMesh(source.geometry, source.material, count);
+                    mesh.name = `${lod.name}-${level}-${kind}`;
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    levelGroup.add(mesh);
+                    const entries = [];
+                    let index = 0;
+                    const leafColor = new THREE.Color();
+                    for (const tree of batch.entries) {
+                        for (let i = 0; i < source.count; i++) {
+                            source.getMatrixAt(i, localMatrix);
+                            const matrixIndex = index++;
+                            entries.push({ tree, localMatrix: localMatrix.clone(), matrixIndex });
+                            if (kind === 'leaves') {
+                                source.getColorAt(i, leafColor);
+                                mesh.setColorAt(matrixIndex, leafColor);
+                            }
+                        }
+                    }
+                    const treeBatch = {
+                        mesh, entries, centerX: batch.centerX,
+                        centerY, centerZ: batch.centerZ, lod
+                    };
+                    this.treeBatches.push(treeBatch);
+                    this.updateTreeBatchMatrices(treeBatch);
+                    if (kind === 'vines') this.windMaterials.push(mesh.material);
+                }
+                const distance = level === 0 ? TREE_LOD_DISTANCES.HIGH
+                    : level === 1 ? TREE_LOD_DISTANCES.MEDIUM : TREE_LOD_DISTANCES.LOW;
+                lod.addLevel(levelGroup, distance);
+            }
             this.forestGroup.add(lod);
             this.lodObjects.push(lod);
         }
