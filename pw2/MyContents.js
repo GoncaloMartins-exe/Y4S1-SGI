@@ -31,7 +31,8 @@ import {
     ROCK_CONSTANTS,
     LOG_CONSTANTS,
     MUSHROOM_CONSTANTS,
-    LOD_DISTANCES
+    LOD_DISTANCES,
+    TREE_LOD_DISTANCES
 } from './MyConstants.js';
 
 /**
@@ -537,7 +538,7 @@ class MyContents  {
         for (const [species, layout] of Object.entries(treeStands)) {
             const stand = new THREE.Group();
             for (const [x, z, rotY, scale] of layout) {
-                const treeLOD = this.createPlantLOD(TREE_SPECIES[species], random);
+                const treeLOD = this.createPlantLOD(TREE_SPECIES[species], random, TREE_LOD_DISTANCES);
                 this.terrain.placeObject(treeLOD, x, z);
                 treeLOD.rotation.y = rotY;
                 treeLOD.scale.setScalar(scale);
@@ -798,7 +799,7 @@ class MyContents  {
      * @param {Object} species an entry of TREE_SPECIES or SHRUB_SPECIES
      * @param {Function} random generator used to pick the plant's seed
      */
-    createPlantLOD(species, random) {
+    createPlantLOD(species, random, distances = LOD_DISTANCES) {
         const seed = Math.floor(random() * 1e9);
         const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
         const wind = species === SHRUB_SPECIES.FERN;
@@ -813,7 +814,7 @@ class MyContents  {
         });
 
         const levels = [make(1), make(0.5), make(0.25)];
-        const lod = createLODObject(...levels);
+        const lod = createLODObject(...levels, distances);
 
         for (const tree of levels) {
             if (wind) {
@@ -959,20 +960,20 @@ class MyContents  {
 }
 
 
-function createLODObject(highDetailMesh, mediumDetailMesh, lowDetailMesh) {
+function createLODObject(highDetailMesh, mediumDetailMesh, lowDetailMesh, distances = LOD_DISTANCES) {
     const lod = new THREE.LOD();
 
     // Level 0: Max detail
-    lod.addLevel(highDetailMesh, LOD_DISTANCES.HIGH);
+    lod.addLevel(highDetailMesh, distances.HIGH);
 
     // Level 1: Medium details
     if (mediumDetailMesh) {
-        lod.addLevel(mediumDetailMesh, LOD_DISTANCES.MEDIUM);
+        lod.addLevel(mediumDetailMesh, distances.MEDIUM);
     }
 
     // Level 2: Low details
     if (lowDetailMesh) {
-        lod.addLevel(lowDetailMesh, LOD_DISTANCES.LOW);
+        lod.addLevel(lowDetailMesh, distances.LOW);
     }
 
     return lod;

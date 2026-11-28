@@ -297,6 +297,12 @@ export const LOD_DISTANCES = Object.freeze({
     LOW: 40
 });
 
+export const TREE_LOD_DISTANCES = Object.freeze({
+    HIGH: 0,
+    MEDIUM: 35,
+    LOW: 65
+});
+
 // ______Tree______
 
 export const HIGH_SEGMENTS = {
