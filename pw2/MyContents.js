@@ -13,6 +13,8 @@ import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
 import { AvoidingFlock } from './animation/AvoidingFlock.js';
 import { DroneController } from './controls/DroneController.js';
+import { SpatialIndex } from './spatial/SpatialIndex.js';
+import { scatteredTrees } from './spatial/TreeCollider.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -269,6 +271,52 @@ class MyContents  {
         this.app.scene.add(this.flockColonyGroup);
 
         this.updateBatMode();
+
+        this.createSpatialIndex();
+    }
+
+    /**
+     * spatial index (bvh) of the scene: trees, shrubs, rocks, log, mushrooms, drone, owl and flocking bats
+     * (the terrain is added when its heightmap is loaded)
+     */
+    createSpatialIndex() {
+        this.spatialIndex = new SpatialIndex();
+        this.indexStaticObjects();
+
+        this.spatialIndex.addDynamic(this.drone, 'drone');
+        this.spatialIndex.addDynamic(this.owl, 'owl');
+        for (const bat of this.flockBats) {
+            this.spatialIndex.addDynamic(bat, 'bat');
+        }
+        this.spatialIndex.buildDynamic();
+
+        if (this.terrain.heightmapReady) this.spatialIndex.setTerrain(this.terrain);
+    }
+
+    /**
+     * static objects of the spatial index (for the LODs, the high detail level)
+     * it is called again when they change (terrain loaded, vegetation regenerated)
+     */
+    indexStaticObjects() {
+        const index = this.spatialIndex;
+        index.clearStatic();
+
+        for (const tree of this.trees) index.addStatic(tree, 'tree');
+        for (const { object, box, collider } of scatteredTrees(this.treeBatches, this.terrain)) {
+            index.addStatic(object, 'tree', { box, collider });
+        }
+        for (const { object } of this.shrubPlacements) index.addStatic(object.levels[0].object, 'shrub');
+        for (const { object } of this.rockPlacements) index.addStatic(object.levels[0].object, 'rock');
+        for (const { object } of this.logPlacements) index.addStatic(object.levels[0].object, 'log');
+
+        // mushrooms are inside other objects (log and a tree), each one is an entity of its own
+        for (const root of [this.forestGroup, this.groundGroup]) {
+            root.traverse((object) => {
+                if (object instanceof Mushroom) index.addStatic(object, 'mushroom');
+            });
+        }
+
+        index.buildStatic();
     }
 
     /**
@@ -896,6 +944,12 @@ class MyContents  {
         for (const { object, x, z, offset = 0 } of this.logPlacements) {
             this.terrain.placeObject(object, x, z, offset);
         }
+
+        // the objects are now on the real terrain, so the bvh is built again
+        if (this.spatialIndex) {
+            this.spatialIndex.setTerrain(this.terrain);
+            this.indexStaticObjects();
+        }
     }
 
     /**
@@ -922,6 +976,9 @@ class MyContents  {
         this.updateTreeTerrainPositions();
         this.updateShrubTerrainPositions();
         this.setWireframe(this.wireframe);
+
+        // new trees and shrubs in the spatial index
+        this.indexStaticObjects();
     }
 
     /**
@@ -1076,6 +1133,9 @@ class MyContents  {
         for (const bat of activeBats) {
             bat.update(this.time);
         }
+
+        // the drone, the owl and the bats already moved in this frame
+        if (this.spatialIndex) this.spatialIndex.update();
 
         for (const material of this.windMaterials) {
             material.uniforms.uTime.value = this.time;
