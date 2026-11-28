@@ -610,6 +610,7 @@ class MyContents  {
         }
     }
 
+    // adds a tree to the batch corresponding to its species and cell
     addTreeToBatch(batches, species, models, x, z, rotation, scale) {
         const cellSize = 20;
         const cellX = Math.floor(x / cellSize);
@@ -627,6 +628,30 @@ class MyContents  {
             batches.set(key, batch);
         }
         batch.entries.push({ x, z, rotation, scale });
+    }
+
+    // updates the instance matrices of all trees in a batch after the terrain heightmap becomes available
+    updateTreeBatchMatrices(batch) {
+        const rootMatrix = new THREE.Matrix4();
+        const localMatrix = new THREE.Matrix4();
+        const position = new THREE.Vector3();
+        const rotation = new THREE.Quaternion();
+        const scale = new THREE.Vector3();
+        for (const entry of batch.entries) {
+            const { tree } = entry;
+            position.set(
+                tree.x - batch.centerX,
+                this.terrain.getHeightAt(tree.x, tree.z) - batch.centerY,
+                tree.z - batch.centerZ
+            );
+            rotation.setFromAxisAngle(new THREE.Vector3(0, 1, 0), tree.rotation);
+            scale.setScalar(tree.scale);
+            rootMatrix.compose(position, rotation, scale);
+            localMatrix.multiplyMatrices(rootMatrix, entry.localMatrix);
+            batch.mesh.setMatrixAt(entry.matrixIndex, localMatrix);
+        }
+        batch.mesh.instanceMatrix.needsUpdate = true;
+        batch.mesh.computeBoundingSphere();
     }
 
     /**
