@@ -610,6 +610,25 @@ class MyContents  {
         }
     }
 
+    addTreeToBatch(batches, species, models, x, z, rotation, scale) {
+        const cellSize = 20;
+        const cellX = Math.floor(x / cellSize);
+        const cellZ = Math.floor(z / cellSize);
+        const key = `${species}:${cellX}:${cellZ}`;
+        let batch = batches.get(key);
+        if (!batch) {
+            batch = {
+                species,
+                models,
+                centerX: (cellX + 0.5) * cellSize,
+                centerZ: (cellZ + 0.5) * cellSize,
+                entries: []
+            };
+            batches.set(key, batch);
+        }
+        batch.entries.push({ x, z, rotation, scale });
+    }
+
     /**
      * Updates all tree roots after the terrain heightmap becomes available.
      */
