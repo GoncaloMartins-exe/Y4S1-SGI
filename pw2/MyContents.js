@@ -15,6 +15,7 @@ import { AvoidingFlock } from './animation/AvoidingFlock.js';
 import { DroneController } from './controls/DroneController.js';
 import { SpatialIndex } from './spatial/SpatialIndex.js';
 import { scatteredTrees } from './spatial/TreeCollider.js';
+import { SpatialDebug } from './spatial/SpatialDebug.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -291,6 +292,9 @@ class MyContents  {
         this.spatialIndex.buildDynamic();
 
         if (this.terrain.heightmapReady) this.spatialIndex.setTerrain(this.terrain);
+
+        // shows the boxes of the bvh (gui)
+        this.spatialDebug = new SpatialDebug(this.app.scene, this.spatialIndex);
     }
 
     /**
@@ -1135,7 +1139,10 @@ class MyContents  {
         }
 
         // the drone, the owl and the bats already moved in this frame
-        if (this.spatialIndex) this.spatialIndex.update();
+        if (this.spatialIndex) {
+            this.spatialIndex.update();
+            this.spatialDebug.update();
+        }
 
         for (const material of this.windMaterials) {
             material.uniforms.uTime.value = this.time;

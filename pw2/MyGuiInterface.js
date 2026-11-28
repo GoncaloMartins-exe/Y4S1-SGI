@@ -153,6 +153,15 @@ class MyGuiInterface  {
             flockingFolder.controllersRecursive().forEach((controller) => controller.updateDisplay());
         } }, 'reset parameters');
         flockingFolder.open()
+
+        // adds a folder to see the boxes of the spatial index (bvh)
+        const spatialFolder = this.datgui.addFolder('Spatial Index')
+        const spatialDebug = this.contents.spatialDebug
+        spatialFolder.add(spatialDebug, 'showStaticBVH').name("static entities bvh")
+        spatialFolder.add(spatialDebug, 'showDynamicBVH').name("dynamic entities bvh")
+        spatialFolder.add(spatialDebug, 'showTerrainBVH').name("terrain bvh")
+        spatialFolder.add(spatialDebug, 'depth', 1, 16, 1).name("bvh depth")
+        spatialFolder.open()
     }
 }
 

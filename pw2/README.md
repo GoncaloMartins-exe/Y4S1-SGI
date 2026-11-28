@@ -54,6 +54,10 @@
 | Camera Switching (C key) | Guilherme Oliveira | 202304717 |
 | Drone Lights: Spotlight and LEDs (L key) | Guilherme Oliveira | 202304717 |
 | Drone HUD (speed and heading) | Guilherme Oliveira | 202304717 |
+| BVH Integration (three-mesh-bvh) | Guilherme Oliveira | 202304717 |
+| Spatial Index: BVH of the entities (trees, drone, owl, bats) | Guilherme Oliveira | 202304717 |
+| Terrain and Tree (trunks and branches) Geometry BVH | Guilherme Oliveira | 202304717 |
+| Spatial Index Visualization (GUI) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
