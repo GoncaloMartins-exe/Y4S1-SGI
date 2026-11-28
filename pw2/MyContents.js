@@ -535,6 +535,8 @@ class MyContents  {
 
         this.trees = [];
         this.treePlacements = [];
+        this.treePositions = [];
+        const treeBatches = new Map();
         for (const [species, layout] of Object.entries(treeStands)) {
             const stand = new THREE.Group();
             for (const [x, z, rotY, scale] of layout) {
@@ -545,6 +547,7 @@ class MyContents  {
 
                 this.trees.push(treeLOD.levels[0].object);
                 this.treePlacements.push({ object: treeLOD, x, z });
+                this.treePositions.push({ x, z });
                 stand.add(treeLOD);
             }
             this.forestGroup.add(stand);
@@ -563,21 +566,33 @@ class MyContents  {
 
             // Keep clear of the central scene and maintain spacing from every existing tree.
             if (Math.hypot(x, z) < 18) continue;
-            const tooClose = this.treePlacements.some(({ x: otherX, z: otherZ }) =>
+            const tooClose = this.treePositions.some(({ x: otherX, z: otherZ }) =>
                 Math.hypot(x - otherX, z - otherZ) < TREE_DISTRIBUTION.MIN_DISTANCE
             );
             if (tooClose) continue;
 
             const species = speciesNames[Math.floor(random() * speciesNames.length)];
-            const treeLOD = this.createPlantLOD(TREE_SPECIES[species], random);
-            this.terrain.placeObject(treeLOD, x, z);
-            treeLOD.rotation.y = random() * Math.PI * 2;
-            treeLOD.scale.setScalar(0.8 + random() * 0.5);
-            this.trees.push(treeLOD.levels[0].object);
-            this.treePlacements.push({ object: treeLOD, x, z });
-            this.forestGroup.add(treeLOD);
+            const treeSpecies = TREE_SPECIES[species];
+            const rotation = random() * Math.PI * 2;
+            const scale = 0.8 + random() * 0.5;
+            const seed = Math.floor(random() * 1e9);
+            const string = new LSystem({ ...treeSpecies, random: seededRandom(seed) }).generate();
+            const models = [1, 0.5, 0.25].map((detail) => new LSystemTree({
+                ...treeSpecies,
+                string,
+                detail,
+                vines: true,
+                random: seededRandom(seed)
+            }));
+            this.addTreeToBatch(treeBatches, species, models, x, z, rotation, scale);
+            this.treePositions.push({ x, z });
+            for (const model of models) model.traverse((object) => {
+                if (object.isInstancedMesh) object.dispose();
+            });
             addedTrees++;
         }
+
+        this.finishTreeBatches(treeBatches);
 
         // mushrooms at the base of a tree (added to the tree so they follow it)
         this.trees[1].add(this.createMushroomCluster([
@@ -722,6 +737,19 @@ class MyContents  {
         for (const { object, x, z } of this.treePlacements) {
             this.terrain.placeObject(object, x, z);
         }
+
+        for (const lod of this.treeLodRoots ?? []) {
+            const entries = lod.userData.treeEntries;
+            const centerY = entries.reduce(
+                (sum, tree) => sum + this.terrain.getHeightAt(tree.x, tree.z), 0
+            ) / entries.length;
+            lod.userData.centerY = centerY;
+            lod.position.y = centerY;
+            for (const batch of this.treeBatches) {
+                if (batch.lod === lod) batch.centerY = centerY;
+            }
+        }
+        for (const batch of this.treeBatches ?? []) this.updateTreeBatchMatrices(batch);
     }
 
     /**
