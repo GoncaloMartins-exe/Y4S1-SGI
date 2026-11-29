@@ -3,6 +3,12 @@ import { Flock } from './Flock.js';
 
 const _danger = new THREE.Vector3();
 const _away = new THREE.Vector3();
+const _local = new THREE.Vector3();
+const _branch = new THREE.Vector3();
+const _inverse = new THREE.Matrix4();
+const _hit = {};
+const NEIGHBOUR_TYPES = ['bat', 'drone', 'owl'];
+const TREE_TYPES = ['tree'];
 
 // flock with a fourth rule: avoidance
 // the boids move away abruptly from the dangers (drone, owl)
@@ -24,9 +30,20 @@ class AvoidingFlock extends Flock {
         super(objects, params, bounds);
         this.escape = escape;
         this.dangers = [];
+        this.trees = [];
+        this.neighbourTypes = NEIGHBOUR_TYPES;
+        this._nearDangers = [];
+        this._treeEntities = [];
 
         // 0 calm, 1 escaping at full speed
         for (const boid of this.boids) boid.panic = 0;
+    }
+
+    update(delta) {
+        if (this.spatialIndex && !this.spatialIndex.useBVH) {
+            this.trees = this.spatialIndex.staticEntities.filter((entity) => entity.type === 'tree');
+        }
+        super.update(delta);
     }
 
     /**
@@ -51,6 +68,58 @@ class AvoidingFlock extends Flock {
     computeAcceleration(boid) {
         super.computeAcceleration(boid);
         this.addAvoidanceAcceleration(boid);
+        this.addTreeAvoidanceAcceleration(boid);
+    }
+
+    neighbourRadius() {
+        return Math.max(this.params.perceptionRadius, this.params.avoidanceRadius);
+    }
+
+    nearbyDangers() {
+        if (!this.usesBVH()) return this.dangers;
+
+        this._nearDangers.length = 0;
+        for (const entity of this._entities) {
+            if (entity.type !== 'bat' && this.dangers.includes(entity.object)) this._nearDangers.push(entity.object);
+        }
+        return this._nearDangers;
+    }
+
+    addTreeAvoidanceAcceleration(boid) {
+        const { treeAvoidance, treeAvoidanceRadius, maxAcceleration } = this.params;
+        if (!this.spatialIndex || treeAvoidance <= 0 || treeAvoidanceRadius <= 0) return;
+
+        const strength = maxAcceleration * treeAvoidance;
+
+        if (!this.usesBVH()) {
+            for (const tree of this.trees) {
+                const reach = tree.radius + treeAvoidanceRadius;
+                const distance = _away.subVectors(boid.position, tree.center).length();
+                if (distance < reach) this.pushAway(boid, distance, reach, strength);
+            }
+            return;
+        }
+
+        const trees = this.spatialIndex.queryNeighbours(
+            boid.position, treeAvoidanceRadius, { types: TREE_TYPES }, this._treeEntities
+        );
+        for (const tree of trees) {
+            const matrix = tree.object.matrixWorld;
+            _local.copy(boid.position).applyMatrix4(_inverse.copy(matrix).invert());
+            const reach = treeAvoidanceRadius / matrix.getMaxScaleOnAxis();
+
+            const hit = tree.collider.getBVH().closestPointToPoint(_local, _hit, reach, reach);
+            if (!hit) continue;
+
+            _branch.copy(hit.point).applyMatrix4(matrix);
+            const distance = _away.subVectors(boid.position, _branch).length();
+            if (distance < treeAvoidanceRadius) this.pushAway(boid, distance, treeAvoidanceRadius, strength);
+        }
+    }
+
+    pushAway(boid, distance, reach, strength) {
+        if (distance === 0) _away.copy(boid.velocity);
+        boid.acceleration.addScaledVector(_away.normalize(), strength * (1 - distance / reach));
     }
 
     /**
@@ -64,7 +133,7 @@ class AvoidingFlock extends Flock {
 
         const maxEscape = maxAcceleration * this.escape.acceleration * avoidance;
 
-        for (const danger of this.dangers) {
+        for (const danger of this.nearbyDangers()) {
             if (!danger.visible) continue;
 
             danger.getWorldPosition(_danger);

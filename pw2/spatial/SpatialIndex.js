@@ -6,6 +6,7 @@ import { TreeCollider } from './TreeCollider.js';
 import { QueryStats } from './QueryStats.js';
 
 const _sphere = new THREE.Sphere();
+const DYNAMIC_REBUILD_FRAMES = 10;
 
 /**
  * spatial index of the scene (bvh)
@@ -27,6 +28,17 @@ class SpatialIndex {
 
         this.useBVH = true;
         this.stats = new QueryStats();
+        this.framesSinceRebuild = 0;
+
+        this._query = { types: null, exclude: null, target: null };
+        this._accept = (entity) => {
+            const { types, exclude, target } = this._query;
+            if (entity.object === exclude) return;
+            if (types && !types.includes(entity.type)) return;
+            // a hidden object is not in the scene (e.g. the owl turned off, the bats in keyframes mode)
+            if (entity.dynamic && !isShown(entity.object)) return;
+            target.push(entity);
+        };
     }
 
     recordTime(name, start, average = true) {
@@ -96,7 +108,9 @@ class SpatialIndex {
      * called every frame, after the drone, the owl and the bats moved
      */
     update() {
-        if (this.dynamicBVH) this.dynamicBVH.refit();
+        if (!this.dynamicBVH) return;
+        this.framesSinceRebuild = (this.framesSinceRebuild + 1) % DYNAMIC_REBUILD_FRAMES;
+        this.dynamicBVH.refit(this.framesSinceRebuild === 0);
     }
 
     /**
@@ -112,19 +126,18 @@ class SpatialIndex {
     queryNeighbours(position, radius, { types = null, exclude = null } = {}, target = []) {
         target.length = 0;
         _sphere.set(position, radius);
+        this._query.types = types;
+        this._query.exclude = exclude;
+        this._query.target = target;
 
-        const accept = (entity) => {
-            if (entity.object === exclude) return;
-            if (types && !types.includes(entity.type)) return;
-            // a hidden object is not in the scene (e.g. the owl turned off, the bats in keyframes mode)
-            if (entity.dynamic && !isShown(entity.object)) return;
-            target.push(entity);
-        };
-
-        if (this.staticBVH) this.staticBVH.querySphere(_sphere, accept);
-        if (this.dynamicBVH) this.dynamicBVH.querySphere(_sphere, accept);
+        if (this.staticBVH && hasType(this.staticBVH, types)) this.staticBVH.querySphere(_sphere, this._accept);
+        if (this.dynamicBVH && hasType(this.dynamicBVH, types)) this.dynamicBVH.querySphere(_sphere, this._accept);
         return target;
     }
+}
+
+function hasType(bvh, types) {
+    return !types || types.some((type) => bvh.types.has(type));
 }
 
 /**

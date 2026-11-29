@@ -112,12 +112,14 @@ class MyGuiInterface  {
         weightsFolder.add(params, 'alignment', 0, 5, 0.1)
         weightsFolder.add(params, 'cohesion', 0, 5, 0.1)
         weightsFolder.add(params, 'avoidance', 0, 5, 0.1)
+        weightsFolder.add(params, 'treeAvoidance', 0, 5, 0.1).name("trees")
 
         const perceptionFolder = flockingFolder.addFolder('Perception')
         perceptionFolder.add(params, 'perceptionRadius', 0.5, 10, 0.1).name("perception radius")
         perceptionFolder.add(params, 'separationRadius', 0.5, 5, 0.1).name("separation radius")
         perceptionFolder.add(params, 'fieldOfView', 30, 360, 1).name("field of view (°)")
         perceptionFolder.add(params, 'avoidanceRadius', 0, 10, 0.1).name("danger radius")
+        perceptionFolder.add(params, 'treeAvoidanceRadius', 0, 5, 0.1).name("tree radius")
 
         // the min speed is never above the max speed
         const movementFolder = flockingFolder.addFolder('Movement')
@@ -172,6 +174,7 @@ class MyGuiInterface  {
 
         this.queryTimesFolder = queriesFolder.addFolder('Times (ms)')
         this.addQueryTimes('frame', "frame")
+        this.addQueryTimes('flocking', "flocking")
         queriesFolder.open()
     }
 

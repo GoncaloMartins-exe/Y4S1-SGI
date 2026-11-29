@@ -23,6 +23,7 @@ class EntityBVH {
      */
     constructor(entities) {
         this.entities = entities;
+        this.types = new Set(entities.map((entity) => entity.type));
 
         // 3 vertices per entity and each triangle uses its own vertices, so a vertex tells its entity
         const count = Math.max(entities.length, 1);
@@ -45,12 +46,26 @@ class EntityBVH {
 
         // only to show the bvh (BVHHelper needs a mesh)
         this.mesh = new THREE.Mesh(this.geometry);
+
+        this.indexArray = this.geometry.index.array;
+        this._sphere = null;
+        this._callback = null;
+        this._sphereCast = {
+            intersectsBounds: (box) => this._sphere.intersectsBox(box),
+            intersectsRange: (offset, count) => {
+                for (let i = offset; i < offset + count; i++) {
+                    const entity = this.entityOfTriangle(i);
+                    if (touchesSphere(entity, this._sphere)) this._callback(entity);
+                }
+                return false;
+            }
+        };
     }
 
     /**
      * the dynamic entities moved: their boxes are written again and the bvh is refitted
      */
-    refit() {
+    refit(rebuild = false) {
         let moved = false;
         for (let i = 0; i < this.entities.length; i++) {
             if (!this.entities[i].dynamic) continue;
@@ -61,7 +76,12 @@ class EntityBVH {
         if (!moved) return;
 
         this.geometry.attributes.position.needsUpdate = true;
-        this.bvh.refit();
+        if (!rebuild) {
+            this.bvh.refit();
+            return;
+        }
+        this.bvh = new MeshBVH(this.geometry, { maxLeafSize: 4 });
+        this.geometry.boundsTree = this.bvh;
     }
 
     /**
@@ -81,7 +101,7 @@ class EntityBVH {
      * @returns {Object} entity of a triangle of the bvh
      */
     entityOfTriangle(triangleIndex) {
-        return this.entities[Math.floor(this.geometry.index.array[triangleIndex * 3] / 3)];
+        return this.entities[(this.indexArray[triangleIndex * 3] / 3) | 0];
     }
 
     /**
@@ -92,14 +112,9 @@ class EntityBVH {
     querySphere(sphere, callback) {
         if (this.entities.length === 0) return;
 
-        this.bvh.shapecast({
-            intersectsBounds: (box) => sphere.intersectsBox(box),
-            intersectsTriangle: (triangle, triangleIndex) => {
-                const entity = this.entityOfTriangle(triangleIndex);
-                if (touchesSphere(entity, sphere)) callback(entity);
-                return false;
-            }
-        });
+        this._sphere = sphere;
+        this._callback = callback;
+        this.bvh.shapecast(this._sphereCast);
     }
 }
 

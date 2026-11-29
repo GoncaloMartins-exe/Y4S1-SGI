@@ -11,6 +11,7 @@ const _cohesion = new THREE.Vector3();
 const _separation = new THREE.Vector3();
 const _steer = new THREE.Vector3();
 const _target = new THREE.Vector3();
+const BAT_TYPES = ['bat'];
 
 // flock of boids with the Reynolds rules: separation, alignment and cohesion
 // each boid only sees the neighbours inside its perception radius and field of view
@@ -53,6 +54,39 @@ class Flock {
             active: false,
             releaseTime: 0
         }));
+
+        this.spatialIndex = null;
+        this.neighbourTypes = BAT_TYPES;
+        this.boidOf = new Map(this.boids.map((boid) => [boid.object, boid]));
+        this._entities = [];
+        this._candidates = [];
+        this._query = { types: this.neighbourTypes, exclude: null };
+    }
+
+    setSpatialIndex(index) {
+        this.spatialIndex = index;
+    }
+
+    usesBVH() {
+        return this.spatialIndex !== null && this.spatialIndex.useBVH;
+    }
+
+    neighbourRadius() {
+        return this.params.perceptionRadius;
+    }
+
+    neighbourCandidates(boid) {
+        if (!this.usesBVH()) return this.boids;
+
+        this._query.types = this.neighbourTypes;
+        this._query.exclude = boid.object;
+        this.spatialIndex.queryNeighbours(boid.position, this.neighbourRadius(), this._query, this._entities);
+        this._candidates.length = 0;
+        for (const entity of this._entities) {
+            const other = this.boidOf.get(entity.object);
+            if (other) this._candidates.push(other);
+        }
+        return this._candidates;
     }
 
     /**
@@ -93,7 +127,10 @@ class Flock {
 
         // first every boid decides where to go, then they all move
         // (so no boid reacts to a neighbour that already moved in this frame)
+        const start = performance.now();
         for (const boid of this.boids) if (boid.active) this.computeAcceleration(boid);
+        if (this.spatialIndex) this.spatialIndex.recordTime('flocking', start);
+
         for (const boid of this.boids) if (boid.active) this.move(boid, delta);
     }
 
@@ -134,7 +171,7 @@ class Flock {
 
         let neighbours = 0;
 
-        for (const other of this.boids) {
+        for (const other of this.neighbourCandidates(boid)) {
             if (other === boid || !other.active) continue;
 
             _toOther.subVectors(other.position, boid.position);

@@ -213,7 +213,9 @@ export const AVOIDANCE_CONSTANTS = Object.freeze({
     RADIUS: 4,
     ESCAPE_ACCELERATION: 6,     // multiples of the max acceleration (abrupt)
     ESCAPE_SPEED: 1.6,          // multiples of the max speed
-    PANIC_TIME: 1               // seconds escaping after the danger is gone
+    PANIC_TIME: 1,              // seconds escaping after the danger is gone
+    TREE_WEIGHT: 1,
+    TREE_RADIUS: 1
 });
 
 // test patrol of the drone through the area of the bat colony

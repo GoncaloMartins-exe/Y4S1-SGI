@@ -268,7 +268,7 @@ class MyContents  {
 
         this.batFlock = new AvoidingFlock(this.flockBats, this.flockParams, {
             center: new THREE.Vector3(0, 0, 0),
-            radius: FLOCKING_CONSTANTS.AREA_RADIUS,
+            radius: FLOCKING_CONSTANTS.AREA_RADIUS * Math.sqrt(Math.max(1, count / FLOCKING_CONSTANTS.COUNT)),
             minAltitude: FLOCKING_CONSTANTS.MIN_ALTITUDE,
             maxAltitude: FLOCKING_CONSTANTS.MAX_ALTITUDE,
             strength: FLOCKING_CONSTANTS.BOUNDS_STRENGTH,
@@ -281,6 +281,7 @@ class MyContents  {
         // the drone and the owl are dangerous entities for the bats
         this.batFlock.addDanger(this.drone);
         this.batFlock.addDanger(this.owl);
+        this.batFlock.setSpatialIndex(this.spatialIndex ?? null);
         this.startBatEmergence();
     }
 
@@ -299,6 +300,7 @@ class MyContents  {
         this.spatialIndex = new SpatialIndex();
         this.indexStaticObjects();
         this.indexDynamicObjects();
+        this.batFlock.setSpatialIndex(this.spatialIndex);
 
         if (this.terrain.heightmapReady) this.spatialIndex.setTerrain(this.terrain);
 
@@ -384,7 +386,9 @@ class MyContents  {
             maxSpeed: FLOCKING_CONSTANTS.MAX_SPEED,
             maxAcceleration: FLOCKING_CONSTANTS.MAX_ACCELERATION,
             avoidance: AVOIDANCE_CONSTANTS.WEIGHT,
-            avoidanceRadius: AVOIDANCE_CONSTANTS.RADIUS
+            avoidanceRadius: AVOIDANCE_CONSTANTS.RADIUS,
+            treeAvoidance: AVOIDANCE_CONSTANTS.TREE_WEIGHT,
+            treeAvoidanceRadius: AVOIDANCE_CONSTANTS.TREE_RADIUS
         });
     }
 
