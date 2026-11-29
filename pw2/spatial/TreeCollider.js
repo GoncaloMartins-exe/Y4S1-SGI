@@ -78,7 +78,9 @@ class TreeCollider {
     static fromTree(tree) {
         const matrices = [];
         for (let i = 0; i < tree.branches.count; i++) {
-            matrices.push(tree.branches.getMatrixAt(i, new THREE.Matrix4()));
+            const matrix = new THREE.Matrix4();
+            tree.branches.getMatrixAt(i, matrix);
+            matrices.push(matrix);
         }
         return new TreeCollider(tree.branches.geometry, matrices);
     }
