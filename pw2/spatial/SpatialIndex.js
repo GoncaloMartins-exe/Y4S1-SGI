@@ -134,6 +134,21 @@ class SpatialIndex {
         if (this.dynamicBVH && hasType(this.dynamicBVH, types)) this.dynamicBVH.querySphere(_sphere, this._accept);
         return target;
     }
+
+    queryRay(ray, target = []) {
+        target.length = 0;
+        const accept = (entity, distance) => {
+            if (entity.dynamic && !isShown(entity.object)) return;
+            target.push({ entity, distance });
+        };
+        if (this.staticBVH) this.staticBVH.queryRay(ray, accept);
+        if (this.dynamicBVH) this.dynamicBVH.queryRay(ray, accept);
+        return target.sort((a, b) => a.distance - b.distance);
+    }
+
+    allEntities() {
+        return this.staticEntities.concat(this.dynamicEntities);
+    }
 }
 
 function hasType(bvh, types) {
@@ -150,4 +165,4 @@ function isShown(object) {
     return true;
 }
 
-export { SpatialIndex };
+export { SpatialIndex, isShown };

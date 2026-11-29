@@ -4,6 +4,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 const _sphere = new THREE.Sphere();
+const _point = new THREE.Vector3();
 
 /**
  * bvh of the bounding volumes of a list of entities (trees, drone, owl, bats, ...)
@@ -56,6 +57,19 @@ class EntityBVH {
                 for (let i = offset; i < offset + count; i++) {
                     const entity = this.entityOfTriangle(i);
                     if (touchesSphere(entity, this._sphere)) this._callback(entity);
+                }
+                return false;
+            }
+        };
+
+        this._ray = null;
+        this._rayCast = {
+            intersectsBounds: (box) => this._ray.intersectsBox(box),
+            intersectsRange: (offset, count) => {
+                for (let i = offset; i < offset + count; i++) {
+                    const entity = this.entityOfTriangle(i);
+                    const distance = rayDistance(entity, this._ray);
+                    if (distance !== null) this._callback(entity, distance);
                 }
                 return false;
             }
@@ -116,6 +130,24 @@ class EntityBVH {
         this._callback = callback;
         this.bvh.shapecast(this._sphereCast);
     }
+
+    queryRay(ray, callback) {
+        if (this.entities.length === 0) return;
+
+        this._ray = ray;
+        this._callback = callback;
+        this.bvh.shapecast(this._rayCast);
+    }
+}
+
+function rayDistance(entity, ray) {
+    if (entity.dynamic) {
+        _sphere.set(entity.center, entity.radius);
+        if (_sphere.containsPoint(ray.origin)) return 0;
+        return ray.intersectSphere(_sphere, _point) ? _point.distanceTo(ray.origin) : null;
+    }
+    if (entity.box.containsPoint(ray.origin)) return 0;
+    return ray.intersectBox(entity.box, _point) ? _point.distanceTo(ray.origin) : null;
 }
 
 /**

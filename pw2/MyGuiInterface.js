@@ -171,10 +171,12 @@ class MyGuiInterface  {
             .onChange(() => this.contents.updateQueryMode())
         queriesFolder.add(this.contents, 'flockingBatCount', 10, 1000, 10).name("flocking bats")
             .onFinishChange((count) => this.contents.setFlockingBatCount(count))
+        queriesFolder.add(this.contents.picker, 'selectedName').name("selected (click)").listen().disable()
 
         this.queryTimesFolder = queriesFolder.addFolder('Times (ms)')
         this.addQueryTimes('frame', "frame")
         this.addQueryTimes('flocking', "flocking")
+        this.addQueryTimes('picking', "last pick")
         queriesFolder.open()
     }
 

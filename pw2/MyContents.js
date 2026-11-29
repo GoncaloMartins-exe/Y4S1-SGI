@@ -13,6 +13,7 @@ import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
 import { AvoidingFlock } from './animation/AvoidingFlock.js';
 import { DroneController } from './controls/DroneController.js';
+import { Picker } from './controls/Picker.js';
 import { SpatialIndex } from './spatial/SpatialIndex.js';
 import { scatteredTrees } from './spatial/TreeCollider.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
@@ -35,7 +36,8 @@ import {
     LOG_CONSTANTS,
     MUSHROOM_CONSTANTS,
     LOD_DISTANCES,
-    TREE_LOD_DISTANCES
+    TREE_LOD_DISTANCES,
+    PICKING_CONSTANTS
 } from './MyConstants.js';
 
 /**
@@ -253,6 +255,7 @@ class MyContents  {
         this.updateBatMode();
 
         this.createSpatialIndex();
+        this.picker = new Picker(this.app, this.spatialIndex, PICKING_CONSTANTS.HIGHLIGHT_COLOR);
     }
 
     createBatFlock(count) {
@@ -310,6 +313,7 @@ class MyContents  {
 
     indexDynamicObjects() {
         const index = this.spatialIndex;
+        if (this.picker) this.picker.select(null);
         index.clearDynamic();
 
         index.addDynamic(this.drone, 'drone');
@@ -334,6 +338,7 @@ class MyContents  {
      */
     indexStaticObjects() {
         const index = this.spatialIndex;
+        if (this.picker) this.picker.select(null);
         index.clearStatic();
 
         for (const tree of this.trees) index.addStatic(tree, 'tree');

@@ -218,6 +218,10 @@ export const AVOIDANCE_CONSTANTS = Object.freeze({
     TREE_RADIUS: 1
 });
 
+export const PICKING_CONSTANTS = Object.freeze({
+    HIGHLIGHT_COLOR: "#ffb347"
+});
+
 // test patrol of the drone through the area of the bat colony
 // (only to test the avoidance, the user will control the drone later)
 export const DRONE_PATROL_CONSTANTS = Object.freeze({
