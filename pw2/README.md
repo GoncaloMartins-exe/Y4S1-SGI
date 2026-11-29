@@ -58,6 +58,9 @@
 | Spatial Index: BVH of the entities (trees, drone, owl, bats) | Guilherme Oliveira | 202304717 |
 | Terrain and Tree (trunks and branches) Geometry BVH | Guilherme Oliveira | 202304717 |
 | Spatial Index Visualization (GUI) | Guilherme Oliveira | 202304717 |
+| BVH / Brute Force Switch with the Times of Each Mode (GUI) | Luís Martins | 202304025 |
+| Flocking Neighbours through the BVH (bats, owl, drone and trees) | Luís Martins | 202304025 |
+| Picking with the BVH (mouse selection and highlight) | Luís Martins | 202304025 |
 
 
 ## Issues/Problems
