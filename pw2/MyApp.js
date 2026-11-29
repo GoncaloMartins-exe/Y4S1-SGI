@@ -74,6 +74,7 @@ class MyApp  {
     */
     render () {
         this.stats.begin()
+        const frameStart = performance.now()
 
         const delta = Math.min(this.clock.getDelta(), 0.1)
 
@@ -90,6 +91,7 @@ class MyApp  {
 
         // render the scene
         this.renderer.render(this.scene, this.cameraManager.activeCamera);
+        this.contents.recordFrameTime(frameStart)
 
         // subsequent async calls to the render loop
         requestAnimationFrame( this.render.bind(this) );

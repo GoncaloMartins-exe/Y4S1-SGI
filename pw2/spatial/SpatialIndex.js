@@ -3,6 +3,7 @@ import './BVHSetup.js';
 import { EntityBVH, createEntity } from './EntityBVH.js';
 import { TerrainCollider } from './TerrainCollider.js';
 import { TreeCollider } from './TreeCollider.js';
+import { QueryStats } from './QueryStats.js';
 
 const _sphere = new THREE.Sphere();
 
@@ -23,6 +24,13 @@ class SpatialIndex {
         this.staticBVH = null;
         this.dynamicBVH = null;
         this.terrainCollider = null;
+
+        this.useBVH = true;
+        this.stats = new QueryStats();
+    }
+
+    recordTime(name, start, average = true) {
+        this.stats.record(this.useBVH, name, performance.now() - start, average);
     }
 
     /**
@@ -57,6 +65,12 @@ class SpatialIndex {
 
     buildDynamic() {
         this.dynamicBVH = new EntityBVH(this.dynamicEntities);
+    }
+
+    clearDynamic() {
+        if (this.dynamicBVH) this.dynamicBVH.geometry.dispose();
+        this.dynamicEntities = [];
+        this.dynamicBVH = null;
     }
 
     /**

@@ -162,6 +162,27 @@ class MyGuiInterface  {
         spatialFolder.add(spatialDebug, 'showTerrainBVH').name("terrain bvh")
         spatialFolder.add(spatialDebug, 'depth', 1, 16, 1).name("bvh depth")
         spatialFolder.open()
+
+        const index = this.contents.spatialIndex
+        const queriesFolder = this.datgui.addFolder('Spatial Queries')
+        queriesFolder.add(index, 'useBVH').name("BVH acceleration")
+            .onChange(() => this.contents.updateQueryMode())
+        queriesFolder.add(this.contents, 'flockingBatCount', 10, 1000, 10).name("flocking bats")
+            .onFinishChange((count) => this.contents.setFlockingBatCount(count))
+
+        this.queryTimesFolder = queriesFolder.addFolder('Times (ms)')
+        this.addQueryTimes('frame', "frame")
+        queriesFolder.open()
+    }
+
+    addQueryTimes(name, label) {
+        const stats = this.contents.spatialIndex.stats
+        const times = {}
+        Object.defineProperty(times, 'bvh', { get: () => stats.format(true, name) })
+        Object.defineProperty(times, 'bruteForce', { get: () => stats.format(false, name) })
+
+        this.queryTimesFolder.add(times, 'bvh').name(`${label} · BVH`).listen().disable()
+        this.queryTimesFolder.add(times, 'bruteForce').name(`${label} · brute force`).listen().disable()
     }
 }
 

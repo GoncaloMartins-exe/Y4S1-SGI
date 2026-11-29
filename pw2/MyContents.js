@@ -58,6 +58,7 @@ class MyContents  {
         this.batPathHelpers = null
         this.flockBats = []
         this.batFlock = null
+        this.flockingBatCount = FLOCKING_CONSTANTS.COUNT
 
         // animation (gui)
         this.animationPaused = false
@@ -245,8 +246,21 @@ class MyContents  {
 
         // bats with flocking
         this.flockColonyGroup = new THREE.Group();
+        this.createBatFlock(this.flockingBatCount);
+        this.createDangerRadiusHelpers();
+        this.app.scene.add(this.flockColonyGroup);
 
-        for (let i = 0; i < FLOCKING_CONSTANTS.COUNT; i++) {
+        this.updateBatMode();
+
+        this.createSpatialIndex();
+    }
+
+    createBatFlock(count) {
+        for (const bat of this.flockBats) disposeObject(bat);
+        this.flockColonyGroup.clear();
+
+        this.flockBats = [];
+        for (let i = 0; i < count; i++) {
             const bat = this.createBat(i);
             this.flockBats.push(bat);
             this.flockColonyGroup.add(bat);
@@ -267,13 +281,14 @@ class MyContents  {
         // the drone and the owl are dangerous entities for the bats
         this.batFlock.addDanger(this.drone);
         this.batFlock.addDanger(this.owl);
-        this.createDangerRadiusHelpers();
         this.startBatEmergence();
-        this.app.scene.add(this.flockColonyGroup);
+    }
 
-        this.updateBatMode();
-
-        this.createSpatialIndex();
+    setFlockingBatCount(count) {
+        this.flockingBatCount = count;
+        this.createBatFlock(count);
+        this.indexDynamicObjects();
+        this.setWireframe(this.wireframe);
     }
 
     /**
@@ -283,18 +298,32 @@ class MyContents  {
     createSpatialIndex() {
         this.spatialIndex = new SpatialIndex();
         this.indexStaticObjects();
-
-        this.spatialIndex.addDynamic(this.drone, 'drone');
-        this.spatialIndex.addDynamic(this.owl, 'owl');
-        for (const bat of this.flockBats) {
-            this.spatialIndex.addDynamic(bat, 'bat');
-        }
-        this.spatialIndex.buildDynamic();
+        this.indexDynamicObjects();
 
         if (this.terrain.heightmapReady) this.spatialIndex.setTerrain(this.terrain);
 
         // shows the boxes of the bvh (gui)
         this.spatialDebug = new SpatialDebug(this.app.scene, this.spatialIndex);
+    }
+
+    indexDynamicObjects() {
+        const index = this.spatialIndex;
+        index.clearDynamic();
+
+        index.addDynamic(this.drone, 'drone');
+        index.addDynamic(this.owl, 'owl');
+        for (const bat of this.flockBats) {
+            index.addDynamic(bat, 'bat');
+        }
+        index.buildDynamic();
+    }
+
+    updateQueryMode() {
+        if (this.spatialIndex.useBVH) this.spatialIndex.update();
+    }
+
+    recordFrameTime(start) {
+        if (this.spatialIndex) this.spatialIndex.recordTime('frame', start);
     }
 
     /**
@@ -334,7 +363,9 @@ class MyContents  {
         // up and towards the center of the area (origin)
         const direction = new THREE.Vector3(-x, 0, -z).normalize().setY(1).normalize();
 
-        this.batFlock.emerge({ position, direction, interval: FLOCKING_CONSTANTS.EMERGENCE_INTERVAL });
+        const interval = FLOCKING_CONSTANTS.EMERGENCE_INTERVAL * FLOCKING_CONSTANTS.COUNT / Math.max(this.flockBats.length, 1);
+
+        this.batFlock.emerge({ position, direction, interval });
     }
 
     /**
@@ -1140,7 +1171,7 @@ class MyContents  {
 
         // the drone, the owl and the bats already moved in this frame
         if (this.spatialIndex) {
-            this.spatialIndex.update();
+            if (this.spatialIndex.useBVH || this.spatialDebug.showDynamicBVH) this.spatialIndex.update();
             this.spatialDebug.update();
         }
 
@@ -1157,6 +1188,15 @@ class MyContents  {
 
 }
 
+
+function disposeObject(root) {
+    root.traverse((object) => {
+        if (!object.isMesh) return;
+        object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) material.dispose();
+    });
+}
 
 function createLODObject(highDetailMesh, mediumDetailMesh, lowDetailMesh, distances = LOD_DISTANCES) {
     const lod = new THREE.LOD();
