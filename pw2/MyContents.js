@@ -17,6 +17,7 @@ import { Picker } from './controls/Picker.js';
 import { SpatialIndex } from './spatial/SpatialIndex.js';
 import { scatteredTrees } from './spatial/TreeCollider.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
+import { Hitbox } from './spatial/Hitbox.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -201,6 +202,7 @@ class MyContents  {
             new LogMidPoly(logOptions),
             new LogLowPoly(logOptions)
         );
+        logLOD.userData.isLog = true;
 
         const logTerrainOffset = LOG_CONSTANTS.RADIUS * 0.25;
         this.logPlacements = [{ object: logLOD, x: 0.5, z: -1.8, offset: logTerrainOffset }];
@@ -255,6 +257,7 @@ class MyContents  {
         this.updateBatMode();
 
         this.createSpatialIndex();
+        this.hitbox = new Hitbox(this);
         this.picker = new Picker(this.app, this.spatialIndex, PICKING_CONSTANTS.HIGHLIGHT_COLOR);
     }
 
@@ -293,6 +296,7 @@ class MyContents  {
         this.createBatFlock(count);
         this.indexDynamicObjects();
         this.setWireframe(this.wireframe);
+        if (this.hitbox?.visible) this.hitbox.build();
     }
 
     /**
@@ -994,6 +998,7 @@ class MyContents  {
             this.spatialIndex.setTerrain(this.terrain);
             this.indexStaticObjects();
         }
+        if (this.hitbox?.visible) this.hitbox.build();
     }
 
     /**
@@ -1023,6 +1028,7 @@ class MyContents  {
 
         // new trees and shrubs in the spatial index
         this.indexStaticObjects();
+        if (this.hitbox?.visible) this.hitbox.build();
     }
 
     /**

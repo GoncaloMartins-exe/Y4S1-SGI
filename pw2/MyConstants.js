@@ -330,3 +330,25 @@ export const MID_SEGMENTS = Object.fromEntries(
 
 export const LOG_HIGH_SEGMENTS = 16;
 export const LOG_MID_SEGMENTS = Math.max(4, Math.round(LOG_HIGH_SEGMENTS * 0.35)); // 6 segmentos
+
+// ______Hitboxes______
+
+export const HITBOX_CONSTANTS = Object.freeze({
+    OPACITY: 0.85,
+    COLORS: {
+        tree: "#2ecc71",
+        drone: "#00e5ff",
+        bush: "#a3e635",
+        log: "#d97706",
+        owl: "#f43f5e",
+        rock: "#94a3b8",
+        bat: "#c084fc"
+    }
+});
+
+export const DRONE_HITBOX = Object.freeze({
+    HALF_X: 1.06,
+    HALF_Y: 0.31,
+    HALF_Z: 1.06,
+    CENTER_Y: -0.145
+});

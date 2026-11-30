@@ -58,11 +58,14 @@ class MyGuiInterface  {
         droneFolder.open()
 
         // adds a folder to switch between fill and wireframe
-        const sceneFolder = this.datgui.addFolder('Scene')
+        const sceneFolder = this.datgui.addFolder('Scene');
         sceneFolder.add(this.contents, 'wireframe')
             .name("wireframe")
             .onChange((value) => this.contents.setWireframe(value));
-        sceneFolder.open()
+        sceneFolder.add(this.contents.hitbox, 'visible')
+            .name("hitboxes")
+            .onChange((value) => this.contents.hitbox.setVisible(value));
+        sceneFolder.open();
 
         // adds a folder to generate the trees and shrubs again
         const vegetationFolder = this.datgui.addFolder('Vegetation')
