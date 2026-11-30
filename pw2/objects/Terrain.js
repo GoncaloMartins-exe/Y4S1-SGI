@@ -36,10 +36,50 @@ class Terrain extends THREE.Object3D {
         this.displacementScale = 50;
         this.terrainMaterial.displacementScale = this.displacementScale;
 
-        let geometry = new THREE.PlaneGeometry(this.terrainWidth, this.terrainWidth, 256, 256);
-        this.terrainMesh = new THREE.Mesh( geometry, this.terrainMaterial );
-        this.terrainMesh.rotation.x = -Math.PI / 2;
-        this.add(this.terrainMesh);
+        // Split the ground into independently culled meshes. Three.js can then
+        // skip terrain cells outside the camera frustum instead of submitting
+        // the complete map whenever any part of one large mesh is visible.
+        const chunksPerSide = 8;
+        const chunkSize = this.terrainWidth / chunksPerSide;
+        const segmentsPerChunk = 32;
+        const halfWidth = this.terrainWidth / 2;
+        this.terrainChunks = [];
+
+        for (let chunkX = 0; chunkX < chunksPerSide; chunkX++) {
+            for (let chunkZ = 0; chunkZ < chunksPerSide; chunkZ++) {
+                const centerX = -halfWidth + (chunkX + 0.5) * chunkSize;
+                const centerZ = -halfWidth + (chunkZ + 0.5) * chunkSize;
+                const geometry = new THREE.PlaneGeometry(
+                    chunkSize, chunkSize, segmentsPerChunk, segmentsPerChunk
+                );
+                const uv = geometry.attributes.uv;
+
+                for (let i = 0; i < uv.count; i++) {
+                    const localX = (uv.getX(i) - 0.5) * chunkSize;
+                    const localY = (uv.getY(i) - 0.5) * chunkSize;
+                    const worldX = centerX + localX;
+                    const worldZ = centerZ - localY;
+                    uv.setXY(i,
+                        (worldX + halfWidth) / this.terrainWidth,
+                        (halfWidth - worldZ) / this.terrainWidth
+                    );
+                }
+                uv.needsUpdate = true;
+
+                // Include the displaced height in the bounds used for frustum culling.
+                geometry.computeBoundingBox();
+                geometry.boundingBox.max.z = this.displacementScale;
+                geometry.computeBoundingSphere();
+
+                const mesh = new THREE.Mesh(geometry, this.terrainMaterial);
+                mesh.position.set(centerX, 0, centerZ);
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.receiveShadow = true;
+                this.terrainChunks.push(mesh);
+                this.add(mesh);
+            }
+        }
+        this.terrainMesh = this.terrainChunks[0];
     }
 
     /**

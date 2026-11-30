@@ -137,7 +137,7 @@ class MyContents  {
         this.attachDroneLightsKey();
         this.createOwl();
 
-        const terrainSize = this.terrain.terrainMesh.geometry.parameters;
+        const terrainSize = { width: this.terrain.terrainWidth, height: this.terrain.terrainWidth };
         this.particles = new AirborneParticles({
             count: PARTICLES_CONSTANTS.COUNT,
             width: terrainSize.width,
