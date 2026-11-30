@@ -677,7 +677,7 @@ class MyContents  {
                 ...treeSpecies,
                 string,
                 detail,
-                vines: true,
+                vines: detail > 0.25,
                 random: seededRandom(seed)
             }));
             this.addTreeToBatch(treeBatches, species, models, x, z, rotation, scale);
@@ -1047,7 +1047,7 @@ class MyContents  {
             string,
             detail,
             wind,
-            vines: Object.values(TREE_SPECIES).includes(species),
+            vines: Object.values(TREE_SPECIES).includes(species) && detail > 0.25,
             random: seededRandom(seed)
         });
 
