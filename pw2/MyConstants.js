@@ -13,7 +13,7 @@ export const TREE_CONSTANTS = Object.freeze({
 
 // Controls the number of extra trees and the minimum distance between their trunks.
 export const TREE_DISTRIBUTION = Object.freeze({
-    COUNT: 800,
+    COUNT: 1500,
     MIN_DISTANCE: 2
 });
 

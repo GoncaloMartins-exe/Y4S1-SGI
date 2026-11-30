@@ -661,7 +661,7 @@ class MyContents  {
             const z = (random() * 2 - 1) * terrainHalfSize;
 
             // Keep clear of the central scene and maintain spacing from every existing tree.
-            if (Math.hypot(x, z) < 18) continue;
+            if (Math.hypot(x, z) < 12) continue;
             const tooClose = this.treePositions.some(({ x: otherX, z: otherZ }) =>
                 Math.hypot(x - otherX, z - otherZ) < TREE_DISTRIBUTION.MIN_DISTANCE
             );
