@@ -738,7 +738,13 @@ class MyContents  {
             };
             batches.set(key, batch);
         }
-        batch.entries.push({ x, z, rotation, scale });
+        batch.entries.push({
+            x,
+            z,
+            rotation,
+            scale,
+            hitboxParts: models[0].getHitboxParts()
+        });
     }
 
     // creates the LOD roots for all tree batches and adds them to the forest group

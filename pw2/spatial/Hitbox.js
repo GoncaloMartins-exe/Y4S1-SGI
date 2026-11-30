@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HITBOX_CONSTANTS, DRONE_HITBOX } from '../MyConstants.js';
+import { LSystemTree } from '../objects/LSystemTree.js';
 
 const UNIT_BOX_EDGES = (() => {
     const box = new THREE.BoxGeometry(1, 1, 1);
@@ -9,6 +10,9 @@ const UNIT_BOX_EDGES = (() => {
     box.dispose();
     return array;
 })();
+
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const IDENTITY_QUAT = new THREE.Quaternion();
 
 class Hitbox {
     /**
@@ -38,6 +42,9 @@ class Hitbox {
     clear() {
         for (const object of this.objects) {
             if (object.parent) object.parent.remove(object);
+            if (object.geometry && object.geometry !== this.edgeGeometry) {
+                object.geometry.dispose();
+            }
         }
         for (const material of this.materials.values()) {
             material.dispose();
@@ -47,7 +54,7 @@ class Hitbox {
     }
 
     /**
-     * (re)builds one hitbox per object and adds it to the scene
+     * (re)builds hitboxes and adds them to the scene
      */
     build() {
         this.clear();
@@ -56,11 +63,30 @@ class Hitbox {
         // Drone
         this.addFixedBox(this.contents.drone, HITBOX_CONSTANTS.COLORS.drone);
 
-        // Árvores centrais (9), arbustos (bush/fern), tronco (log), pedras (rock), coruja (owl) e morcegos (bat)
-        for (const root of this.collectRoots()) this.addBox(root);
+        // Árvores centrais (divididas), bushes (caixa simples), log, rocks, owl e bats
+        for (const root of this.collectRoots()) {
+            if (this.isTreeLOD(root)) {
+                this.addTreeBoxes(root);
+            } else {
+                this.addBox(root);
+            }
+        }
 
-        // Árvores distantes: uma caixa individual por cada árvore desenhada
+        // Árvores distantes (~800): tronco + múltiplas caixas de ramos/folhagem por cada árvore
         this.addBatchedTrees();
+    }
+
+    /**
+     * Checks if a LOD object is one of the central trees (ignoring shrubs in vegetationGroup)
+     * @param {THREE.Object3D} object
+     * @returns {boolean}
+     */
+    isTreeLOD(object) {
+        return Boolean(
+            object.isLOD &&
+            object.parent !== this.contents.vegetationGroup &&
+            object.levels?.[0]?.object instanceof LSystemTree
+        );
     }
 
     /**
@@ -75,7 +101,6 @@ class Hitbox {
         for (const group of [this.contents.forestGroup, this.contents.vegetationGroup, this.contents.groundGroup]) {
             if (!group) continue;
             group.traverse((object) => {
-                // Os LODs das células de árvores batched têm userData.treeEntries e são tratados em addBatchedTrees()
                 if (object.isLOD && !object.userData.treeEntries) roots.push(object);
             });
         }
@@ -112,59 +137,102 @@ class Hitbox {
     }
 
     /**
-     * adds one individual hitbox per tree across all instanced tree batches
+     * adds 1 trunk box + multiple branch/foliage boxes as children of a central tree LOD
+     * @param {THREE.LOD} treeLOD
+     */
+    addTreeBoxes(treeLOD) {
+        const treeModel = treeLOD.levels[0].object;
+        const { trunk, canopy } = treeModel.getHitboxParts();
+        const c = HITBOX_CONSTANTS.COLORS;
+
+        if (!trunk.isEmpty()) {
+            const trunkLines = this.makeLines(c.treeTrunk ?? c.tree);
+            trunk.getCenter(trunkLines.position);
+            trunk.getSize(trunkLines.scale);
+            treeLOD.add(trunkLines);
+            this.objects.push(trunkLines);
+        }
+
+        for (const box of canopy) {
+            if (box.isEmpty()) continue;
+            const lines = this.makeLines(c.tree);
+            box.getCenter(lines.position);
+            box.getSize(lines.scale);
+            treeLOD.add(lines);
+            this.objects.push(lines);
+        }
+    }
+
+    /**
+     * adds trunk + multiple branch/foliage hitboxes for every instanced tree in the terrain
      */
     addBatchedTrees() {
         const batches = this.contents.treeBatches;
         const terrain = this.contents.terrain;
-        if (!batches || !terrain) return;
+        const scene = this.contents.app?.scene;
+        if (!batches || !terrain || !scene) return;
 
-        // Agrupa as geometrias locais por cada árvore individual (usando apenas o nível LOD 0)
-        const perTree = new Map();
-        const geometryBox = new THREE.Box3();
-        const instanceBox = new THREE.Box3();
-
+        const uniqueTrees = new Set();
         for (const batch of batches) {
             if (batch.mesh.parent !== batch.lod.levels[0].object) continue;
-
-            batch.mesh.geometry.computeBoundingBox();
-            geometryBox.copy(batch.mesh.geometry.boundingBox);
-
             for (const entry of batch.entries) {
-                let record = perTree.get(entry.tree);
-                if (!record) {
-                    record = { tree: entry.tree, lod: batch.lod, box: new THREE.Box3() };
-                    perTree.set(entry.tree, record);
-                }
-                instanceBox.copy(geometryBox).applyMatrix4(entry.localMatrix);
-                record.box.union(instanceBox);
+                if (entry.tree.hitboxParts) uniqueTrees.add(entry.tree);
             }
         }
 
-        const center = new THREE.Vector3();
-        const size = new THREE.Vector3();
-        const yAxis = new THREE.Vector3(0, 1, 0);
+        const trunkPositions = [];
+        const canopyPositions = [];
 
-        for (const { tree, lod, box } of perTree.values()) {
-            if (box.isEmpty()) continue;
+        const treePos = new THREE.Vector3();
+        const treeQuat = new THREE.Quaternion();
+        const treeScale = new THREE.Vector3();
+        const treeMatrix = new THREE.Matrix4();
 
-            box.getCenter(center);
-            box.getSize(size);
+        const boxCenter = new THREE.Vector3();
+        const boxSize = new THREE.Vector3();
+        const boxMatrix = new THREE.Matrix4();
+        const worldBoxMatrix = new THREE.Matrix4();
+        const vertex = new THREE.Vector3();
 
-            const lines = this.makeLines(HITBOX_CONSTANTS.COLORS.tree);
-            const offset = center.clone().multiplyScalar(tree.scale).applyAxisAngle(yAxis, tree.rotation);
+        const appendBoxEdges = (box, targetArray) => {
+            if (box.isEmpty()) return;
+            box.getCenter(boxCenter);
+            box.getSize(boxSize);
+            boxMatrix.compose(boxCenter, IDENTITY_QUAT, boxSize);
+            worldBoxMatrix.multiplyMatrices(treeMatrix, boxMatrix);
 
-            lines.position.set(
-                tree.x - lod.position.x + offset.x,
-                terrain.getHeightAt(tree.x, tree.z) - lod.position.y + offset.y,
-                tree.z - lod.position.z + offset.z
-            );
-            lines.rotation.y = tree.rotation;
-            lines.scale.set(size.x * tree.scale, size.y * tree.scale, size.z * tree.scale);
+            for (let i = 0; i < UNIT_BOX_EDGES.length; i += 3) {
+                vertex.set(UNIT_BOX_EDGES[i], UNIT_BOX_EDGES[i + 1], UNIT_BOX_EDGES[i + 2]);
+                vertex.applyMatrix4(worldBoxMatrix);
+                targetArray.push(vertex.x, vertex.y, vertex.z);
+            }
+        };
 
-            lod.add(lines);
-            this.objects.push(lines);
+        for (const tree of uniqueTrees) {
+            treePos.set(tree.x, terrain.getHeightAt(tree.x, tree.z), tree.z);
+            treeQuat.setFromAxisAngle(Y_AXIS, tree.rotation);
+            treeScale.setScalar(tree.scale);
+            treeMatrix.compose(treePos, treeQuat, treeScale);
+
+            const { trunk, canopy } = tree.hitboxParts;
+            appendBoxEdges(trunk, trunkPositions);
+            for (const box of canopy) {
+                appendBoxEdges(box, canopyPositions);
+            }
         }
+
+        const c = HITBOX_CONSTANTS.COLORS;
+        const addMergedLines = (positions, color) => {
+            if (positions.length === 0) return;
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            const lines = this.makeLines(color, geometry);
+            scene.add(lines);
+            this.objects.push(lines);
+        };
+
+        addMergedLines(trunkPositions, c.treeTrunk ?? c.tree);
+        addMergedLines(canopyPositions, c.tree);
     }
 
     /**
@@ -185,9 +253,10 @@ class Hitbox {
 
     /**
      * @param {number|string} color
+     * @param {THREE.BufferGeometry} [geometry]
      * @returns {THREE.LineSegments}
      */
-    makeLines(color) {
+    makeLines(color, geometry = this.edgeGeometry) {
         let material = this.materials.get(color);
         if (!material) {
             material = new THREE.LineBasicMaterial({
@@ -198,7 +267,7 @@ class Hitbox {
             });
             this.materials.set(color, material);
         }
-        const lines = new THREE.LineSegments(this.edgeGeometry, material);
+        const lines = new THREE.LineSegments(geometry, material);
         lines.renderOrder = 999;
         return lines;
     }

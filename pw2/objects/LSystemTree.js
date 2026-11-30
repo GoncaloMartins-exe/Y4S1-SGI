@@ -78,9 +78,9 @@ class LSystemTree extends THREE.Object3D {
         this.random = random;
 
         const interpreted = this.interpret();
-        const vineMatrices = vines
-            ? this.createVineMatrices(interpreted.leaves, vineCount, vineLength ?? length * 6, vineRadius)
-            : [];
+        const vineData = vines
+            ? this.createVineMatrices(interpreted.leaves, interpreted.leafLimbIds, vineCount, vineLength ?? length * 6, vineRadius)
+            : { matrices: [], limbIds: [] };
         const data = this.reduce(interpreted, this.detail);
 
         const segments = Math.max(3, Math.round(radialSegments * this.detail));
@@ -100,30 +100,41 @@ class LSystemTree extends THREE.Object3D {
             : new THREE.MeshPhongMaterial({ flatShading: true });
         this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
 
-        if (vineMatrices.length > 0) {
+        if (vineData.matrices.length > 0) {
             const vineGeometry = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, segments));
             const vineMaterial = createWindMaterial({ color: vineColor, strength: 0.5, continuous: true });
-            this.vines = this.createInstances(vineGeometry, vineMaterial, vineMatrices);
+            this.vines = this.createInstances(vineGeometry, vineMaterial, vineData.matrices);
         }
+
+        this.hitboxData = {
+            ...data,
+            vineMatrices: vineData.matrices,
+            vineLimbIds: vineData.limbIds
+        };
     }
 
     interpret() {
         const branches = [];
         const branchDepths = [];
+        const branchLimbIds = [];
         const leaves = [];
         const leafColors = [];
+        const leafLimbIds = [];
         const stack = [];
+        let nextLimbId = 0;
+
         let turtle = {
             position: new THREE.Vector3(),
             quaternion: new THREE.Quaternion(),
             length: this.length,
             radius: this.radius,
-            depth: 0
+            depth: 0,
+            limbId: 0
         };
 
         for (const symbol of this.string) {
             switch (symbol) {
-                case "F": this.move(turtle, branches, branchDepths); break;
+                case "F": this.move(turtle, branches, branchDepths, branchLimbIds); break;
                 case "f": this.move(turtle); break;
                 case "+": this.rotate(turtle, Z_AXIS, 1); break;
                 case "-": this.rotate(turtle, Z_AXIS, -1); break;
@@ -137,8 +148,13 @@ class LSystemTree extends THREE.Object3D {
                         quaternion: turtle.quaternion.clone(),
                         length: turtle.length,
                         radius: turtle.radius,
-                        depth: turtle.depth
+                        depth: turtle.depth,
+                        limbId: turtle.limbId
                     });
+                    if (turtle.depth === 0) {
+                        nextLimbId++;
+                        turtle.limbId = nextLimbId;
+                    }
                     turtle.length *= this.lengthDecay;
                     turtle.radius *= this.radiusDecay;
                     turtle.depth++;
@@ -147,19 +163,20 @@ class LSystemTree extends THREE.Object3D {
                     turtle = stack.pop();
                     break;
                 case "L":
-                    this.addLeaf(turtle, leaves, leafColors);
+                    this.addLeaf(turtle, leaves, leafColors, leafLimbIds);
                     break;
             }
         }
 
-        return { branches, branchDepths, leaves, leafColors };
+        return { branches, branchDepths, branchLimbIds, leaves, leafColors, leafLimbIds };
     }
 
-    move(turtle, branches, depths) {
+    move(turtle, branches, depths, limbIds) {
         const length = turtle.length * (1 + this.vary(this.lengthVariance));
         if (branches) {
             branches.push(this.transform(turtle, turtle.radius, length, turtle.radius));
             depths.push(turtle.depth);
+            limbIds.push(turtle.limbId);
         }
         const heading = Y_AXIS.clone().applyQuaternion(turtle.quaternion);
         turtle.position.addScaledVector(heading, length);
@@ -179,10 +196,11 @@ class LSystemTree extends THREE.Object3D {
         turtle.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis, angle));
     }
 
-    addLeaf(turtle, leaves, colors) {
+    addLeaf(turtle, leaves, colors, limbIds) {
         const size = this.leafSize * (1 + this.vary(this.leafVariance));
         leaves.push(this.transform(turtle, size, size, size));
         colors.push(this.colorLeaf.clone().offsetHSL(0, 0, this.vary(this.colorVariance)));
+        limbIds.push(turtle.limbId);
     }
 
     vary(amount) {
@@ -193,18 +211,24 @@ class LSystemTree extends THREE.Object3D {
         return new THREE.Matrix4().compose(turtle.position, turtle.quaternion, new THREE.Vector3(x, y, z));
     }
 
-    createVineMatrices(leafMatrices, count, length, radius) {
-        if (count <= 0 || length <= 0 || radius <= 0 || leafMatrices.length === 0) return [];
+    createVineMatrices(leafMatrices, leafLimbIds, count, length, radius) {
+        if (count <= 0 || length <= 0 || radius <= 0 || leafMatrices.length === 0) {
+            return { matrices: [], limbIds: [] };
+        }
 
-        const anchors = leafMatrices.map((matrix) => new THREE.Vector3().setFromMatrixPosition(matrix));
+        const anchors = leafMatrices.map((matrix, i) => ({
+            point: new THREE.Vector3().setFromMatrixPosition(matrix),
+            limbId: leafLimbIds[i] ?? 0
+        }));
         let topY = -Infinity;
-        for (const point of anchors) topY = Math.max(topY, point.y);
-        const crownAnchors = anchors.filter((point) => point.y >= topY * 0.55);
-        if (crownAnchors.length === 0) return [];
+        for (const { point } of anchors) topY = Math.max(topY, point.y);
+        const crownAnchors = anchors.filter(({ point }) => point.y >= topY * 0.55);
+        if (crownAnchors.length === 0) return { matrices: [], limbIds: [] };
 
         const segmentLength = 0.22;
         const segmentsPerVine = Math.max(1, Math.ceil(length / segmentLength));
         const matrices = [];
+        const limbIds = [];
         const axis = new THREE.Vector3();
         const segmentStart = new THREE.Vector3();
         const segmentEnd = new THREE.Vector3();
@@ -214,21 +238,21 @@ class LSystemTree extends THREE.Object3D {
 
         for (let vineIndex = 0; vineIndex < count; vineIndex++) {
             const targetAngle = (vineIndex / count) * Math.PI * 2;
-            let anchor = crownAnchors[0];
+            let chosen = crownAnchors[0];
             let closestAngle = Infinity;
             for (const candidate of crownAnchors) {
-                const candidateAngle = Math.atan2(candidate.z, candidate.x);
+                const candidateAngle = Math.atan2(candidate.point.z, candidate.point.x);
                 const angleDifference = Math.abs(Math.atan2(
                     Math.sin(candidateAngle - targetAngle),
                     Math.cos(candidateAngle - targetAngle)
                 ));
                 if (angleDifference < closestAngle) {
                     closestAngle = angleDifference;
-                    anchor = candidate;
+                    chosen = candidate;
                 }
             }
 
-            const start = anchor.clone();
+            const start = chosen.point.clone();
             start.x *= 0.8;
             start.z *= 0.8;
 
@@ -245,10 +269,11 @@ class LSystemTree extends THREE.Object3D {
                 const taper = 1 - 0.45 * t0;
                 scale.set(radius * taper, segmentSize * 1.02, radius * taper);
                 matrices.push(new THREE.Matrix4().compose(midpoint, quaternion, scale));
+                limbIds.push(chosen.limbId);
             }
         }
 
-        return matrices;
+        return { matrices, limbIds };
     }
 
     createInstances(geometry, material, matrices, colors = []) {
@@ -272,18 +297,88 @@ class LSystemTree extends THREE.Object3D {
             kept += counts[cutoff] || 0;
             if (kept >= target) break;
         }
-        const branches = data.branches.filter((_, i) => data.branchDepths[i] <= cutoff);
+        const branches = [];
+        const branchDepths = [];
+        const branchLimbIds = [];
+        data.branches.forEach((matrix, i) => {
+            if (data.branchDepths[i] <= cutoff) {
+                branches.push(matrix);
+                branchDepths.push(data.branchDepths[i]);
+                branchLimbIds.push(data.branchLimbIds[i]);
+            }
+        });
 
         const step = Math.round(1 / detail);
         const grow = new THREE.Vector3().setScalar(Math.sqrt(1 / detail));
-        const leaves = [], leafColors = [];
+        const leaves = [], leafColors = [], leafLimbIds = [];
         data.leaves.forEach((matrix, i) => {
             if (i % step !== 0) return;
             leaves.push(matrix.clone().scale(grow));
             leafColors.push(data.leafColors[i]);
+            leafLimbIds.push(data.leafLimbIds[i]);
         });
 
-        return { branches, leaves, leafColors };
+        return { branches, branchDepths, branchLimbIds, leaves, leafColors, leafLimbIds };
+    }
+
+    /**
+     * Computes local bounding boxes separated into:
+     * - trunk: a single Box3 for the main trunk (depth === 0)
+     * - canopy: one Box3 per primary limb + its sub-branches, leaves and vines
+     * @returns {{ trunk: THREE.Box3, canopy: THREE.Box3[] }}
+     */
+    getHitboxParts() {
+        const trunk = new THREE.Box3();
+        const canopyMap = new Map();
+        const instanceBox = new THREE.Box3();
+
+        const getLimbBox = (limbId) => {
+            let box = canopyMap.get(limbId);
+            if (!box) {
+                box = new THREE.Box3();
+                canopyMap.set(limbId, box);
+            }
+            return box;
+        };
+
+        this.branches.geometry.computeBoundingBox();
+        const branchGeoBox = this.branches.geometry.boundingBox;
+        for (let i = 0; i < this.hitboxData.branches.length; i++) {
+            const matrix = this.hitboxData.branches[i];
+            const depth = this.hitboxData.branchDepths[i];
+            const limbId = this.hitboxData.branchLimbIds[i];
+            instanceBox.copy(branchGeoBox).applyMatrix4(matrix);
+            if (depth === 0) {
+                trunk.union(instanceBox);
+            } else {
+                getLimbBox(limbId).union(instanceBox);
+            }
+        }
+
+        this.leaves.geometry.computeBoundingBox();
+        const leafGeoBox = this.leaves.geometry.boundingBox;
+        for (let i = 0; i < this.hitboxData.leaves.length; i++) {
+            const limbId = this.hitboxData.leafLimbIds[i];
+            instanceBox.copy(leafGeoBox).applyMatrix4(this.hitboxData.leaves[i]);
+            getLimbBox(limbId).union(instanceBox);
+        }
+
+        if (this.vines && this.hitboxData.vineMatrices.length > 0) {
+            this.vines.geometry.computeBoundingBox();
+            const vineGeoBox = this.vines.geometry.boundingBox;
+            for (let i = 0; i < this.hitboxData.vineMatrices.length; i++) {
+                const limbId = this.hitboxData.vineLimbIds[i];
+                instanceBox.copy(vineGeoBox).applyMatrix4(this.hitboxData.vineMatrices[i]);
+                getLimbBox(limbId).union(instanceBox);
+            }
+        }
+
+        const canopy = [];
+        for (const box of canopyMap.values()) {
+            if (!box.isEmpty()) canopy.push(box);
+        }
+
+        return { trunk, canopy };
     }
 }
 

@@ -337,6 +337,7 @@ export const HITBOX_CONSTANTS = Object.freeze({
     OPACITY: 0.85,
     COLORS: {
         tree: "#2ecc71",
+        treeTrunk: "#f59e0b",
         drone: "#00e5ff",
         bush: "#a3e635",
         log: "#d97706",
