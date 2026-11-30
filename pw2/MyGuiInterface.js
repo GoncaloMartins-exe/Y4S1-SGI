@@ -29,18 +29,6 @@ class MyGuiInterface  {
      * Initialize the gui interface
      */
     init() {
-        
-        const data = {  
-            'diffuse color': this.contents.diffusePlaneColor,
-            'specular color': this.contents.specularPlaneColor,
-        };
-
-        // adds a folder to the gui interface for the plane
-        const planeFolder = this.datgui.addFolder( 'Plane' );
-        planeFolder.addColor( data, 'diffuse color' ).onChange( (value) => { this.contents.updateDiffusePlaneColor(value) } );
-        planeFolder.addColor( data, 'specular color' ).onChange( (value) => { this.contents.updateSpecularPlaneColor(value) } );
-        planeFolder.add(this.contents, 'planeShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updatePlaneShininess(value) } );
-        planeFolder.open();
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
@@ -55,7 +43,7 @@ class MyGuiInterface  {
         const droneFolder = this.datgui.addFolder('Drone')
         droneFolder.add(this.contents.droneControlParams, 'moveSpeed', 0.5, 20, 0.1).name("move speed")
         droneFolder.add(this.contents.droneControlParams, 'rotationSpeed', 10, 360, 1).name("rotation speed (°/s)")
-        droneFolder.open()
+        droneFolder.close()
 
         // adds a folder to switch between fill and wireframe
         const sceneFolder = this.datgui.addFolder('Scene');
@@ -65,7 +53,7 @@ class MyGuiInterface  {
         sceneFolder.add(this.contents.hitbox, 'visible')
             .name("hitboxes")
             .onChange((value) => this.contents.hitbox.setVisible(value));
-        sceneFolder.open();
+        sceneFolder.close();
 
         // adds a folder to generate the trees and shrubs again
         const vegetationFolder = this.datgui.addFolder('Vegetation')
@@ -79,7 +67,7 @@ class MyGuiInterface  {
             }
         };
         vegetationFolder.add(actions, 'regenerate');
-        vegetationFolder.open()
+        vegetationFolder.close()
 
         // adds a folder to control the animations
         const animationFolder = this.datgui.addFolder('Animation')
@@ -104,7 +92,7 @@ class MyGuiInterface  {
         };
         animationFolder.add(animationActions, 'new bat paths');
         animationFolder.add(animationActions, 'restart emergence');
-        animationFolder.open()
+        animationFolder.close()
 
         // adds a folder to control the flocking (the flock reads the parameters every frame)
         const params = this.contents.flockParams;
@@ -157,7 +145,7 @@ class MyGuiInterface  {
             this.contents.resetFlockParams();
             flockingFolder.controllersRecursive().forEach((controller) => controller.updateDisplay());
         } }, 'reset parameters');
-        flockingFolder.open()
+        flockingFolder.close()
 
         // adds a folder to see the boxes of the spatial index (bvh)
         const spatialFolder = this.datgui.addFolder('Spatial Index')
@@ -166,7 +154,7 @@ class MyGuiInterface  {
         spatialFolder.add(spatialDebug, 'showDynamicBVH').name("dynamic entities bvh")
         spatialFolder.add(spatialDebug, 'showTerrainBVH').name("terrain bvh")
         spatialFolder.add(spatialDebug, 'depth', 1, 16, 1).name("bvh depth")
-        spatialFolder.open()
+        spatialFolder.close()
 
         const index = this.contents.spatialIndex
         const queriesFolder = this.datgui.addFolder('Spatial Queries')
@@ -180,7 +168,7 @@ class MyGuiInterface  {
         this.addQueryTimes('frame', "frame")
         this.addQueryTimes('flocking', "flocking")
         this.addQueryTimes('picking', "last pick")
-        queriesFolder.open()
+        queriesFolder.close()
     }
 
     addQueryTimes(name, label) {

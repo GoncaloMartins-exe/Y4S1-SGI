@@ -97,9 +97,9 @@ function createWindMaterial({
     color = 0xffffff,
     strength = 1,
     continuous = false,
-    ambientColor = new THREE.Color(0x555555),
+    ambientColor = new THREE.Color(0x222222),
     lightColor = new THREE.Color(0xffffff),
-    lightPosition = new THREE.Vector3(0, 20, 0),
+    lightPosition = new THREE.Vector3(0, 14, 0),
     lightIntensity = 500
 } = {}) {
     return new THREE.ShaderMaterial({
