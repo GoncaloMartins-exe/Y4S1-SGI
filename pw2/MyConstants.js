@@ -70,9 +70,9 @@ export const TREE_SPECIES = Object.freeze({
             D: "FLFLD"
         },
         angle: 30, angleVariance: 8,
-        length: 0.5, lengthVariance: 0.2, lengthDecay: 0.8,
+        length: 0.55, lengthVariance: 0.2, lengthDecay: 0.8,
         radius: 0.15, radiusDecay: 0.6, droop: 0.22,
-        leafSize: 0.15, leafVariance: 0.3,
+        leafSize: 0.35, leafVariance: 0.3,
         colorLog: "#5b4a32", colorLeaf: "#5d7a2a", colorVariance: 0.06
     }
 });

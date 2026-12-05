@@ -103,7 +103,7 @@ class LSystemTree extends THREE.Object3D {
         if (vineData.matrices.length > 0) {
             const vineGeometry = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, segments));
             const vineMaterial = createWindMaterial({ color: vineColor, strength: 0.5, continuous: true });
-            this.vines = this.createInstances(vineGeometry, vineMaterial, vineData.matrices);
+            this.vines = this.createInstances(vineGeometry, vineMaterial, vineData.matrices, vineData.anchors);
         }
 
         this.hitboxData = {
@@ -213,7 +213,7 @@ class LSystemTree extends THREE.Object3D {
 
     createVineMatrices(leafMatrices, leafLimbIds, count, length, radius) {
         if (count <= 0 || length <= 0 || radius <= 0 || leafMatrices.length === 0) {
-            return { matrices: [], limbIds: [] };
+            return { matrices: [], limbIds: [], anchors: [] };
         }
 
         const anchors = leafMatrices.map((matrix, i) => ({
@@ -223,12 +223,13 @@ class LSystemTree extends THREE.Object3D {
         let topY = -Infinity;
         for (const { point } of anchors) topY = Math.max(topY, point.y);
         const crownAnchors = anchors.filter(({ point }) => point.y >= topY * 0.55);
-        if (crownAnchors.length === 0) return { matrices: [], limbIds: [] };
+        if (crownAnchors.length === 0) return { matrices: [], limbIds: [], anchors: [] };
 
         const segmentLength = 0.22;
         const segmentsPerVine = Math.max(1, Math.ceil(length / segmentLength));
         const matrices = [];
         const limbIds = [];
+        const windAnchors = [];
         const axis = new THREE.Vector3();
         const segmentStart = new THREE.Vector3();
         const segmentEnd = new THREE.Vector3();
@@ -270,10 +271,11 @@ class LSystemTree extends THREE.Object3D {
                 scale.set(radius * taper, segmentSize * 1.02, radius * taper);
                 matrices.push(new THREE.Matrix4().compose(midpoint, quaternion, scale));
                 limbIds.push(chosen.limbId);
+                windAnchors.push(new THREE.Color().setRGB(start.x, start.y, start.z));
             }
         }
 
-        return { matrices, limbIds };
+        return { matrices, limbIds, anchors: windAnchors };
     }
 
     createInstances(geometry, material, matrices, colors = []) {

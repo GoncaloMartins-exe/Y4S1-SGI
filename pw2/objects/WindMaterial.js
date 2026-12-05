@@ -19,7 +19,15 @@ const WIND_VERTEX_SHADER = `
         vec4 localPosition = instanceMatrix * vec4(position, 1.0);
         vec4 worldPosition = modelMatrix * localPosition;
         if (uContinuousWind > 0.5) {
-            float vineTipFactor = smoothstep(0.0, 1.5, length(localPosition.xyz));
+            // Vine instance color stores its local anchor point. The first
+            // vertex at that point stays still, while displacement grows down
+            // the hanging vine.
+            vec3 vineAnchor = vec3(0.0);
+            #ifdef USE_INSTANCING_COLOR
+                vineAnchor = instanceColor;
+            #endif
+            float distanceFromAnchor = length(localPosition.xyz - vineAnchor);
+            float vineTipFactor = smoothstep(0.0, 1.5, distanceFromAnchor);
             float vinePhase = uTime * 1.8 - localPosition.y * 2.4
                 + localPosition.x * 0.8 + localPosition.z * 0.65;
             worldPosition.x += sin(vinePhase) * 0.12 * vineTipFactor * uWindStrength;
@@ -33,7 +41,7 @@ const WIND_VERTEX_SHADER = `
         }
 
         #ifdef USE_INSTANCING_COLOR
-            vColor = instanceColor;
+            vColor = uContinuousWind > 0.5 ? vec3(1.0) : instanceColor;
         #else
             vColor = vec3(1.0);
         #endif
@@ -54,6 +62,8 @@ const WIND_FRAGMENT_SHADER = `
     uniform vec3 uLightColor;
     uniform vec3 uLightPosition;
     uniform float uLightIntensity;
+    uniform float uLightDistance;
+    uniform float uAmbientIntensity;
     uniform vec3 uBaseColor;
 
     varying vec3 vColor;
@@ -65,15 +75,15 @@ const WIND_FRAGMENT_SHADER = `
         vec3 toLight = uLightPosition - vWorldPosition;
         float distanceToLight = length(toLight);
         vec3 lightDirection = normalize(toLight);
-        float attenuation = uLightIntensity / max(distanceToLight * distanceToLight, 4.0);
-        float diffuse = max(dot(normal, lightDirection), 0.0);
-        vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
-        vec3 halfDirection = normalize(lightDirection + viewDirection);
-        float specular = pow(max(dot(normal, halfDirection), 0.0), 12.0) * 0.08;
+        float lightFalloff = 1.0 - smoothstep(uLightDistance * 0.8, uLightDistance, distanceToLight);
+        float attenuation = uLightIntensity * lightFalloff / max(distanceToLight * distanceToLight, 4.0);
+        // Match MeshPhongMaterial's Lambert diffuse scale. The old custom
+        // shader omitted 1/PI and added a strong white highlight, making vines
+        // brighter and less like the foliage that supplies their base color.
+        float diffuse = max(dot(normal, lightDirection), 0.0) / 3.14159265;
 
         vec3 color = vColor * uBaseColor
-            * (uAmbientColor + uLightColor * diffuse * attenuation);
-        color += uLightColor * specular * attenuation;
+            * (uAmbientColor * uAmbientIntensity + uLightColor * diffuse * attenuation);
         gl_FragColor = vec4(color, 1.0);
 
         #include <tonemapping_fragment>
@@ -98,9 +108,11 @@ function createWindMaterial({
     strength = 1,
     continuous = false,
     ambientColor = new THREE.Color(0x222222),
+    ambientIntensity = 0.3,
     lightColor = new THREE.Color(0xffffff),
     lightPosition = new THREE.Vector3(0, 14, 0),
-    lightIntensity = 500
+    lightIntensity = 500,
+    lightDistance = 60
 } = {}) {
     return new THREE.ShaderMaterial({
         uniforms: {
@@ -111,6 +123,8 @@ function createWindMaterial({
             uLightColor: { value: lightColor.clone() },
             uLightPosition: { value: lightPosition.clone() },
             uLightIntensity: { value: lightIntensity },
+            uLightDistance: { value: lightDistance },
+            uAmbientIntensity: { value: ambientIntensity },
             uBaseColor: { value: new THREE.Color(color) }
         },
         vertexShader: WIND_VERTEX_SHADER,
