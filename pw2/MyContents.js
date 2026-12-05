@@ -16,6 +16,7 @@ import { DroneController } from './controls/DroneController.js';
 import { Picker } from './controls/Picker.js';
 import { SpatialIndex } from './spatial/SpatialIndex.js';
 import { scatteredTrees } from './spatial/TreeCollider.js';
+import { TreeHitboxCollision } from './spatial/TreeHitboxCollision.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
 import { Hitbox } from './spatial/Hitbox.js';
 
@@ -305,6 +306,7 @@ class MyContents  {
      */
     createSpatialIndex() {
         this.spatialIndex = new SpatialIndex();
+        this.treeHitboxCollision = new TreeHitboxCollision(this.spatialIndex);
         this.indexStaticObjects();
         this.indexDynamicObjects();
         this.batFlock.setSpatialIndex(this.spatialIndex);
@@ -345,9 +347,15 @@ class MyContents  {
         if (this.picker) this.picker.select(null);
         index.clearStatic();
 
-        for (const tree of this.trees) index.addStatic(tree, 'tree');
+        for (const tree of this.trees) {
+            index.addStatic(tree, 'tree', { hitboxParts: tree.getHitboxParts() });
+        }
         for (const { object, box, collider } of scatteredTrees(this.treeBatches, this.terrain)) {
-            index.addStatic(object, 'tree', { box, collider });
+            index.addStatic(object, 'tree', {
+                box,
+                collider,
+                hitboxParts: object.userData.tree?.hitboxParts ?? null
+            });
         }
         for (const { object } of this.shrubPlacements) index.addStatic(object.levels[0].object, 'shrub');
         for (const { object } of this.rockPlacements) index.addStatic(object.levels[0].object, 'rock');
@@ -732,6 +740,7 @@ class MyContents  {
             batch = {
                 species,
                 models,
+                hitboxParts: models[0].getHitboxParts(),
                 centerX: (cellX + 0.5) * cellSize,
                 centerZ: (cellZ + 0.5) * cellSize,
                 entries: []
@@ -743,7 +752,7 @@ class MyContents  {
             z,
             rotation,
             scale,
-            hitboxParts: models[0].getHitboxParts()
+            hitboxParts: batch.hitboxParts
         });
     }
 
@@ -1149,6 +1158,9 @@ class MyContents  {
         this.time += animationDelta;
 
         if (this.drone) {
+            const previousPosition = this.drone.position.clone();
+            const previousQuaternion = this.drone.quaternion.clone();
+
             // pressing a key of the drone during the test patrol gives the control to the user
             if (this.dronePatrolEnabled && this.droneController.hasInput()) {
                 this.dronePatrolEnabled = false;
@@ -1158,6 +1170,21 @@ class MyContents  {
             // the user pilots in real time, so pausing or slowing the animations does not affect it
             if (this.dronePatrolEnabled) this.updateKeyframeFlight(this.dronePatrol, this.drone, animationDelta);
             else this.droneController.update(delta);
+
+            if (this.treeHitboxCollision?.intersectsMotion(
+                previousPosition,
+                this.drone.position,
+                previousQuaternion,
+                this.drone.quaternion,
+                this.drone.scale
+            )) {
+                this.drone.position.copy(previousPosition);
+                this.drone.quaternion.copy(previousQuaternion);
+                if (!this.dronePatrolEnabled) {
+                    this.droneController.takeControl();
+                }
+            }
+
             this.drone.update(animationDelta);
             this.updateDroneHud();
         }

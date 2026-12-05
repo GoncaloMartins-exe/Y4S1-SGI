@@ -52,9 +52,11 @@ class SpatialIndex {
      * @param {Object} options
      * @param {THREE.Box3} options.box world box, if it can not be computed from the meshes of the object
      * @param {TreeCollider} options.collider trunk and branches of a tree
+     * @param {Object} options.hitboxParts trunk and foliage hitboxes of a tree
      */
-    addStatic(object, type, { box = null, collider = null } = {}) {
+    addStatic(object, type, { box = null, collider = null, hitboxParts = null } = {}) {
         const entity = createEntity(object, type, false, box);
+        entity.hitboxParts = hitboxParts;
         if (type === 'tree') entity.collider = collider ?? TreeCollider.fromTree(object);
         this.staticEntities.push(entity);
         return entity;
