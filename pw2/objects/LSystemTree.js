@@ -322,63 +322,40 @@ class LSystemTree extends THREE.Object3D {
     }
 
     /**
-     * Computes local bounding boxes separated into:
-     * - trunk: a single Box3 for the main trunk (depth === 0)
-     * - canopy: one Box3 per primary limb + its sub-branches, leaves and vines
-     * @returns {{ trunk: THREE.Box3, canopy: THREE.Box3[] }}
+     * Computes hitbox data for the main trunk and each foliage instance.
+     * Branches and vines are intentionally excluded; foliage boxes preserve
+     * each leaf's orientation and exact geometry bounds.
+     * @returns {{ trunk: THREE.Box3, foliage: THREE.Matrix4[] }}
      */
     getHitboxParts() {
         const trunk = new THREE.Box3();
-        const canopyMap = new Map();
         const instanceBox = new THREE.Box3();
-
-        const getLimbBox = (limbId) => {
-            let box = canopyMap.get(limbId);
-            if (!box) {
-                box = new THREE.Box3();
-                canopyMap.set(limbId, box);
-            }
-            return box;
-        };
+        const foliage = [];
 
         this.branches.geometry.computeBoundingBox();
         const branchGeoBox = this.branches.geometry.boundingBox;
         for (let i = 0; i < this.hitboxData.branches.length; i++) {
             const matrix = this.hitboxData.branches[i];
             const depth = this.hitboxData.branchDepths[i];
-            const limbId = this.hitboxData.branchLimbIds[i];
+            if (depth !== 0) continue;
             instanceBox.copy(branchGeoBox).applyMatrix4(matrix);
-            if (depth === 0) {
-                trunk.union(instanceBox);
-            } else {
-                getLimbBox(limbId).union(instanceBox);
-            }
+            trunk.union(instanceBox);
         }
 
         this.leaves.geometry.computeBoundingBox();
         const leafGeoBox = this.leaves.geometry.boundingBox;
+        const leafCenter = new THREE.Vector3();
+        const leafSize = new THREE.Vector3();
+        const leafBoundsMatrix = new THREE.Matrix4();
+        const identityQuaternion = new THREE.Quaternion();
+        leafGeoBox.getCenter(leafCenter);
+        leafGeoBox.getSize(leafSize);
+        leafBoundsMatrix.compose(leafCenter, identityQuaternion, leafSize);
         for (let i = 0; i < this.hitboxData.leaves.length; i++) {
-            const limbId = this.hitboxData.leafLimbIds[i];
-            instanceBox.copy(leafGeoBox).applyMatrix4(this.hitboxData.leaves[i]);
-            getLimbBox(limbId).union(instanceBox);
+            foliage.push(this.hitboxData.leaves[i].clone().multiply(leafBoundsMatrix));
         }
 
-        if (this.vines && this.hitboxData.vineMatrices.length > 0) {
-            this.vines.geometry.computeBoundingBox();
-            const vineGeoBox = this.vines.geometry.boundingBox;
-            for (let i = 0; i < this.hitboxData.vineMatrices.length; i++) {
-                const limbId = this.hitboxData.vineLimbIds[i];
-                instanceBox.copy(vineGeoBox).applyMatrix4(this.hitboxData.vineMatrices[i]);
-                getLimbBox(limbId).union(instanceBox);
-            }
-        }
-
-        const canopy = [];
-        for (const box of canopyMap.values()) {
-            if (!box.isEmpty()) canopy.push(box);
-        }
-
-        return { trunk, canopy };
+        return { trunk, foliage };
     }
 }
 

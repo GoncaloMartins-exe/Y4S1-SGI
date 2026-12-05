@@ -137,12 +137,12 @@ class Hitbox {
     }
 
     /**
-     * adds 1 trunk box + multiple branch/foliage boxes as children of a central tree LOD
+      * adds one trunk box and one oriented box per foliage instance
      * @param {THREE.LOD} treeLOD
      */
     addTreeBoxes(treeLOD) {
         const treeModel = treeLOD.levels[0].object;
-        const { trunk, canopy } = treeModel.getHitboxParts();
+        const { trunk, foliage } = treeModel.getHitboxParts();
         const c = HITBOX_CONSTANTS.COLORS;
 
         if (!trunk.isEmpty()) {
@@ -153,18 +153,16 @@ class Hitbox {
             this.objects.push(trunkLines);
         }
 
-        for (const box of canopy) {
-            if (box.isEmpty()) continue;
+        for (const matrix of foliage) {
             const lines = this.makeLines(c.tree);
-            box.getCenter(lines.position);
-            box.getSize(lines.scale);
+            matrix.decompose(lines.position, lines.quaternion, lines.scale);
             treeLOD.add(lines);
             this.objects.push(lines);
         }
     }
 
     /**
-     * adds trunk + multiple branch/foliage hitboxes for every instanced tree in the terrain
+      * adds trunk and individual foliage hitboxes for every instanced tree
      */
     addBatchedTrees() {
         const batches = this.contents.treeBatches;
@@ -181,7 +179,7 @@ class Hitbox {
         }
 
         const trunkPositions = [];
-        const canopyPositions = [];
+        const foliagePositions = [];
 
         const treePos = new THREE.Vector3();
         const treeQuat = new THREE.Quaternion();
@@ -214,10 +212,15 @@ class Hitbox {
             treeScale.setScalar(tree.scale);
             treeMatrix.compose(treePos, treeQuat, treeScale);
 
-            const { trunk, canopy } = tree.hitboxParts;
+            const { trunk, foliage } = tree.hitboxParts;
             appendBoxEdges(trunk, trunkPositions);
-            for (const box of canopy) {
-                appendBoxEdges(box, canopyPositions);
+            for (const matrix of foliage) {
+                worldBoxMatrix.multiplyMatrices(treeMatrix, matrix);
+                for (let i = 0; i < UNIT_BOX_EDGES.length; i += 3) {
+                    vertex.set(UNIT_BOX_EDGES[i], UNIT_BOX_EDGES[i + 1], UNIT_BOX_EDGES[i + 2]);
+                    vertex.applyMatrix4(worldBoxMatrix);
+                    foliagePositions.push(vertex.x, vertex.y, vertex.z);
+                }
             }
         }
 
@@ -232,7 +235,7 @@ class Hitbox {
         };
 
         addMergedLines(trunkPositions, c.treeTrunk ?? c.tree);
-        addMergedLines(canopyPositions, c.tree);
+        addMergedLines(foliagePositions, c.tree);
     }
 
     /**
