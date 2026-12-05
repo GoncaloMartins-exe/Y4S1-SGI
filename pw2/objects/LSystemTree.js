@@ -19,6 +19,8 @@ class LSystemTree extends THREE.Object3D {
      * @param {number} options.lengthDecay      length factor for each new branch
      * @param {number} options.radius           trunk radius
      * @param {number} options.radiusDecay      radius factor for each new branch
+     * @param {number} options.trunkTaper        per-segment trunk radius factor
+     * @param {number} options.trunkCurve        per-segment trunk bend in radians
      * @param {number} options.droop            how much branches bend down (negative bends up)
      * @param {number} options.leafSize        foliage size
      * @param {number} options.leafVariance     random foliage size factor
@@ -43,6 +45,8 @@ class LSystemTree extends THREE.Object3D {
         lengthDecay = 0.85,
         radius = 0.08,
         radiusDecay = 0.7,
+        trunkTaper = 0.99,
+        trunkCurve = 0.018,
         droop = 0,
         leafSize = 0.25,
         leafVariance = 0.3,
@@ -69,6 +73,16 @@ class LSystemTree extends THREE.Object3D {
         this.lengthDecay = lengthDecay;
         this.radius = radius;
         this.radiusDecay = radiusDecay;
+        // Keep the species' configured base radius intact and add only subtle
+        // per-tree differences to taper and curvature.
+        this.trunkTaper = trunkTaper * (0.99 + random() * 0.02);
+        this.trunkCurve = trunkCurve * (0.85 + random() * 0.3);
+        const leanDirection = random() * Math.PI * 2;
+        this.trunkLeanAxis = new THREE.Vector3(
+            Math.sin(leanDirection),
+            0,
+            -Math.cos(leanDirection)
+        );
         this.droop = droop;
         this.leafSize = leafSize;
         this.leafVariance = leafVariance;
@@ -84,7 +98,7 @@ class LSystemTree extends THREE.Object3D {
         const data = this.reduce(interpreted, this.detail);
 
         const segments = Math.max(3, Math.round(radialSegments * this.detail));
-        const branchGeometry = new THREE.CylinderGeometry(1, 1, 1, segments);
+        const branchGeometry = new THREE.CylinderGeometry(0.985, 1, 1, segments);
         branchGeometry.translate(0, 0.5, 0);
         const branchMaterial = wind
             ? createWindMaterial({ color: colorLog })
@@ -129,7 +143,8 @@ class LSystemTree extends THREE.Object3D {
             length: this.length,
             radius: this.radius,
             depth: 0,
-            limbId: 0
+            limbId: 0,
+            trunkStep: 0
         };
 
         for (const symbol of this.string) {
@@ -149,7 +164,8 @@ class LSystemTree extends THREE.Object3D {
                         length: turtle.length,
                         radius: turtle.radius,
                         depth: turtle.depth,
-                        limbId: turtle.limbId
+                        limbId: turtle.limbId,
+                        trunkStep: turtle.trunkStep
                     });
                     if (turtle.depth === 0) {
                         nextLimbId++;
@@ -181,6 +197,17 @@ class LSystemTree extends THREE.Object3D {
         const heading = Y_AXIS.clone().applyQuaternion(turtle.quaternion);
         turtle.position.addScaledVector(heading, length);
         this.bend(turtle, heading);
+        if (turtle.depth === 0) {
+            // Taper and gently turn each connected trunk segment. Branches
+            // inherit the same turtle position/orientation, preserving their
+            // attachment points along the trunk.
+            turtle.radius *= this.trunkTaper;
+            turtle.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(
+                this.trunkLeanAxis,
+                this.trunkCurve * (0.75 + Math.min(turtle.trunkStep, 8) * 0.05)
+            ));
+            turtle.trunkStep++;
+        }
     }
 
     // tropism: rotates the heading towards the ground, thinner and more horizontal branches bend more

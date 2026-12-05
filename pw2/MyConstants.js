@@ -31,7 +31,7 @@ export const TREE_SPECIES = Object.freeze({
         },
         angle: 30, angleVariance: 10,
         length: 0.55, lengthVariance: 0.25, lengthDecay: 0.8,
-        radius: 0.16, radiusDecay: 0.65, droop: -0.05,
+        radius: 0.16, radiusDecay: 0.65, trunkTaper: 0.99, trunkCurve: 0.07, droop: -0.05,
         leafSize: 0.35, leafVariance: 0.4,
         colorLog: "#5a3d1e", colorLeaf: "#2f5a1e", colorVariance: 0.05
     },
@@ -50,7 +50,7 @@ export const TREE_SPECIES = Object.freeze({
         },
         angle: 30, angleVariance: 6,
         length: 0.4, lengthVariance: 0.15, lengthDecay: 0.75,
-        radius: 0.1, radiusDecay: 0.5, droop: 0.08,
+        radius: 0.1, radiusDecay: 0.5, trunkTaper: 0.99, trunkCurve: 0.01, droop: 0.08,
         leafSize: 0.28, leafVariance: 0.3,
         colorLog: "#4a3020", colorLeaf: "#24452b", colorVariance: 0.04
     },
@@ -71,7 +71,7 @@ export const TREE_SPECIES = Object.freeze({
         },
         angle: 30, angleVariance: 8,
         length: 0.55, lengthVariance: 0.2, lengthDecay: 0.8,
-        radius: 0.15, radiusDecay: 0.6, droop: 0.22,
+        radius: 0.15, radiusDecay: 0.6, trunkTaper: 0.99, trunkCurve: 0.05, droop: 0.22,
         leafSize: 0.35, leafVariance: 0.3,
         colorLog: "#5b4a32", colorLeaf: "#5d7a2a", colorVariance: 0.06
     }
