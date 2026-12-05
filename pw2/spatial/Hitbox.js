@@ -281,35 +281,44 @@ class Hitbox {
      * @returns {THREE.Box3}
      */
     computeLocalBox(object) {
-        object.updateMatrixWorld(true);
-        const inverse = new THREE.Matrix4().copy(object.matrixWorld).invert();
-        const target = object.isLOD ? object.levels[0].object : object;
-
-        const box = new THREE.Box3();
-        const base = new THREE.Matrix4();
-        const instance = new THREE.Matrix4();
-        const matrix = new THREE.Matrix4();
-        const geometryBox = new THREE.Box3();
-
-        target.traverse((child) => {
-            if (!child.isMesh || !child.geometry) return;
-            child.geometry.computeBoundingBox();
-            geometryBox.copy(child.geometry.boundingBox);
-            base.multiplyMatrices(inverse, child.matrixWorld);
-
-            if (child.isInstancedMesh) {
-                for (let i = 0; i < child.count; i++) {
-                    child.getMatrixAt(i, instance);
-                    matrix.multiplyMatrices(base, instance);
-                    box.union(geometryBox.clone().applyMatrix4(matrix));
-                }
-            } else {
-                box.union(geometryBox.clone().applyMatrix4(base));
-            }
-        });
-
-        return box;
+        return computeLocalBox(object);
     }
 }
 
-export { Hitbox };
+/**
+ * Bounding box in an object's local space, including child and instance transforms.
+ * @param {THREE.Object3D} object
+ * @returns {THREE.Box3}
+ */
+function computeLocalBox(object) {
+    object.updateMatrixWorld(true);
+    const inverse = new THREE.Matrix4().copy(object.matrixWorld).invert();
+    const target = object.isLOD ? object.levels[0].object : object;
+
+    const box = new THREE.Box3();
+    const base = new THREE.Matrix4();
+    const instance = new THREE.Matrix4();
+    const matrix = new THREE.Matrix4();
+    const geometryBox = new THREE.Box3();
+
+    target.traverse((child) => {
+        if (!child.isMesh || !child.geometry) return;
+        child.geometry.computeBoundingBox();
+        geometryBox.copy(child.geometry.boundingBox);
+        base.multiplyMatrices(inverse, child.matrixWorld);
+
+        if (child.isInstancedMesh) {
+            for (let i = 0; i < child.count; i++) {
+                child.getMatrixAt(i, instance);
+                matrix.multiplyMatrices(base, instance);
+                box.union(geometryBox.clone().applyMatrix4(matrix));
+            }
+        } else {
+            box.union(geometryBox.clone().applyMatrix4(base));
+        }
+    });
+
+    return box;
+}
+
+export { Hitbox, computeLocalBox };

@@ -1,17 +1,21 @@
 import * as THREE from 'three';
 import { DRONE_HITBOX } from '../MyConstants.js';
 
-const TREE_QUERY = { types: ['tree'] };
+const OBSTACLE_QUERY = { types: ['tree', 'rock'] };
 const LOCAL_AXES = [
     new THREE.Vector3(1, 0, 0),
     new THREE.Vector3(0, 1, 0),
     new THREE.Vector3(0, 0, 1)
 ];
 const SAMPLE_SPACING = 0.05;
+const UNIT_BOX = new THREE.Box3(
+    new THREE.Vector3(-0.5, -0.5, -0.5),
+    new THREE.Vector3(0.5, 0.5, 0.5)
+);
 
 /**
- * Swept oriented-box collision checks against the same trunk and foliage
- * hitboxes used by the hitbox visualizer.
+ * Swept oriented-box collision checks against tree and rock hitboxes used by
+ * the hitbox visualizer.
  */
 class TreeHitboxCollision {
     constructor(spatialIndex) {
@@ -25,11 +29,6 @@ class TreeHitboxCollision {
         this.droneHalfSize = new THREE.Vector3();
         this.droneAxes = makeAxes();
         this.samples = [];
-        this.treeCenter = new THREE.Vector3();
-        this.treeQuaternion = new THREE.Quaternion();
-        this.treeScale = new THREE.Vector3();
-        this.treeHalfSize = new THREE.Vector3();
-        this.treeAxes = makeAxes();
         this.boxCenter = new THREE.Vector3();
         this.boxQuaternion = new THREE.Quaternion();
         this.boxScale = new THREE.Vector3();
@@ -41,7 +40,7 @@ class TreeHitboxCollision {
     }
 
     /**
-     * Tests the drone's swept hitbox against nearby tree hitboxes.
+    * Tests the drone's swept hitbox against nearby tree and rock hitboxes.
      * @param {THREE.Vector3} start world-space start position
      * @param {THREE.Vector3} end world-space end position
      * @param {THREE.Quaternion} startQuaternion drone orientation at the start
@@ -57,7 +56,7 @@ class TreeHitboxCollision {
         const offsetY = DRONE_HITBOX.CENTER_Y * scale.y;
         const reach = Math.hypot(halfX, halfY + Math.abs(offsetY), halfZ);
         const queryRadius = start.distanceTo(end) * 0.5 + reach;
-        this.spatialIndex.queryNeighbours(this.midpoint, queryRadius, TREE_QUERY, this.candidates);
+        this.spatialIndex.queryNeighbours(this.midpoint, queryRadius, OBSTACLE_QUERY, this.candidates);
 
         const travel = start.distanceTo(end);
         const rotationTravel = startQuaternion.angleTo(endQuaternion) * reach;
@@ -68,37 +67,21 @@ class TreeHitboxCollision {
             const parts = entity.hitboxParts;
             if (!parts) continue;
 
-            const tree = entity.object;
-            tree.updateWorldMatrix(true, false);
-            const treeMatrix = tree.matrixWorld;
-            treeMatrix.decompose(this.treeCenter, this.treeQuaternion, this.treeScale);
-            if (this.treeScale.lengthSq() === 0) continue;
-            setAxes(this.treeQuaternion, this.treeAxes);
+            const obstacle = entity.object;
+            obstacle.updateWorldMatrix(true, false);
+            const obstacleMatrix = obstacle.matrixWorld;
 
-            if (!parts.trunk.isEmpty()) {
-                parts.trunk.getCenter(this.treeCenter).applyMatrix4(treeMatrix);
-                parts.trunk.getSize(this.treeHalfSize).multiplyScalar(0.5);
-                this.treeHalfSize.multiply(this.treeScale).set(
-                    Math.abs(this.treeHalfSize.x),
-                    Math.abs(this.treeHalfSize.y),
-                    Math.abs(this.treeHalfSize.z)
-                );
-
-                if (this.intersectsTreeBox(steps, this.treeCenter, this.treeAxes, this.treeHalfSize)) return true;
+            if (parts.box && !parts.box.isEmpty() && this.intersectsLocalBox(steps, parts.box, obstacleMatrix)) {
+                return true;
             }
 
-            for (const foliageMatrix of parts.foliage) {
-                this.boxWorld.multiplyMatrices(treeMatrix, foliageMatrix);
-                this.boxWorld.decompose(this.boxCenter, this.boxQuaternion, this.boxScale);
-                if (this.boxScale.lengthSq() === 0) continue;
-                this.boxHalfSize.set(
-                    Math.abs(this.boxScale.x) * 0.5,
-                    Math.abs(this.boxScale.y) * 0.5,
-                    Math.abs(this.boxScale.z) * 0.5
-                );
-                setAxes(this.boxQuaternion, this.boxAxes);
+            if (parts.trunk && !parts.trunk.isEmpty() && this.intersectsLocalBox(steps, parts.trunk, obstacleMatrix)) {
+                return true;
+            }
 
-                if (this.intersectsTreeBox(steps, this.boxCenter, this.boxAxes, this.boxHalfSize)) return true;
+            for (const foliageMatrix of parts.foliage ?? []) {
+                this.boxWorld.multiplyMatrices(obstacleMatrix, foliageMatrix);
+                if (this.intersectsLocalBox(steps, UNIT_BOX, this.boxWorld)) return true;
             }
         }
 
@@ -136,16 +119,27 @@ class TreeHitboxCollision {
         }
     }
 
-    intersectsTreeBox(steps, boxCenter, boxAxes, boxHalfSize) {
+    intersectsLocalBox(steps, localBox, matrix) {
+        matrix.decompose(this.boxCenter, this.boxQuaternion, this.boxScale);
+        if (this.boxScale.lengthSq() === 0) return false;
+        localBox.getCenter(this.boxCenter).applyMatrix4(matrix);
+        localBox.getSize(this.boxHalfSize).multiplyScalar(0.5).multiply(this.boxScale);
+        this.boxHalfSize.set(
+            Math.abs(this.boxHalfSize.x),
+            Math.abs(this.boxHalfSize.y),
+            Math.abs(this.boxHalfSize.z)
+        );
+        setAxes(this.boxQuaternion, this.boxAxes);
+
         for (let step = 0; step < steps; step++) {
             const sample = this.samples[step];
             if (intersectsOBB(
                 sample.center,
                 sample.axes,
                 sample.halfSize,
-                boxCenter,
-                boxAxes,
-                boxHalfSize,
+                this.boxCenter,
+                this.boxAxes,
+                this.boxHalfSize,
                 this.centerDelta,
                 this.satAxis
             )) return true;

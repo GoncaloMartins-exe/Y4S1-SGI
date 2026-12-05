@@ -18,7 +18,7 @@ import { SpatialIndex } from './spatial/SpatialIndex.js';
 import { scatteredTrees } from './spatial/TreeCollider.js';
 import { TreeHitboxCollision } from './spatial/TreeHitboxCollision.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
-import { Hitbox } from './spatial/Hitbox.js';
+import { Hitbox, computeLocalBox } from './spatial/Hitbox.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -358,7 +358,9 @@ class MyContents  {
             });
         }
         for (const { object } of this.shrubPlacements) index.addStatic(object.levels[0].object, 'shrub');
-        for (const { object } of this.rockPlacements) index.addStatic(object.levels[0].object, 'rock');
+        for (const { object } of this.rockPlacements) {
+            index.addStatic(object, 'rock', { hitboxParts: { box: computeLocalBox(object) } });
+        }
         for (const { object } of this.logPlacements) index.addStatic(object.levels[0].object, 'log');
 
         // mushrooms are inside other objects (log and a tree), each one is an entity of its own
