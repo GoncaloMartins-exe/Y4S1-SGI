@@ -17,6 +17,15 @@ export const TREE_DISTRIBUTION = Object.freeze({
     MIN_DISTANCE: 2
 });
 
+// Random shrub placements avoid tree trunks and each other, and are grouped
+// into the same spatial cell size used for tree LOD batches.
+export const SHRUB_DISTRIBUTION = Object.freeze({
+    COUNT: 350,
+    MIN_TREE_DISTANCE: 5,
+    MIN_DISTANCE: 3,
+    CHUNK_SIZE: 20
+});
+
 // L-System tree species
 export const TREE_SPECIES = Object.freeze({
     OAK: {

@@ -24,6 +24,7 @@ import {
     TERRAIN_CONSTANTS,
     TREE_SPECIES,
     TREE_DISTRIBUTION,
+    SHRUB_DISTRIBUTION,
     SHRUB_SPECIES,
     BAT_CONSTANTS,
     BAT_VARIANTS,
@@ -708,26 +709,49 @@ class MyContents  {
             [-0.25, 0,  0.30, 3.0,  0.05, 0.7]
         ]));
 
-        const shrubLayout = [
-            // [species, x, z, rotY, scale]
-            ["BUSH", -5.2, -4.0, 0.4, 1.2],   // near trees
-            ["BUSH",  2.2, -5.8, 1.9, 1.0],
-            ["BUSH",  6.3,  2.0, 3.1, 1.3],
-            ["FERN", -0.6,  6.6, 4.5, 1.0],
-            ["BUSH", -7.2,  0.8, 2.3, 1.1],
-            ["FERN", -4.3,  0.6, 5.0, 0.9],   // near rocks
-            ["FERN",  3.5,  3.1, 0.8, 0.8],
-            ["FERN", -1.6, -2.6, 2.7, 1.0]    // near log
-        ];
-
         this.shrubPlacements = [];
-        for (const [species, x, z, rotY, scale] of shrubLayout) {
+        const shrubChunks = new Map();
+        const shrubSpeciesNames = Object.keys(SHRUB_SPECIES);
+        const maxShrubAttempts = SHRUB_DISTRIBUTION.COUNT * 200;
+        const shrubHalfSize = this.terrain.terrainWidth / 2 - 8;
+        let placedShrubs = 0;
+        let shrubAttempts = 0;
+        while (placedShrubs < SHRUB_DISTRIBUTION.COUNT && shrubAttempts < maxShrubAttempts) {
+            shrubAttempts++;
+            const x = (random() * 2 - 1) * shrubHalfSize;
+            const z = (random() * 2 - 1) * shrubHalfSize;
+
+            // Preserve a clear central area and keep shrubs away from tree crowns.
+            if (Math.hypot(x, z) < 12) continue;
+            const nearTree = this.treePositions.some(({ x: treeX, z: treeZ }) =>
+                Math.hypot(x - treeX, z - treeZ) < SHRUB_DISTRIBUTION.MIN_TREE_DISTANCE
+            );
+            if (nearTree) continue;
+            const nearShrub = this.shrubPlacements.some(({ x: shrubX, z: shrubZ }) =>
+                Math.hypot(x - shrubX, z - shrubZ) < SHRUB_DISTRIBUTION.MIN_DISTANCE
+            );
+            if (nearShrub) continue;
+
+            const species = shrubSpeciesNames[Math.floor(random() * shrubSpeciesNames.length)];
+            const rotY = random() * Math.PI * 2;
+            const scale = 0.8 + random() * 0.6;
             const shrubLOD = this.createPlantLOD(SHRUB_SPECIES[species], random);
             this.terrain.placeObject(shrubLOD, x, z);
             shrubLOD.rotation.y = rotY;
             shrubLOD.scale.setScalar(scale);
             this.shrubPlacements.push({ object: shrubLOD, x, z });
-            this.vegetationGroup.add(shrubLOD);
+            const chunkX = Math.floor(x / SHRUB_DISTRIBUTION.CHUNK_SIZE);
+            const chunkZ = Math.floor(z / SHRUB_DISTRIBUTION.CHUNK_SIZE);
+            const chunkKey = `${chunkX}:${chunkZ}`;
+            let chunk = shrubChunks.get(chunkKey);
+            if (!chunk) {
+                chunk = new THREE.Group();
+                chunk.name = `shrub-chunk-${chunkX}-${chunkZ}`;
+                shrubChunks.set(chunkKey, chunk);
+                this.vegetationGroup.add(chunk);
+            }
+            chunk.add(shrubLOD);
+            placedShrubs++;
         }
     }
 
