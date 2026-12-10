@@ -1063,7 +1063,7 @@ class MyContents  {
             ...species,
             string,
             detail,
-            wind,
+            wind: wind && detail > 0.25,
             vines: Object.values(TREE_SPECIES).includes(species) && detail > 0.25,
             random: seededRandom(seed)
         });
@@ -1072,10 +1072,10 @@ class MyContents  {
         const lod = createLODObject(...levels, distances);
 
         for (const tree of levels) {
-            if (wind) {
+            if (tree.branches.material.uniforms?.uTime) {
                 this.windMaterials.push(tree.branches.material, tree.leaves.material);
             }
-            if (tree.vines) this.windMaterials.push(tree.vines.material);
+            if (tree.vines?.material.uniforms?.uTime) this.windMaterials.push(tree.vines.material);
         }
 
         this.lodObjects.push(lod);
@@ -1226,7 +1226,7 @@ class MyContents  {
         }
 
         for (const material of this.windMaterials) {
-            material.uniforms.uTime.value = this.time;
+            if (material.uniforms?.uTime) material.uniforms.uTime.value = this.time;
         }
     }
 
