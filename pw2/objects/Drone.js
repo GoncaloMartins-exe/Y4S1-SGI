@@ -253,10 +253,10 @@ class Drone extends THREE.Object3D {
 
         // lights (L key): a spotlight under the nose pointing to the front and down, and a led under each motor
         // the target is a child of the drone, so the spotlight follows it when it moves and turns
-        this.spotLight = new THREE.SpotLight(0xfff1d8, 0, 30, Math.PI / 7, 0.5, 1.5);
+        this.spotLight = new THREE.SpotLight(0xfff1d8, 0, 30, Math.PI / 5, 0.5, 1.5);
         this.spotLight.position.set(dimensions.body.width / 2, bodyBottomY, 0);
-        this.spotLight.target.position.set(dimensions.body.width / 2 + 6, bodyBottomY - 4, 0);
-        this.spotLightIntensity = 30;
+        this.spotLight.target.position.set(dimensions.body.width / 2 + 6, bodyBottomY - 1, 0);
+        this.spotLightIntensity = 40;
         this.add(this.spotLight);
         this.add(this.spotLight.target);
 
