@@ -1081,7 +1081,7 @@ class MyContents  {
     createPlantLOD(species, random, distances = LOD_DISTANCES) {
         const seed = Math.floor(random() * 1e9);
         const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
-        const wind = species === SHRUB_SPECIES.FERN;
+        const wind = Object.values(SHRUB_SPECIES).includes(species);
 
         const make = (detail) => new LSystemTree({
             ...species,
