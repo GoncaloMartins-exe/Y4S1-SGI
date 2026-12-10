@@ -36,6 +36,8 @@ import {
     OWL_CONSTANTS,
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
+    ROCK_DISTRIBUTION,
+    ROCK_LOD_DISTANCES,
     LOG_CONSTANTS,
     MUSHROOM_CONSTANTS,
     LOD_DISTANCES,
@@ -158,23 +160,7 @@ class MyContents  {
         // Ground Group _____________________________________________________________
         this.groundGroup = new THREE.Group();
 
-        const createRockLOD = () => createLODObject(
-            new Rock({
-                radius: ROCK_CONSTANTS.RADIUS,
-                texturePath: ROCK_CONSTANTS.TEXTURE_PATH,
-                detail: 2
-            }),
-            new Rock({
-                radius: ROCK_CONSTANTS.RADIUS,
-                texturePath: ROCK_CONSTANTS.TEXTURE_PATH,
-                detail: 1
-            }),
-            new Rock({
-                radius: ROCK_CONSTANTS.RADIUS,
-                texturePath: ROCK_CONSTANTS.TEXTURE_PATH,
-                detail: 0
-            })
-        );
+        const createRockLOD = () => this.createRockLOD();
 
         const rock1 = createRockLOD();
         rock1.rotation.y = 0.6;
@@ -192,8 +178,8 @@ class MyContents  {
             { object: rock2, x: 2.4, z: 2.0 },
             { object: rock3, x: -2.1, z: 2.3 }
         ];
-        for (const { object, x, z } of this.rockPlacements) {
-            this.terrain.placeObject(object, x, z);
+        for (const { object, x, z, offset = 0 } of this.rockPlacements) {
+            this.terrain.placeObject(object, x, z, offset);
         }
 
         const logOptions = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
@@ -753,6 +739,8 @@ class MyContents  {
             chunk.add(shrubLOD);
             placedShrubs++;
         }
+
+        this.createScatteredRocks(random);
     }
 
     // adds a tree to the batch corresponding to its species and cell
@@ -1023,8 +1011,8 @@ class MyContents  {
         }
 
         if (this.rockPlacements) {
-            for (const { object, x, z } of this.rockPlacements) {
-                this.terrain.placeObject(object, x, z);
+            for (const { object, x, z, offset = 0 } of this.rockPlacements) {
+                this.terrain.placeObject(object, x, z, offset);
             }
         }
 
@@ -1048,7 +1036,9 @@ class MyContents  {
     regenerateVegetation() {
         const removed = new Set();
 
-        for (const group of [this.forestGroup, this.vegetationGroup]) {
+        const generatedGroups = [this.forestGroup, this.vegetationGroup, this.scatteredRockGroup]
+            .filter(Boolean);
+        for (const group of generatedGroups) {
             group.traverse((object) => {
                 if (object.isLOD) removed.add(object);
                 if (object.isInstancedMesh) object.dispose();
@@ -1059,6 +1049,9 @@ class MyContents  {
             });
             group.clear();
         }
+        if (this.scatteredRockGroup) this.groundGroup.remove(this.scatteredRockGroup);
+        this.scatteredRockGroup = null;
+        this.rockPlacements = this.rockPlacements.filter(({ scattered }) => !scattered);
 
         this.lodObjects = this.lodObjects.filter((lod) => !removed.has(lod));
         this.windMaterials = [];
@@ -1070,6 +1063,70 @@ class MyContents  {
         // new trees and shrubs in the spatial index
         this.indexStaticObjects();
         if (this.hitbox?.visible) this.hitbox.build();
+    }
+
+    createRockLOD() {
+        return createLODObject(
+            new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH, detail: 2 }),
+            new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH, detail: 1 }),
+            new Rock({ radius: ROCK_CONSTANTS.RADIUS, texturePath: ROCK_CONSTANTS.TEXTURE_PATH, detail: 0 }),
+            ROCK_LOD_DISTANCES
+        );
+    }
+
+    createScatteredRocks(random) {
+        const rockChunks = new Map();
+        this.scatteredRockGroup = new THREE.Group();
+        this.scatteredRockGroup.name = 'scattered-rocks';
+        this.groundGroup.add(this.scatteredRockGroup);
+        const halfSize = this.terrain.terrainWidth / 2 - 8;
+        const maxAttempts = ROCK_DISTRIBUTION.COUNT * 250;
+        let placed = 0;
+        let attempts = 0;
+
+        while (placed < ROCK_DISTRIBUTION.COUNT && attempts < maxAttempts) {
+            attempts++;
+            const x = (random() * 2 - 1) * halfSize;
+            const z = (random() * 2 - 1) * halfSize;
+            if (Math.hypot(x, z) < ROCK_DISTRIBUTION.SAFE_ZONE_RADIUS) continue;
+
+            const nearTree = this.treePositions.some(({ x: treeX, z: treeZ }) =>
+                Math.hypot(x - treeX, z - treeZ) < ROCK_DISTRIBUTION.MIN_TREE_DISTANCE
+            );
+            if (nearTree) continue;
+            const nearShrub = this.shrubPlacements.some(({ x: shrubX, z: shrubZ }) =>
+                Math.hypot(x - shrubX, z - shrubZ) < ROCK_DISTRIBUTION.MIN_SHRUB_DISTANCE
+            );
+            if (nearShrub) continue;
+            const nearRock = this.rockPlacements.some(({ x: rockX, z: rockZ }) =>
+                Math.hypot(x - rockX, z - rockZ) < ROCK_DISTRIBUTION.MIN_ROCK_DISTANCE
+            );
+            if (nearRock) continue;
+
+            const object = this.createRockLOD();
+            const rotation = random() * Math.PI * 2;
+            const scale = 1.1 + random() * 0.9;
+            const offset = -ROCK_CONSTANTS.RADIUS * scale * 0.55;
+            object.name = `scattered-rock-${placed}`;
+            object.rotation.y = rotation;
+            object.scale.setScalar(scale);
+            this.terrain.placeObject(object, x, z, offset);
+            this.rockPlacements.push({ object, x, z, offset, scattered: true });
+            this.lodObjects.push(object);
+
+            const chunkX = Math.floor(x / ROCK_DISTRIBUTION.CHUNK_SIZE);
+            const chunkZ = Math.floor(z / ROCK_DISTRIBUTION.CHUNK_SIZE);
+            const key = `${chunkX}:${chunkZ}`;
+            let chunk = rockChunks.get(key);
+            if (!chunk) {
+                chunk = new THREE.Group();
+                chunk.name = `rock-chunk-${chunkX}-${chunkZ}`;
+                rockChunks.set(key, chunk);
+                this.scatteredRockGroup.add(chunk);
+            }
+            chunk.add(object);
+            placed++;
+        }
     }
 
     /**

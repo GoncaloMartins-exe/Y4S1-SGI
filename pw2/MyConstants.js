@@ -136,6 +136,15 @@ export const ROCK_CONSTANTS = Object.freeze({
     TEXTURE_PATH: "textures/rock.png"
 });
 
+export const ROCK_DISTRIBUTION = Object.freeze({
+    COUNT: 180,
+    SAFE_ZONE_RADIUS: 15,
+    MIN_TREE_DISTANCE: 4,
+    MIN_SHRUB_DISTANCE: 3,
+    MIN_ROCK_DISTANCE: 4,
+    CHUNK_SIZE: 20
+});
+
 export const MUSHROOM_CONSTANTS = Object.freeze({
     STEM_RADIUS: 0.05,
     STEM_HEIGHT: 0.3,
@@ -316,6 +325,12 @@ export const TREE_LOD_DISTANCES = Object.freeze({
     HIGH: 0,
     MEDIUM: 35,
     LOW: 65
+});
+
+export const ROCK_LOD_DISTANCES = Object.freeze({
+    HIGH: 0,
+    MEDIUM: 12,
+    LOW: 28
 });
 
 // ______Tree______

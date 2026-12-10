@@ -1,5 +1,55 @@
 import * as THREE from 'three';
 
+const geometryCache = new Map();
+const materialCache = new Map();
+
+function getRockGeometry(radius, detail) {
+    const key = `${radius}:${detail}`;
+    if (geometryCache.has(key)) return geometryCache.get(key);
+
+    const geometry = new THREE.IcosahedronGeometry(radius, detail);
+    const position = geometry.attributes.position;
+    const vertex = new THREE.Vector3();
+    let lowestY = Infinity;
+
+    for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i);
+        const angle = Math.atan2(vertex.z, vertex.x);
+        const variation = 0.88
+            + 0.10 * Math.sin(angle * 3.0 + vertex.y * 2.7)
+            + 0.06 * Math.cos(angle * 5.0 - vertex.y * 4.0);
+
+        vertex.x *= variation * 1.15;
+        vertex.z *= variation * 0.90;
+        vertex.y *= 0.72 + 0.06 * Math.sin(angle * 2.0);
+        if (vertex.y < -radius * 0.38) vertex.y = -radius * 0.38;
+        position.setXYZ(i, vertex.x, vertex.y, vertex.z);
+        lowestY = Math.min(lowestY, vertex.y);
+    }
+
+    for (let i = 0; i < position.count; i++) {
+        position.setY(i, position.getY(i) - lowestY);
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometryCache.set(key, geometry);
+    return geometry;
+}
+
+function getRockMaterial(texturePath) {
+    if (materialCache.has(texturePath)) return materialCache.get(texturePath);
+    const texture = new THREE.TextureLoader().load(texturePath);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    const material = new THREE.MeshPhongMaterial({
+        map: texture,
+        specular: '#111111',
+        shininess: 5
+    });
+    materialCache.set(texturePath, material);
+    return material;
+}
+
 class Rock extends THREE.Object3D {
 
     /**
@@ -14,48 +64,8 @@ class Rock extends THREE.Object3D {
 
         this.radius = radius;
 
-        // texture
-        const texture = new THREE.TextureLoader().load(texturePath);
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.RepeatWrapping;
-
-        this.material = new THREE.MeshPhongMaterial({
-            map: texture,
-            specular: "#111111",
-            shininess: 5
-        });
-
-        const geometry = new THREE.IcosahedronGeometry(this.radius, detail);
-        const position = geometry.attributes.position;
-        const vertex = new THREE.Vector3();
-        let lowestY = Infinity;
-
-        for (let i = 0; i < position.count; i++) {
-            vertex.fromBufferAttribute(position, i);
-
-            const angle = Math.atan2(vertex.z, vertex.x);
-            const variation = 0.88
-                + 0.10 * Math.sin(angle * 3.0 + vertex.y * 2.7)
-                + 0.06 * Math.cos(angle * 5.0 - vertex.y * 4.0);
-
-            vertex.x *= variation * 1.15;
-            vertex.z *= variation * 0.90;
-            vertex.y *= 0.72 + 0.06 * Math.sin(angle * 2.0);
-
-            if (vertex.y < -this.radius * 0.38) {
-                vertex.y = -this.radius * 0.38;
-            }
-
-            position.setXYZ(i, vertex.x, vertex.y, vertex.z);
-            lowestY = Math.min(lowestY, vertex.y);
-        }
-
-        // Move the bottom of the rock onto the local ground plane
-        for (let i = 0; i < position.count; i++) {
-            position.setY(i, position.getY(i) - lowestY);
-        }
-        position.needsUpdate = true;
-        geometry.computeVertexNormals();
+        this.material = getRockMaterial(texturePath);
+        const geometry = getRockGeometry(this.radius, detail);
 
         this.mesh = new THREE.Mesh(geometry, this.material);
         this.mesh.scale.set(1, 0.8, 1);
