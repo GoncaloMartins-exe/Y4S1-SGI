@@ -648,6 +648,7 @@ class MyContents  {
      */
     createVegetation() {
         const random = seededRandom(this.seed);
+        const oakTextures = this.loadOakTextures();
 
         const treeStands = {
             // [x, z, rotY, scale]
@@ -716,6 +717,7 @@ class MyContents  {
                 ...treeSpecies,
                 string,
                 detail,
+                ...(species === 'OAK' ? oakTextures : {}),
                 vines: detail > 0.25,
                 random: seededRandom(seed)
             }));
@@ -1189,11 +1191,13 @@ class MyContents  {
         const seed = Math.floor(random() * 1e9);
         const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
         const wind = Object.values(SHRUB_SPECIES).includes(species);
+        const oakTextures = species === TREE_SPECIES.OAK ? this.loadOakTextures() : {};
 
         const make = (detail) => new LSystemTree({
             ...species,
             string,
             detail,
+            ...oakTextures,
             wind: wind && detail > 0.25,
             vines: Object.values(TREE_SPECIES).includes(species) && detail > 0.25,
             random: seededRandom(seed)
@@ -1211,6 +1215,26 @@ class MyContents  {
 
         this.lodObjects.push(lod);
         return lod;
+    }
+
+    loadOakTextures() {
+        if (this.oakTextures) return this.oakTextures;
+
+        const loader = new THREE.TextureLoader();
+        const loadTexture = (path, repeatX, repeatY) => {
+            const texture = loader.load(path);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(repeatX, repeatY);
+            return texture;
+        };
+
+        this.oakTextures = {
+            barkMap: loadTexture('assets/oak-log.jpeg', 4, 1),
+            foliageMap: loadTexture('assets/oak-leaves.jpeg', 2, 2)
+        };
+        return this.oakTextures;
     }
 
     /**

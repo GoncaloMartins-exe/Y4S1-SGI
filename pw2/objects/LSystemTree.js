@@ -60,6 +60,8 @@ class LSystemTree extends THREE.Object3D {
         vineLength = 2,
         vineRadius = 0.025,
         vineColor = colorLeaf,
+        barkMap = null,
+        foliageMap = null,
         detail = 1,
         random = Math.random
     } = {}) {
@@ -102,7 +104,7 @@ class LSystemTree extends THREE.Object3D {
         branchGeometry.translate(0, 0.5, 0);
         const branchMaterial = wind
             ? createWindMaterial({ color: colorLog })
-            : new THREE.MeshPhongMaterial({ color: colorLog });
+            : new THREE.MeshPhongMaterial({ color: colorLog, map: barkMap, shininess: 0, specular: 0x000000 });
         this.branches = this.createInstances(branchGeometry, branchMaterial, data.branches);
 
         // 20 faces -> 8 faces -> 4 faces
@@ -111,7 +113,7 @@ class LSystemTree extends THREE.Object3D {
             : new THREE.TetrahedronGeometry(1);
         const leafMaterial = wind
             ? createWindMaterial()
-            : new THREE.MeshPhongMaterial({ flatShading: true });
+            : new THREE.MeshPhongMaterial({ flatShading: true, map: foliageMap, shininess: 0, specular: 0x000000 });
         this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
 
         if (vineData.matrices.length > 0) {
