@@ -23,7 +23,7 @@ class Terrain extends THREE.Object3D {
         this.heightmap = terrainLoader.load('assets/heightmap.png', (texture) => {
             this.prepareHeightData(texture.image);
         });
-        this.texture = terrainLoader.load('assets/heightmap_color.png');
+        this.texture = terrainLoader.load('assets/heightmap_color.jpg');
 
         this.terrainMaterial = new THREE.MeshStandardMaterial({
             map: this.texture,
@@ -81,6 +81,16 @@ class Terrain extends THREE.Object3D {
             }
         }
         this.terrainMesh = this.terrainChunks[0];
+    }
+
+    setDisplacementEnabled(enabled) {
+        this.terrainMaterial.displacementMap = enabled ? this.heightmap : null;
+        this.terrainMaterial.needsUpdate = true;
+    }
+
+    setAnisotropy(anisotropy) {
+        this.texture.anisotropy = anisotropy;
+        if (this.texture.image) this.texture.needsUpdate = true;
     }
 
     /**

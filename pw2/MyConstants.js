@@ -134,7 +134,7 @@ export const LOG_CONSTANTS = Object.freeze({
 
 export const ROCK_CONSTANTS = Object.freeze({
     RADIUS: 0.8,
-    TEXTURE_PATH: "textures/rock.png"
+    TEXTURE_PATH: "textures/rock.jpg"
 });
 
 export const ROCK_DISTRIBUTION = Object.freeze({

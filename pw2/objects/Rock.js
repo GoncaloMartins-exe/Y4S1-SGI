@@ -59,7 +59,7 @@ class Rock extends THREE.Object3D {
      * @param {string} options.texturePath      path to the rock texture
      * @param {number} options.detail           icosahedron subdivision level
      */
-    constructor({ radius = 0.5, texturePath = "textures/rock.png", detail = 2 } = {}) {
+    constructor({ radius = 0.5, texturePath = "textures/rock.jpg", detail = 2 } = {}) {
         super();
 
         this.radius = radius;
