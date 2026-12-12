@@ -8,6 +8,7 @@ const WIND_VERTEX_SHADER = `
     varying vec3 vColor;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    #include <fog_pars_vertex>
 
     void main() {
         vec4 instanceOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -53,7 +54,9 @@ const WIND_VERTEX_SHADER = `
         );
         vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * (normal / instanceScale));
         vWorldPosition = worldPosition.xyz;
-        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        vec4 mvPosition = viewMatrix * worldPosition;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
     }
 `;
 
@@ -69,6 +72,7 @@ const WIND_FRAGMENT_SHADER = `
     varying vec3 vColor;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    #include <fog_pars_fragment>
 
     void main() {
         vec3 normal = normalize(vNormal);
@@ -86,6 +90,7 @@ const WIND_FRAGMENT_SHADER = `
             * (uAmbientColor * uAmbientIntensity + uLightColor * diffuse * attenuation);
         gl_FragColor = vec4(color, 1.0);
 
+        #include <fog_fragment>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
     }
@@ -115,7 +120,7 @@ function createWindMaterial({
     lightDistance = 60
 } = {}) {
     return new THREE.ShaderMaterial({
-        uniforms: {
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
             uTime: { value: 0 },
             uWindStrength: { value: strength },
             uContinuousWind: { value: continuous ? 1 : 0 },
@@ -126,10 +131,11 @@ function createWindMaterial({
             uLightDistance: { value: lightDistance },
             uAmbientIntensity: { value: ambientIntensity },
             uBaseColor: { value: new THREE.Color(color) }
-        },
+        }]),
         vertexShader: WIND_VERTEX_SHADER,
         fragmentShader: WIND_FRAGMENT_SHADER,
         vertexColors: true,
+        fog: true,
         toneMapped: true
     });
 }

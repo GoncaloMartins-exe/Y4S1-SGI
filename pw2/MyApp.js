@@ -4,6 +4,7 @@ import { MyContents } from './MyContents.js';
 import { MyGuiInterface } from './MyGuiInterface.js';
 import { MyCameras } from './MyCameras.js';
 import Stats from 'three/addons/libs/stats.module.js'
+import { FOG_CONSTANTS } from './MyConstants.js';
 
 /**
  * This class contains the application object
@@ -31,7 +32,8 @@ class MyApp  {
                 
         // Create an empty scene
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color( 0x101010 );
+        this.scene.background = new THREE.Color(FOG_CONSTANTS.COLOR);
+        this.scene.fog = new THREE.Fog(FOG_CONSTANTS.COLOR, FOG_CONSTANTS.NEAR, FOG_CONSTANTS.FAR);
 
         this.stats = new Stats()
         this.stats.showPanel(1) // 0: fps, 1: ms, 2: mb, 3+: custom

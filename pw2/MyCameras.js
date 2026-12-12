@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DRONE_CAMERA_CONSTANTS } from './MyConstants.js';
+import { DRONE_CAMERA_CONSTANTS, FOG_CONSTANTS } from './MyConstants.js';
 
 // third person camera of the drone (it follows the drone piloted with W/S, A/D, I/J)
 const DRONE_TPS = 'Drone TPS';
@@ -26,16 +26,16 @@ class MyCameras {
     init() {
         const aspect = window.innerWidth / window.innerHeight;
 
-        const perspective = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        const perspective = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
         perspective.position.set(10, 15, 3);
         perspective.lookAt(this.initialLookAt);
         this.cameras['Perspective'] = perspective;
 
         // placed behind the drone when it becomes active
-        this.cameras[DRONE_TPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        this.cameras[DRONE_TPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
 
         // placed at the lens of the drone in every frame
-        this.cameras[DRONE_FPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        this.cameras[DRONE_FPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
 
         this.attachCameraKey();
     }

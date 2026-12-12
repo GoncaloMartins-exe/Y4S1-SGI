@@ -321,6 +321,13 @@ export const LOD_DISTANCES = Object.freeze({
     LOW: 40
 });
 
+export const FOG_CONSTANTS = Object.freeze({
+    COLOR: 0x000000,
+    NEAR: 40,
+    FAR: 110,
+    CAMERA_FAR: 150
+});
+
 export const TREE_LOD_DISTANCES = Object.freeze({
     HIGH: 0,
     MEDIUM: 35,
