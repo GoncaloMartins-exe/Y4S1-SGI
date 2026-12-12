@@ -89,6 +89,9 @@ class Tree extends THREE.Object3D {
         this.add(this.canopy2);
         this.add(this.branch);
         this.addHangingFoliage(canopyY, canopyRadius, canopyScaleXZ, canopyRadius2);
+        this.traverse((object) => {
+            if (object.isMesh) object.receiveShadow = true;
+        });
     }
 
     addHangingFoliage(canopyY, canopyRadius, canopyScaleXZ, canopyRadius2) {
@@ -174,6 +177,9 @@ class TreeLowPoly extends THREE.Object3D {
         );
 
         this.add(trunk, canopy1, canopy2);
+        this.traverse((object) => {
+            if (object.isMesh) object.receiveShadow = true;
+        });
     }
 }
 

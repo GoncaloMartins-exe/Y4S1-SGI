@@ -310,6 +310,7 @@ class LSystemTree extends THREE.Object3D {
         matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
         colors.forEach((color, i) => mesh.setColorAt(i, color));
         mesh.castShadow = true;
+        mesh.receiveShadow = true;
         this.add(mesh);
         return mesh;
     }

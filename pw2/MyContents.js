@@ -132,12 +132,14 @@ class MyContents  {
         this.moonLight.position.set(-40, 80, 30);
         this.moonLight.castShadow = true;
         this.moonLight.shadow.mapSize.set(2048, 2048);
-        this.moonLight.shadow.camera.left = -120;
-        this.moonLight.shadow.camera.right = 120;
-        this.moonLight.shadow.camera.top = 120;
-        this.moonLight.shadow.camera.bottom = -120;
-        this.moonLight.shadow.camera.near = 0.5;
-        this.moonLight.shadow.camera.far = 300;
+        this.moonLight.shadow.camera.left = -150;
+        this.moonLight.shadow.camera.right = 150;
+        this.moonLight.shadow.camera.top = 150;
+        this.moonLight.shadow.camera.bottom = -150;
+        this.moonLight.shadow.camera.near = 1;
+        this.moonLight.shadow.camera.far = 220;
+        this.moonLight.shadow.camera.updateProjectionMatrix();
+        this.moonLight.shadow.bias = -0.00015;
         this.app.scene.add(this.moonLight);
         this.app.scene.add(this.moonLight.target);
 
