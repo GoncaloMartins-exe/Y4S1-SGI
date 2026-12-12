@@ -63,13 +63,17 @@ class Hitbox {
         // Drone
         this.addFixedBox(this.contents.drone, HITBOX_CONSTANTS.COLORS.drone);
 
-        // Árvores centrais (divididas), bushes (caixa simples), log, rocks, owl e bats
+        // Árvores centrais, troncos, rocks, owl e bats; arbustos são tratados folha a folha abaixo.
         for (const root of this.collectRoots()) {
             if (this.isTreeLOD(root)) {
                 this.addTreeBoxes(root);
             } else {
                 this.addBox(root);
             }
+        }
+
+        for (const { object } of this.contents.shrubPlacements ?? []) {
+            this.addShrubFoliageBoxes(object);
         }
 
         // Árvores distantes (~800): tronco + múltiplas caixas de ramos/folhagem por cada árvore
@@ -98,7 +102,7 @@ class Hitbox {
         if (this.contents.owl) roots.push(this.contents.owl);
         roots.push(...(this.contents.bats ?? []), ...(this.contents.flockBats ?? []));
 
-        for (const group of [this.contents.forestGroup, this.contents.vegetationGroup, this.contents.groundGroup]) {
+        for (const group of [this.contents.forestGroup, this.contents.groundGroup]) {
             if (!group) continue;
             group.traverse((object) => {
                 if (object.isLOD && !object.userData.treeEntries) roots.push(object);
@@ -137,12 +141,29 @@ class Hitbox {
     }
 
     /**
-      * adds one trunk box and one oriented box per foliage instance
+     * Adds one visual hitbox for each leaf in a shrub.
+     * @param {THREE.LOD} shrubLOD
+     */
+    addShrubFoliageBoxes(shrubLOD) {
+        const shrub = shrubLOD.levels?.[0]?.object;
+        if (!(shrub instanceof LSystemTree)) return;
+
+        const { foliage } = shrub.getHitboxParts();
+        for (const matrix of foliage) {
+            const lines = this.makeLines(HITBOX_CONSTANTS.COLORS.bush);
+            matrix.decompose(lines.position, lines.quaternion, lines.scale);
+            shrubLOD.add(lines);
+            this.objects.push(lines);
+        }
+    }
+
+    /**
+        * adds trunk, branch and individual foliage hitboxes
      * @param {THREE.LOD} treeLOD
      */
     addTreeBoxes(treeLOD) {
         const treeModel = treeLOD.levels[0].object;
-        const { trunk, foliage } = treeModel.getHitboxParts();
+        const { trunk, branches, foliage } = treeModel.getHitboxParts();
         const c = HITBOX_CONSTANTS.COLORS;
 
         if (!trunk.isEmpty()) {
@@ -151,6 +172,13 @@ class Hitbox {
             trunk.getSize(trunkLines.scale);
             treeLOD.add(trunkLines);
             this.objects.push(trunkLines);
+        }
+
+        for (const matrix of branches) {
+            const lines = this.makeLines(c.treeBranch ?? c.treeTrunk ?? c.tree);
+            matrix.decompose(lines.position, lines.quaternion, lines.scale);
+            treeLOD.add(lines);
+            this.objects.push(lines);
         }
 
         for (const matrix of foliage) {
@@ -162,7 +190,7 @@ class Hitbox {
     }
 
     /**
-      * adds trunk and individual foliage hitboxes for every instanced tree
+        * adds trunk, branch and individual foliage hitboxes for every instanced tree
      */
     addBatchedTrees() {
         const batches = this.contents.treeBatches;
@@ -179,6 +207,7 @@ class Hitbox {
         }
 
         const trunkPositions = [];
+        const branchPositions = [];
         const foliagePositions = [];
 
         const treePos = new THREE.Vector3();
@@ -212,8 +241,16 @@ class Hitbox {
             treeScale.setScalar(tree.scale);
             treeMatrix.compose(treePos, treeQuat, treeScale);
 
-            const { trunk, foliage } = tree.hitboxParts;
+            const { trunk, branches, foliage } = tree.hitboxParts;
             appendBoxEdges(trunk, trunkPositions);
+            for (const matrix of branches ?? []) {
+                worldBoxMatrix.multiplyMatrices(treeMatrix, matrix);
+                for (let i = 0; i < UNIT_BOX_EDGES.length; i += 3) {
+                    vertex.set(UNIT_BOX_EDGES[i], UNIT_BOX_EDGES[i + 1], UNIT_BOX_EDGES[i + 2]);
+                    vertex.applyMatrix4(worldBoxMatrix);
+                    branchPositions.push(vertex.x, vertex.y, vertex.z);
+                }
+            }
             for (const matrix of foliage) {
                 worldBoxMatrix.multiplyMatrices(treeMatrix, matrix);
                 for (let i = 0; i < UNIT_BOX_EDGES.length; i += 3) {
@@ -235,6 +272,7 @@ class Hitbox {
         };
 
         addMergedLines(trunkPositions, c.treeTrunk ?? c.tree);
+        addMergedLines(branchPositions, c.treeBranch ?? c.treeTrunk ?? c.tree);
         addMergedLines(foliagePositions, c.tree);
     }
 

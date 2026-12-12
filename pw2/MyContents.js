@@ -346,7 +346,7 @@ class MyContents  {
         }
         for (const { object } of this.shrubPlacements) {
             const shrub = object.levels[0].object;
-            index.addStatic(shrub, 'shrub', { hitboxParts: { box: computeLocalBox(shrub) } });
+            index.addStatic(shrub, 'shrub', { hitboxParts: { foliage: shrub.getHitboxParts().foliage } });
         }
         for (const { object } of this.rockPlacements) {
             index.addStatic(object, 'rock', { hitboxParts: { box: computeLocalBox(object) } });
@@ -1265,7 +1265,7 @@ class MyContents  {
                 this.drone.scale
             );
 
-            if (collision === 'trunk') {
+            if (collision === 'trunk' || collision === 'branch') {
                 this.drone.position.copy(previousPosition);
                 this.drone.quaternion.copy(previousQuaternion);
                 if (!this.dronePatrolEnabled) {

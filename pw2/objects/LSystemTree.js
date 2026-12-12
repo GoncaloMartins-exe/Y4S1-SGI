@@ -351,24 +351,35 @@ class LSystemTree extends THREE.Object3D {
     }
 
     /**
-     * Computes hitbox data for the main trunk and each foliage instance.
-     * Branches and vines are intentionally excluded; foliage boxes preserve
-     * each leaf's orientation and exact geometry bounds.
-     * @returns {{ trunk: THREE.Box3, foliage: THREE.Matrix4[] }}
+     * Computes hitbox data for the trunk, branches and each foliage instance.
+     * Branch and foliage boxes preserve their orientation and geometry bounds.
+     * @returns {{ trunk: THREE.Box3, branches: THREE.Matrix4[], foliage: THREE.Matrix4[] }}
      */
     getHitboxParts() {
         const trunk = new THREE.Box3();
         const instanceBox = new THREE.Box3();
+        const branches = [];
         const foliage = [];
 
         this.branches.geometry.computeBoundingBox();
         const branchGeoBox = this.branches.geometry.boundingBox;
+        const branchCenter = new THREE.Vector3();
+        const branchSize = new THREE.Vector3();
+        const branchBounds = new THREE.Matrix4();
+        const identityQuaternion = new THREE.Quaternion();
         for (let i = 0; i < this.hitboxData.branches.length; i++) {
             const matrix = this.hitboxData.branches[i];
             const depth = this.hitboxData.branchDepths[i];
-            if (depth !== 0) continue;
-            instanceBox.copy(branchGeoBox).applyMatrix4(matrix);
-            trunk.union(instanceBox);
+            if (depth === 0) {
+                instanceBox.copy(branchGeoBox).applyMatrix4(matrix);
+                trunk.union(instanceBox);
+                continue;
+            }
+
+            branchGeoBox.getCenter(branchCenter);
+            branchGeoBox.getSize(branchSize);
+            branchBounds.compose(branchCenter, identityQuaternion, branchSize);
+            branches.push(matrix.clone().multiply(branchBounds));
         }
 
         this.leaves.geometry.computeBoundingBox();
@@ -376,7 +387,6 @@ class LSystemTree extends THREE.Object3D {
         const leafCenter = new THREE.Vector3();
         const leafSize = new THREE.Vector3();
         const leafBoundsMatrix = new THREE.Matrix4();
-        const identityQuaternion = new THREE.Quaternion();
         leafGeoBox.getCenter(leafCenter);
         leafGeoBox.getSize(leafSize);
         leafBoundsMatrix.compose(leafCenter, identityQuaternion, leafSize);
@@ -384,7 +394,7 @@ class LSystemTree extends THREE.Object3D {
             foliage.push(this.hitboxData.leaves[i].clone().multiply(leafBoundsMatrix));
         }
 
-        return { trunk, foliage };
+        return { trunk, branches, foliage };
     }
 }
 
