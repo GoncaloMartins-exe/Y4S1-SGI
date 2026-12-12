@@ -87,6 +87,21 @@ class DroneController {
         this.drone.speed = 0;
         this.verticalSpeed = 0;
         this.yawRate = 0;
+        this.collisionSlowdown = false;
+    }
+
+    /**
+     * Applies or clears the speed limit used while moving through vegetation.
+     * @param {boolean} active
+     */
+    setCollisionSlowdown(active) {
+        this.collisionSlowdown = active;
+        if (!active) return;
+
+        const maxSpeed = 2 * Math.abs(this.params.moveSpeed) / 3;
+        const maxVerticalSpeed = maxSpeed * this.options.verticalSpeedRatio;
+        this.drone.speed = THREE.MathUtils.clamp(this.drone.speed, -maxSpeed, maxSpeed);
+        this.verticalSpeed = THREE.MathUtils.clamp(this.verticalSpeed, -maxVerticalSpeed, maxVerticalSpeed);
     }
 
     /**
@@ -95,7 +110,8 @@ class DroneController {
     update(delta) {
         const { moveSpeed } = this.params;
         const rotationSpeed = THREE.MathUtils.degToRad(this.params.rotationSpeed);
-        const verticalSpeed = moveSpeed * this.options.verticalSpeedRatio;
+        const speedLimit = this.collisionSlowdown ? 2 * Math.abs(moveSpeed) / 3 : Math.abs(moveSpeed);
+        const verticalSpeed = speedLimit * this.options.verticalSpeedRatio;
 
         // -1, 0 or 1 for each pair of keys
         const forward = this.axis('KeyW', 'KeyS');
@@ -104,7 +120,7 @@ class DroneController {
 
         // smooth acceleration and braking towards the speed asked by the keys
         const smoothing = 1 - Math.exp(-delta / this.options.accelerationTime);
-        this.drone.speed = THREE.MathUtils.lerp(this.drone.speed, forward * moveSpeed, smoothing);
+        this.drone.speed = THREE.MathUtils.lerp(this.drone.speed, forward * Math.sign(moveSpeed) * speedLimit, smoothing);
         this.verticalSpeed = THREE.MathUtils.lerp(this.verticalSpeed, lift * verticalSpeed, smoothing);
         this.yawRate = THREE.MathUtils.lerp(this.yawRate, turn * rotationSpeed, smoothing);
 

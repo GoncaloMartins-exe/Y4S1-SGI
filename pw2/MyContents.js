@@ -344,7 +344,10 @@ class MyContents  {
                 hitboxParts: object.userData.tree?.hitboxParts ?? null
             });
         }
-        for (const { object } of this.shrubPlacements) index.addStatic(object.levels[0].object, 'shrub');
+        for (const { object } of this.shrubPlacements) {
+            const shrub = object.levels[0].object;
+            index.addStatic(shrub, 'shrub', { hitboxParts: { box: computeLocalBox(shrub) } });
+        }
         for (const { object } of this.rockPlacements) {
             index.addStatic(object, 'rock', { hitboxParts: { box: computeLocalBox(object) } });
         }
@@ -1254,18 +1257,22 @@ class MyContents  {
             if (this.dronePatrolEnabled) this.updateKeyframeFlight(this.dronePatrol, this.drone, animationDelta);
             else this.droneController.update(delta);
 
-            if (this.treeHitboxCollision?.intersectsMotion(
+            const collision = this.treeHitboxCollision?.intersectsMotion(
                 previousPosition,
                 this.drone.position,
                 previousQuaternion,
                 this.drone.quaternion,
                 this.drone.scale
-            )) {
+            );
+
+            if (collision === 'trunk') {
                 this.drone.position.copy(previousPosition);
                 this.drone.quaternion.copy(previousQuaternion);
                 if (!this.dronePatrolEnabled) {
                     this.droneController.takeControl();
                 }
+            } else if (!this.dronePatrolEnabled) {
+                this.droneController.setCollisionSlowdown(collision === 'soft');
             }
 
             this.drone.update(animationDelta);
