@@ -42,7 +42,8 @@ export const TREE_SPECIES = Object.freeze({
         length: 0.55, lengthVariance: 0.25, lengthDecay: 0.8,
         radius: 0.16, radiusDecay: 0.65, trunkTaper: 0.99, trunkCurve: 0.07, droop: -0.05,
         leafSize: 0.35, leafVariance: 0.4,
-        colorLog: "#5a3d1e", colorLeaf: "#2f5a1e", colorVariance: 0.05
+        colorLog: "#5a3d1e", colorLeaf: "#2f5a1e", colorVariance: 0.05,
+        vineColor: "#1f2b19"
     },
     PINE: {
         axiom: "FFFAL",

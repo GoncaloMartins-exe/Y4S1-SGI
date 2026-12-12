@@ -98,6 +98,8 @@ class MyContents  {
 
         this.wireframe = false
         this.seed = 1
+        this.oakBumpMapEnabled = false;
+        this.oakMipmapsEnabled = true;
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -717,7 +719,7 @@ class MyContents  {
                 ...treeSpecies,
                 string,
                 detail,
-                ...(species === 'OAK' ? oakTextures : {}),
+                ...(species === 'OAK' ? { ...oakTextures, bumpMapEnabled: this.oakBumpMapEnabled } : {}),
                 vines: detail > 0.25,
                 random: seededRandom(seed)
             }));
@@ -1198,6 +1200,7 @@ class MyContents  {
             string,
             detail,
             ...oakTextures,
+            ...(species === TREE_SPECIES.OAK ? { bumpMapEnabled: this.oakBumpMapEnabled } : {}),
             wind: wind && detail > 0.25,
             vines: Object.values(TREE_SPECIES).includes(species) && detail > 0.25,
             random: seededRandom(seed)
@@ -1227,6 +1230,9 @@ class MyContents  {
             texture.wrapS = THREE.RepeatWrapping;
             texture.wrapT = THREE.RepeatWrapping;
             texture.repeat.set(repeatX, repeatY);
+            texture.generateMipmaps = true;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
             return texture;
         };
 
@@ -1235,6 +1241,32 @@ class MyContents  {
             foliageMap: loadTexture('assets/oak-leaves.jpeg', 2, 2)
         };
         return this.oakTextures;
+    }
+
+    setOakBumpMapEnabled(enabled) {
+        this.oakBumpMapEnabled = enabled;
+        const { barkMap } = this.loadOakTextures();
+        if (!this.forestGroup) return;
+
+        this.forestGroup.traverse((object) => {
+            if (!object.isMesh) return;
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            for (const material of materials) {
+                if (material.map !== barkMap) continue;
+                material.bumpMap = enabled ? barkMap : null;
+                material.needsUpdate = true;
+            }
+        });
+    }
+
+    setOakMipmapsEnabled(enabled) {
+        this.oakMipmapsEnabled = enabled;
+        const { barkMap, foliageMap } = this.loadOakTextures();
+        for (const texture of [barkMap, foliageMap]) {
+            texture.minFilter = enabled ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+            texture.generateMipmaps = enabled;
+            texture.needsUpdate = true;
+        }
     }
 
     /**

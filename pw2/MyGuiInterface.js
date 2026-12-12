@@ -56,6 +56,15 @@ class MyGuiInterface  {
             .onChange((value) => this.contents.hitbox.setVisible(value));
         sceneFolder.close();
 
+        const textureFolder = this.datgui.addFolder('Textures');
+        textureFolder.add(this.contents, 'oakBumpMapEnabled')
+            .name('Bump Map (Trunk of Oak Trees)')
+            .onChange((enabled) => this.contents.setOakBumpMapEnabled(enabled));
+        textureFolder.add(this.contents, 'oakMipmapsEnabled')
+            .name('MIPMAPs (Oak Trees)')
+            .onChange((enabled) => this.contents.setOakMipmapsEnabled(enabled));
+        textureFolder.close();
+
         // adds a folder to generate the trees and shrubs again
         const vegetationFolder = this.datgui.addFolder('Vegetation')
         const seedController = vegetationFolder.add(this.contents, 'seed').step(1)
