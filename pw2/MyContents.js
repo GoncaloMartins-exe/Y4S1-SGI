@@ -117,6 +117,21 @@ class MyContents  {
         const ambientLight = new THREE.AmbientLight( 0x222222, 0.3 );
         this.app.scene.add( ambientLight );
 
+        // Cool directional moonlight provides the scene's main cast shadows.
+        this.moonLight = new THREE.DirectionalLight(0xb9ccff, 0.8);
+        this.moonLight.name = 'moonLight';
+        this.moonLight.position.set(-40, 80, 30);
+        this.moonLight.castShadow = true;
+        this.moonLight.shadow.mapSize.set(2048, 2048);
+        this.moonLight.shadow.camera.left = -120;
+        this.moonLight.shadow.camera.right = 120;
+        this.moonLight.shadow.camera.top = 120;
+        this.moonLight.shadow.camera.bottom = -120;
+        this.moonLight.shadow.camera.near = 0.5;
+        this.moonLight.shadow.camera.far = 300;
+        this.app.scene.add(this.moonLight);
+        this.app.scene.add(this.moonLight.target);
+
         this.terrain = new Terrain({
             width: TERRAIN_CONSTANTS.WIDTH,
             depth: TERRAIN_CONSTANTS.DEPTH,
