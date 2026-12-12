@@ -69,6 +69,9 @@ class MyGuiInterface  {
         textureFolder.add(this.contents, 'terrainAnisotropyEnabled')
             .name('Anisotropic Filtering (Forest Floor)')
             .onChange((enabled) => this.contents.setTerrainAnisotropyEnabled(enabled));
+        textureFolder.add(this.contents, 'waterVideoPlaying')
+            .name('Video Texture (Stream and Puddle)')
+            .onChange((playing) => this.contents.setWaterVideoPlaying(playing));
         textureFolder.close();
 
         // adds a folder to generate the trees and shrubs again

@@ -61,6 +61,7 @@
 | BVH / Brute Force Switch with the Times of Each Mode (GUI) | Luís Martins | 202304025 |
 | Flocking Neighbours through the BVH (bats, owl, drone and trees) | Luís Martins | 202304025 |
 | Picking with the BVH (mouse selection and highlight) | Luís Martins | 202304025 |
+| Video Texture: Stream and Puddle with Running Water (GUI) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
