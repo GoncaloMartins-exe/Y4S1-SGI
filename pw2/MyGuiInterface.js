@@ -72,6 +72,9 @@ class MyGuiInterface  {
         textureFolder.add(this.contents, 'waterVideoPlaying')
             .name('Video Texture (Stream and Puddle)')
             .onChange((playing) => this.contents.setWaterVideoPlaying(playing));
+        textureFolder.add(this.contents, 'mushroomNoiseEnabled')
+            .name('Perlin Noise Shader (Mushrooms)')
+            .onChange((enabled) => this.contents.setMushroomNoiseEnabled(enabled));
         textureFolder.close();
 
         // adds a folder to generate the trees and shrubs again

@@ -9,6 +9,7 @@ import { AirborneParticles } from './objects/AirborneParticles.js';
 import { Drone } from './objects/Drone.js';
 import { Owl } from './objects/Owl.js';
 import { Mushroom } from './objects/Mushroom.js';
+import { setMushroomNoiseTime, setMushroomNoiseEnabled } from './objects/MushroomNoise.js';
 import { Stream, Puddle, createWaterVideoTexture, createWaterMaterial } from './objects/Water.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
@@ -104,6 +105,7 @@ class MyContents  {
         this.terrainDisplacementEnabled = true;
         this.terrainAnisotropyEnabled = true;
         this.waterVideoPlaying = true;
+        this.mushroomNoiseEnabled = true;
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -1299,6 +1301,11 @@ class MyContents  {
         else video.pause();
     }
 
+    setMushroomNoiseEnabled(enabled) {
+        this.mushroomNoiseEnabled = enabled;
+        setMushroomNoiseEnabled(enabled);
+    }
+
     setTerrainDisplacementEnabled(enabled) {
         this.terrainDisplacementEnabled = enabled;
         this.terrain.setDisplacementEnabled(enabled);
@@ -1469,6 +1476,9 @@ class MyContents  {
         for (const material of this.windMaterials) {
             if (material.uniforms?.uTime) material.uniforms.uTime.value = this.time;
         }
+
+        // the glow of the mushrooms follows the animation time (it stops when it is paused)
+        setMushroomNoiseTime(this.time);
     }
 
     updateLODs(camera) {

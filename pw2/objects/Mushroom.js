@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyMushroomNoise } from './MushroomNoise.js';
 
 // Placeholder: cylinder stem + half sphere cap
 class Mushroom extends THREE.Object3D {
@@ -35,6 +36,10 @@ class Mushroom extends THREE.Object3D {
         this.cap.scale.y = 0.6;
         this.cap.position.y = this.stemHeight;
         this.cap.castShadow = true;
+
+        // perlin noise: color, spots, glow and distortion on the cap, only color and glow on the stem
+        applyMushroomNoise(this.capMaterial, true);
+        applyMushroomNoise(this.stemMaterial, false);
 
         this.add(this.stem);
         this.add(this.cap);
