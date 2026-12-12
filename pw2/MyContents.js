@@ -165,6 +165,7 @@ class MyContents  {
         this.createDronePatrol();
         this.createDroneController();
         this.attachDroneLightsKey();
+        this.attachHitboxKey();
         this.createOwl();
 
         const terrainSize = { width: this.terrain.terrainWidth, height: this.terrain.terrainWidth };
@@ -564,6 +565,18 @@ class MyContents  {
             if (event.code !== 'KeyL' || event.repeat) return;
             if (event.target instanceof HTMLInputElement && event.target.type === 'text') return;
             this.drone.toggleLights();
+        });
+    }
+
+    /**
+     * H: toggles hitboxes visibility (and updates the scene checkbox)
+     */
+    attachHitboxKey() {
+        window.addEventListener('keydown', (event) => {
+            if (event.code !== 'KeyH' || event.repeat) return;
+            if (event.target instanceof HTMLInputElement && event.target.type === 'text') return;
+            const newValue = !this.hitbox.visible;
+            this.hitbox.setVisible(newValue);
         });
     }
 

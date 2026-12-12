@@ -52,6 +52,7 @@ class MyGuiInterface  {
             .onChange((value) => this.contents.setWireframe(value));
         sceneFolder.add(this.contents.hitbox, 'visible')
             .name("hitboxes")
+            .listen()
             .onChange((value) => this.contents.hitbox.setVisible(value));
         sceneFolder.close();
 
