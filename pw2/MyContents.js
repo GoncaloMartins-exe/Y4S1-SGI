@@ -100,6 +100,8 @@ class MyContents  {
         this.seed = 1
         this.oakBumpMapEnabled = false;
         this.oakMipmapsEnabled = true;
+        this.terrainDisplacementEnabled = true;
+        this.terrainAnisotropyEnabled = true;
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -153,6 +155,7 @@ class MyContents  {
         this.app.cameraManager.setTerrain(this.terrain);
         this.terrain.onHeightmapReady = () => this.updateTerrainObjectPositions();
         this.app.scene.add(this.terrain);
+        this.setTerrainAnisotropyEnabled(this.terrainAnisotropyEnabled);
 
         this.drone = new Drone({ scale: 0.5 });
         this.dronePlacement = { x: 1, z: 1, offset: 2 };
@@ -650,7 +653,6 @@ class MyContents  {
      */
     createVegetation() {
         const random = seededRandom(this.seed);
-        const oakTextures = this.loadOakTextures();
 
         const treeStands = {
             // [x, z, rotY, scale]
@@ -719,7 +721,7 @@ class MyContents  {
                 ...treeSpecies,
                 string,
                 detail,
-                ...(species === 'OAK' ? { ...oakTextures, bumpMapEnabled: this.oakBumpMapEnabled } : {}),
+                ...this.treeTextures(treeSpecies),
                 vines: detail > 0.25,
                 random: seededRandom(seed)
             }));
@@ -1193,14 +1195,13 @@ class MyContents  {
         const seed = Math.floor(random() * 1e9);
         const string = new LSystem({ ...species, random: seededRandom(seed) }).generate();
         const wind = Object.values(SHRUB_SPECIES).includes(species);
-        const oakTextures = species === TREE_SPECIES.OAK ? this.loadOakTextures() : {};
+        const textures = this.treeTextures(species);
 
         const make = (detail) => new LSystemTree({
             ...species,
             string,
             detail,
-            ...oakTextures,
-            ...(species === TREE_SPECIES.OAK ? { bumpMapEnabled: this.oakBumpMapEnabled } : {}),
+            ...textures,
             wind: wind && detail > 0.25,
             vines: Object.values(TREE_SPECIES).includes(species) && detail > 0.25,
             random: seededRandom(seed)
@@ -1223,24 +1224,27 @@ class MyContents  {
     loadOakTextures() {
         if (this.oakTextures) return this.oakTextures;
 
-        const loader = new THREE.TextureLoader();
-        const loadTexture = (path, repeatX, repeatY) => {
-            const texture = loader.load(path);
-            texture.colorSpace = THREE.SRGBColorSpace;
-            texture.wrapS = THREE.RepeatWrapping;
-            texture.wrapT = THREE.RepeatWrapping;
-            texture.repeat.set(repeatX, repeatY);
-            texture.generateMipmaps = true;
-            texture.minFilter = THREE.LinearMipmapLinearFilter;
-            texture.magFilter = THREE.LinearFilter;
-            return texture;
-        };
-
         this.oakTextures = {
-            barkMap: loadTexture('assets/oak-log.jpeg', 4, 1),
-            foliageMap: loadTexture('assets/oak-leaves.jpeg', 2, 2)
+            barkMap: loadTreeTexture('assets/oak-log.jpeg', 4, 1),
+            foliageMap: loadTreeTexture('assets/oak-leaves.jpeg', 2, 2)
         };
         return this.oakTextures;
+    }
+
+    loadPineTextures() {
+        if (this.pineTextures) return this.pineTextures;
+
+        this.pineTextures = {
+            barkMap: loadTreeTexture('assets/pine-log.jpeg', 4, 1),
+            foliageMap: loadTreeTexture('assets/pine-leaves.jpeg', 2, 2)
+        };
+        return this.pineTextures;
+    }
+
+    treeTextures(species) {
+        if (species === TREE_SPECIES.OAK) return { ...this.loadOakTextures(), bumpMapEnabled: this.oakBumpMapEnabled };
+        if (species === TREE_SPECIES.PINE) return this.loadPineTextures();
+        return {};
     }
 
     setOakBumpMapEnabled(enabled) {
@@ -1257,6 +1261,16 @@ class MyContents  {
                 material.needsUpdate = true;
             }
         });
+    }
+
+    setTerrainDisplacementEnabled(enabled) {
+        this.terrainDisplacementEnabled = enabled;
+        this.terrain.setDisplacementEnabled(enabled);
+    }
+
+    setTerrainAnisotropyEnabled(enabled) {
+        this.terrainAnisotropyEnabled = enabled;
+        this.terrain.setAnisotropy(enabled ? this.app.renderer.capabilities.getMaxAnisotropy() : 1);
     }
 
     setOakMipmapsEnabled(enabled) {
@@ -1495,6 +1509,20 @@ class MyContents  {
 
 }
 
+
+const treeTextureLoader = new THREE.TextureLoader();
+
+function loadTreeTexture(path, repeatX, repeatY) {
+    const texture = treeTextureLoader.load(path);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeatX, repeatY);
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    return texture;
+}
 
 function disposeObject(root) {
     root.traverse((object) => {

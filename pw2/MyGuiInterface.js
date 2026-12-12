@@ -63,6 +63,12 @@ class MyGuiInterface  {
         textureFolder.add(this.contents, 'oakMipmapsEnabled')
             .name('MIPMAPs (Oak Trees)')
             .onChange((enabled) => this.contents.setOakMipmapsEnabled(enabled));
+        textureFolder.add(this.contents, 'terrainDisplacementEnabled')
+            .name('Displacement Map (Terrain)')
+            .onChange((enabled) => this.contents.setTerrainDisplacementEnabled(enabled));
+        textureFolder.add(this.contents, 'terrainAnisotropyEnabled')
+            .name('Anisotropic Filtering (Forest Floor)')
+            .onChange((enabled) => this.contents.setTerrainAnisotropyEnabled(enabled));
         textureFolder.close();
 
         // adds a folder to generate the trees and shrubs again
