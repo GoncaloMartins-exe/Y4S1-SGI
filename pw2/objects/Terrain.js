@@ -15,9 +15,6 @@ class Terrain extends THREE.Object3D {
 
         const terrainLoader = new THREE.TextureLoader();
 
-        const ambientLight = new THREE.AmbientLight( 0x222222, 0.15 );
-        this.add(ambientLight);
-
         this.heightmapReady = false;
         this.heightData = null;
         this.heightmap = terrainLoader.load('assets/heightmap.png', (texture) => {

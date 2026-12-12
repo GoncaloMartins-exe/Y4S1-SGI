@@ -19,6 +19,7 @@ import { scatteredTrees } from './spatial/TreeCollider.js';
 import { TreeHitboxCollision } from './spatial/TreeHitboxCollision.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
 import { Hitbox, computeLocalBox } from './spatial/Hitbox.js';
+import { SceneLighting } from './lighting/SceneLighting.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -116,36 +117,7 @@ class MyContents  {
      */
     init() {
 
-        // add a point light on top of the model
-        const pointLight = new THREE.PointLight( 0xffffff, 500, 60 );
-        pointLight.position.set( 0, 14, 0 );
-        this.app.scene.add( pointLight );
-
-        // add a point light helper for the previous point light
-        const sphereSize = 0.5;
-        const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        this.app.scene.add( pointLightHelper );
-
-        // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0x222222, 0.3 );
-        this.app.scene.add( ambientLight );
-
-        // Cool directional moonlight provides the scene's main cast shadows.
-        this.moonLight = new THREE.DirectionalLight(0xb9ccff, 0.8);
-        this.moonLight.name = 'moonLight';
-        this.moonLight.position.set(-40, 80, 30);
-        this.moonLight.castShadow = true;
-        this.moonLight.shadow.mapSize.set(2048, 2048);
-        this.moonLight.shadow.camera.left = -150;
-        this.moonLight.shadow.camera.right = 150;
-        this.moonLight.shadow.camera.top = 150;
-        this.moonLight.shadow.camera.bottom = -150;
-        this.moonLight.shadow.camera.near = 1;
-        this.moonLight.shadow.camera.far = 220;
-        this.moonLight.shadow.camera.updateProjectionMatrix();
-        this.moonLight.shadow.bias = -0.00015;
-        this.app.scene.add(this.moonLight);
-        this.app.scene.add(this.moonLight.target);
+        this.lighting = new SceneLighting(this.app.scene);
 
         this.terrain = new Terrain({
             width: TERRAIN_CONSTANTS.WIDTH,

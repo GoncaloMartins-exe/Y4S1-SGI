@@ -313,6 +313,11 @@ class Drone extends THREE.Object3D {
         this.setLights(!this.lightsOn);
     }
 
+    addGui(gui) {
+        const folder = gui.addFolder('Drone lights');
+        folder.close();
+    }
+
     /**
      * Rotates the propellers using elapsed time in seconds.
      * @param {number} delta seconds since the previous frame

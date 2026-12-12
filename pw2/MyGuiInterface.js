@@ -1,6 +1,7 @@
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 import { MyApp } from './MyApp.js';
 import { MyContents } from './MyContents.js';
+import { addShadowGui } from './lighting/ShadowConfig.js';
 
 /**
     This class customizes the gui interface for the app
@@ -55,6 +56,10 @@ class MyGuiInterface  {
             .listen()
             .onChange((value) => this.contents.hitbox.setVisible(value));
         sceneFolder.close();
+
+        this.contents.lighting.addGui(this.datgui)
+        addShadowGui(this.datgui, this.contents.lighting.moonLight)
+        this.contents.drone.addGui(this.datgui)
 
         const textureFolder = this.datgui.addFolder('Textures');
         textureFolder.add(this.contents, 'oakBumpMapEnabled')
