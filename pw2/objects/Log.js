@@ -39,6 +39,7 @@ class LogMidPoly extends THREE.Object3D {
         this.mesh = new THREE.Mesh(geometry, this.material);
         this.mesh.rotation.z = Math.PI / 2;
         this.mesh.position.y = this.radius;
+        this.mesh.castShadow = true;
 
         this.add(this.mesh);
     }
@@ -58,6 +59,7 @@ class LogLowPoly extends THREE.Object3D {
         this.mesh = new THREE.Mesh(geometry, this.material);
         this.mesh.rotation.z = Math.PI / 2;
         this.mesh.position.y = this.radius;
+        this.mesh.castShadow = true;
 
         this.add(this.mesh);
     }

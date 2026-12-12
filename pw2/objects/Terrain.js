@@ -74,6 +74,7 @@ class Terrain extends THREE.Object3D {
                 const mesh = new THREE.Mesh(geometry, this.terrainMaterial);
                 mesh.position.set(centerX, 0, centerZ);
                 mesh.rotation.x = -Math.PI / 2;
+                mesh.castShadow = true;
                 mesh.receiveShadow = true;
                 this.terrainChunks.push(mesh);
                 this.add(mesh);

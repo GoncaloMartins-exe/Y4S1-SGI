@@ -45,6 +45,15 @@ import {
     PICKING_CONSTANTS
 } from './MyConstants.js';
 
+const lodShadowFrustum = new THREE.Frustum();
+const lodShadowProjection = new THREE.Matrix4();
+const lodShadowBounds = new THREE.Box3();
+const lodShadowTreeMatrix = new THREE.Matrix4();
+const lodShadowTreePosition = new THREE.Vector3();
+const lodShadowTreeScale = new THREE.Vector3();
+const lodShadowTreeRotation = new THREE.Quaternion();
+const lodShadowYAxis = new THREE.Vector3(0, 1, 0);
+
 /**
  *  This class contains the contents of out application
  */
@@ -773,6 +782,7 @@ class MyContents  {
                 species,
                 models,
                 hitboxParts: models[0].getHitboxParts(),
+                shadowBounds: computeLocalBox(models[0]),
                 centerX: (cellX + 0.5) * cellSize,
                 centerZ: (cellZ + 0.5) * cellSize,
                 entries: []
@@ -803,6 +813,8 @@ class MyContents  {
             lod.name = `tree-lod-${key}`;
             lod.userData.treeEntries = batch.entries;
             lod.userData.centerY = centerY;
+            lod.userData.treeLocalBounds = batch.shadowBounds;
+            lod.userData.shadowVisibleTrees = new Set();
             this.treeLodRoots.push(lod);
             for (let level = 0; level < batch.models.length; level++) {
                 const model = batch.models[level];
@@ -834,6 +846,11 @@ class MyContents  {
                         mesh, entries, centerX: batch.centerX,
                         centerY, centerZ: batch.centerZ, lod
                     };
+                    if (level < 2) {
+                        treeBatch.shadowRestoreArray = new Float32Array(mesh.instanceMatrix.array.length);
+                        mesh.onBeforeShadow = () => this.filterTreeBatchShadowInstances(treeBatch);
+                        mesh.onAfterShadow = () => this.restoreTreeBatchShadowInstances(treeBatch);
+                    }
                     this.treeBatches.push(treeBatch);
                     this.updateTreeBatchMatrices(treeBatch);
                     if (kind === 'vines') this.windMaterials.push(mesh.material);
@@ -1337,6 +1354,72 @@ class MyContents  {
         if (!camera) return;
         camera.updateMatrixWorld(true);
         for (const lod of this.lodObjects) lod.update(camera);
+
+        // Only the two nearest LODs may cast, and only if they are in the view camera.
+        lodShadowProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        lodShadowFrustum.setFromProjectionMatrix(lodShadowProjection);
+        for (const lod of this.lodObjects) {
+            lod.updateWorldMatrix(true, false);
+
+            const treeEntries = lod.userData.treeEntries;
+            const visibleTrees = lod.userData.shadowVisibleTrees;
+            if (treeEntries && visibleTrees) {
+                visibleTrees.clear();
+                for (const tree of treeEntries) {
+                    lodShadowTreePosition.set(tree.x, this.terrain.getHeightAt(tree.x, tree.z), tree.z);
+                    lodShadowTreeRotation.setFromAxisAngle(lodShadowYAxis, tree.rotation);
+                    lodShadowTreeScale.setScalar(tree.scale);
+                    lodShadowTreeMatrix.compose(lodShadowTreePosition, lodShadowTreeRotation, lodShadowTreeScale);
+                    lodShadowBounds.copy(lod.userData.treeLocalBounds).applyMatrix4(lodShadowTreeMatrix);
+                    if (lodShadowFrustum.intersectsBox(lodShadowBounds)) visibleTrees.add(tree);
+                }
+            }
+
+            for (let levelIndex = 0; levelIndex < lod.levels.length; levelIndex++) {
+                const level = lod.levels[levelIndex];
+                let castsShadow = levelIndex < 2 && level.object.visible;
+
+                if (castsShadow) {
+                    if (visibleTrees) {
+                        castsShadow = visibleTrees.size > 0;
+                    } else {
+                        lodShadowBounds.setFromObject(level.object);
+                        castsShadow = !lodShadowBounds.isEmpty() && lodShadowFrustum.intersectsBox(lodShadowBounds);
+                    }
+                }
+
+                level.object.traverse((object) => {
+                    if (object.isMesh) object.castShadow = castsShadow;
+                });
+            }
+        }
+    }
+
+    filterTreeBatchShadowInstances(batch) {
+        const visibleTrees = batch.lod.userData.shadowVisibleTrees;
+        const totalTrees = batch.lod.userData.treeEntries.length;
+        batch.shadowFiltered = false;
+        if (visibleTrees.size >= totalTrees) return;
+
+        const instanceMatrices = batch.mesh.instanceMatrix.array;
+        batch.shadowRestoreArray.set(instanceMatrices);
+        for (let i = 0; i < batch.entries.length; i++) {
+            if (!visibleTrees.has(batch.entries[i].tree)) {
+                const offset = i * 16;
+                instanceMatrices.fill(0, offset, offset + 16);
+                instanceMatrices[offset + 15] = 1;
+                batch.shadowFiltered = true;
+            }
+        }
+        if (batch.shadowFiltered) batch.mesh.instanceMatrix.needsUpdate = true;
+    }
+
+    restoreTreeBatchShadowInstances(batch) {
+        if (!batch.shadowFiltered) return;
+
+        batch.mesh.instanceMatrix.array.set(batch.shadowRestoreArray);
+        batch.mesh.instanceMatrix.needsUpdate = true;
+        batch.shadowFiltered = false;
     }
 
 }
