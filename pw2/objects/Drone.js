@@ -356,6 +356,43 @@ class Drone extends THREE.Object3D {
             );
         });
     }
+
+    /**
+     * Adds the drone lights controls to the given GUI folder.
+     * Creates a "Drone lights" subfolder inside the provided folder.
+     * @param {GUI} folder - The parent GUI folder (should be the "Drone" folder)
+     */
+    addGui(folder) {
+        const lightsFolder = folder.addFolder('Drone lights');
+
+        const params = {
+            spotColor: this.spotLight.color.getHex(),
+            spotDecay: this.spotLight.decay,
+            spotDistance: this.spotLight.distance,
+            beaconFrequency: this.beaconFrequency,
+            beaconIntensity: this.beaconIntensity
+        };
+
+        lightsFolder.addColor(params, 'spotColor')
+            .name('Spot color')
+            .onChange((value) => this.spotLight.color.setHex(value));
+
+        lightsFolder.add(params, 'spotDecay', 1, 3, 0.1)
+            .name('Spot decay')
+            .onChange((value) => { this.spotLight.decay = value; });
+
+        lightsFolder.add(params, 'spotDistance', 5, 40, 1)
+            .name('Spot distance')
+            .onChange((value) => { this.spotLight.distance = value; });
+
+        lightsFolder.add(params, 'beaconFrequency', 0.5, 3, 0.1)
+            .name('Beacon frequency (Hz)')
+            .onChange((value) => { this.beaconFrequency = value; });
+
+        lightsFolder.add(params, 'beaconIntensity', 0, 50, 1)
+            .name('Beacon intensity')
+            .onChange((value) => { this.beaconIntensity = value; });
+    }
 }
 
 export { Drone };

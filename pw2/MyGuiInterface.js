@@ -43,6 +43,10 @@ class MyGuiInterface  {
         const droneFolder = this.datgui.addFolder('Drone')
         droneFolder.add(this.contents.droneControlParams, 'moveSpeed', 0.5, 20, 0.1).name("move speed")
         droneFolder.add(this.contents.droneControlParams, 'rotationSpeed', 10, 360, 1).name("rotation speed (°/s)")
+        
+        // Drone lights subfolder
+        this.contents.drone.addGui(droneFolder);
+        
         droneFolder.close()
 
         // adds a folder to switch between fill and wireframe
