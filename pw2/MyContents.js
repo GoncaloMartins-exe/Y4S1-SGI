@@ -9,6 +9,8 @@ import { AirborneParticles } from './objects/AirborneParticles.js';
 import { Drone } from './objects/Drone.js';
 import { Owl } from './objects/Owl.js';
 import { Mushroom } from './objects/Mushroom.js';
+import { setMushroomNoiseTime, setMushroomNoiseEnabled } from './objects/MushroomNoise.js';
+import { Stream, Puddle, createWaterVideoTexture, createWaterMaterial } from './objects/Water.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
 import { generateFlockPaths } from './animation/BatPaths.js';
 import { AvoidingFlock } from './animation/AvoidingFlock.js';
@@ -104,6 +106,8 @@ class MyContents  {
         this.oakMipmapsEnabled = true;
         this.terrainDisplacementEnabled = true;
         this.terrainAnisotropyEnabled = true;
+        this.waterVideoPlaying = true;
+        this.mushroomNoiseEnabled = true;
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -217,6 +221,8 @@ class MyContents  {
         this.groundGroup.add(rock1, rock2, rock3, logLOD);
         this.lodObjects.push(rock1, rock2, rock3, logLOD);
         this.app.scene.add(this.groundGroup);
+
+        this.createWater();
 
 
         // Vegetation Group _________________________________________________________
@@ -1045,6 +1051,10 @@ class MyContents  {
             }
         }
 
+        if (this.waterGroup) {
+            for (const water of this.waterGroup.children) water.placeOnTerrain(this.terrain);
+        }
+
         if (!this.logPlacements) return;
 
         for (const { object, x, z, offset = 0 } of this.logPlacements) {
@@ -1236,6 +1246,39 @@ class MyContents  {
         });
     }
 
+    /**
+     * stream and puddle, both with the same video texture (running water)
+     */
+    createWater() {
+        this.waterTexture = createWaterVideoTexture();
+        const material = createWaterMaterial(this.waterTexture);
+
+        const stream = new Stream({
+            // [x, z] from the source to the end (between the trees, around the clearing)
+            points: [[11.5, -7.0], [7.8, -6.0], [4.8, -3.9], [1.2, -4.3], [-2.6, -3.2], [-6.9, -2.4], [-11.5, -3.0]],
+            material
+        });
+        const puddle = new Puddle({ radius: 1.5, material });
+        puddle.position.set(-3.6, 0, 4.3);
+
+        this.waterGroup = new THREE.Group();
+        this.waterGroup.add(stream, puddle);
+        for (const water of this.waterGroup.children) water.placeOnTerrain(this.terrain);
+        this.app.scene.add(this.waterGroup);
+    }
+
+    setWaterVideoPlaying(playing) {
+        this.waterVideoPlaying = playing;
+        const video = this.waterTexture.image;
+        if (playing) video.play();
+        else video.pause();
+    }
+
+    setMushroomNoiseEnabled(enabled) {
+        this.mushroomNoiseEnabled = enabled;
+        setMushroomNoiseEnabled(enabled);
+    }
+
     setTerrainDisplacementEnabled(enabled) {
         this.terrainDisplacementEnabled = enabled;
         this.terrain.setDisplacementEnabled(enabled);
@@ -1406,6 +1449,9 @@ class MyContents  {
         for (const material of this.windMaterials) {
             if (material.uniforms?.uTime) material.uniforms.uTime.value = this.time;
         }
+
+        // the glow of the mushrooms follows the animation time (it stops when it is paused)
+        setMushroomNoiseTime(this.time);
     }
 
     updateLODs(camera) {
