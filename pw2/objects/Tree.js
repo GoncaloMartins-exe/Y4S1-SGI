@@ -177,8 +177,12 @@ class TreeLowPoly extends THREE.Object3D {
         );
 
         this.add(trunk, canopy1, canopy2);
+        // trunk and canopy also cast shadows in the low poly version
         this.traverse((object) => {
-            if (object.isMesh) object.receiveShadow = true;
+            if (object.isMesh) {
+                object.castShadow = true;
+                object.receiveShadow = true;
+            }
         });
     }
 }

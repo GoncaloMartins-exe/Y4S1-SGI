@@ -27,6 +27,7 @@ class Mushroom extends THREE.Object3D {
         this.stem = new THREE.Mesh(stemGeometry, this.stemMaterial);
         this.stem.position.y = this.stemHeight / 2;
         this.stem.castShadow = true;
+        this.stem.receiveShadow = true;
 
         // cap (half sphere, a bit flattened)
         this.capMaterial = new THREE.MeshPhongMaterial({ color: this.colorCap, side: THREE.DoubleSide });
@@ -35,6 +36,8 @@ class Mushroom extends THREE.Object3D {
         this.cap.scale.y = 0.6;
         this.cap.position.y = this.stemHeight;
         this.cap.castShadow = true;
+        // the cap also receives shadows (of the trees, the drone and of other mushrooms)
+        this.cap.receiveShadow = true;
 
         this.add(this.stem);
         this.add(this.cap);
