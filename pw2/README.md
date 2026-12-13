@@ -63,6 +63,9 @@
 | Picking with the BVH (mouse selection and highlight) | Luís Martins | 202304025 |
 | Video Texture: Stream and Puddle with Running Water (GUI) | Guilherme Oliveira | 202304717 |
 | Perlin Noise Shader: Bioluminescent Mushrooms (GUI) | Guilherme Oliveira | 202304717 |
+| Moon Shadows: Shadow Map and Frustum around the Camera | Guilherme Oliveira | 202304717 |
+| Shadow Controls: Resolution, Frustum, Bias and Shadow Camera Helper (GUI) | Guilherme Oliveira | 202304717 |
+| Shadow Casting and Receiving (drone, terrain, rocks, logs, trees and mushrooms) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
