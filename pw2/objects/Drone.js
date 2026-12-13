@@ -266,6 +266,14 @@ class Drone extends THREE.Object3D {
         this.add(this.spotLight);
         this.add(this.spotLight.target);
 
+        // Anti-collision beacon (red PointLight on sensor mast)
+        this.beaconLight = new THREE.PointLight(0xff0000, 0, 12, 2.0);
+        this.beaconLight.position.set(dimensions.camera.size / 2, bodyTopY + 0.15, 0);
+        this.beaconIntensity = 25;
+        this.beaconFrequency = 1.0; // Hz
+        this.beaconTime = 0;
+        this.add(this.beaconLight);
+
         // green leds at the front (+X) and red ones at the back, like the navigation lights of a real drone
         this.leds = [];
         const ledSize = 0.045;
@@ -294,13 +302,14 @@ class Drone extends THREE.Object3D {
     }
 
     /**
-     * turns the spotlight and the leds on or off
+     * turns the spotlight, the leds and the beacon on or off
      * (the intensity goes to 0 instead of hiding the light, so the shaders are not compiled again)
      * @param {boolean} on
      */
     setLights(on) {
         this.lightsOn = on;
         this.spotLight.intensity = on ? this.spotLightIntensity : 0;
+        this.beaconLight.intensity = on ? this.beaconIntensity : 0;
         for (const material of this.leds) {
             material.emissiveIntensity = on ? 2 : 0;
         }
@@ -314,7 +323,7 @@ class Drone extends THREE.Object3D {
     }
 
     /**
-     * Rotates the propellers using elapsed time in seconds.
+     * Rotates the propellers and updates lights using elapsed time in seconds.
      * @param {number} delta seconds since the previous frame
      */
     update(delta) {
@@ -330,6 +339,14 @@ class Drone extends THREE.Object3D {
             material.color.setHex(lightColor);
             material.emissive.setHex(lightEmission);
         });
+
+        // Anti-collision beacon blink
+        if (this.lightsOn) {
+            this.beaconTime += delta;
+            const period = 1 / this.beaconFrequency;
+            const phase = (this.beaconTime % period) / period;
+            this.beaconLight.intensity = phase < 0.5 ? this.beaconIntensity : 0;
+        }
 
         this.propellers.forEach((propeller, index) => {
             const direction = index % 2 === 0 ? 1 : -1;
