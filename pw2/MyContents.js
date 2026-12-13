@@ -20,6 +20,7 @@ import { TreeHitboxCollision } from './spatial/TreeHitboxCollision.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
 import { Hitbox, computeLocalBox } from './spatial/Hitbox.js';
 import { SceneLighting } from './lighting/SceneLighting.js';
+import { setMoonShadowFocus, castsVisibleShadow } from './lighting/ShadowConfig.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -1412,7 +1413,11 @@ class MyContents  {
         camera.updateMatrixWorld(true);
         for (const lod of this.lodObjects) lod.update(camera);
 
-        // Only the two nearest LODs may cast, and only if they are in the view camera.
+        // the shadow of the moon follows the camera, so it is placed before choosing what casts shadows
+        const moonLight = this.lighting?.moonLight;
+        if (moonLight) setMoonShadowFocus(moonLight, camera, this.terrain);
+
+        // Only the two nearest LODs may cast, and only if they or their shadows are in the view camera.
         lodShadowProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         lodShadowFrustum.setFromProjectionMatrix(lodShadowProjection);
         for (const lod of this.lodObjects) {
@@ -1428,7 +1433,7 @@ class MyContents  {
                     lodShadowTreeScale.setScalar(tree.scale);
                     lodShadowTreeMatrix.compose(lodShadowTreePosition, lodShadowTreeRotation, lodShadowTreeScale);
                     lodShadowBounds.copy(lod.userData.treeLocalBounds).applyMatrix4(lodShadowTreeMatrix);
-                    if (lodShadowFrustum.intersectsBox(lodShadowBounds)) visibleTrees.add(tree);
+                    if (this.castsLodShadow(lodShadowBounds)) visibleTrees.add(tree);
                 }
             }
 
@@ -1441,7 +1446,7 @@ class MyContents  {
                         castsShadow = visibleTrees.size > 0;
                     } else {
                         lodShadowBounds.setFromObject(level.object);
-                        castsShadow = !lodShadowBounds.isEmpty() && lodShadowFrustum.intersectsBox(lodShadowBounds);
+                        castsShadow = !lodShadowBounds.isEmpty() && this.castsLodShadow(lodShadowBounds);
                     }
                 }
 
@@ -1450,6 +1455,17 @@ class MyContents  {
                 });
             }
         }
+    }
+
+    /**
+     * checks if an object (world box) casts a shadow that can be seen:
+     * inside the shadow camera of the moon, and the object or its shadow inside the view camera
+     * @param {THREE.Box3} box
+     */
+    castsLodShadow(box) {
+        const moonLight = this.lighting?.moonLight;
+        if (!moonLight) return lodShadowFrustum.intersectsBox(box);
+        return castsVisibleShadow(box, moonLight, lodShadowFrustum);
     }
 
     filterTreeBatchShadowInstances(batch) {
