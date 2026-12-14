@@ -335,8 +335,8 @@ class Drone extends THREE.Object3D {
      */
     update(delta) {
         this.navigationLightTime += delta;
-        const ledPeriod = 1 / this.beaconFrequency;
-        const redPhase = this.lightsOn && (this.navigationLightTime % ledPeriod) < ledPeriod / 2;
+        const blinkPeriod = 1 / (this.beaconFrequency * 2);
+        const redPhase = this.lightsOn && (this.navigationLightTime % blinkPeriod) < blinkPeriod / 2;
         const lightColor = redPhase ? 0xff2424 : 0x36ff9a;
         const lightEmission = redPhase ? 0x8b0808 : 0x08733b;
         this.leds.forEach(material => {
@@ -345,10 +345,8 @@ class Drone extends THREE.Object3D {
         });
 
         if (this.lightsOn) {
-            const spotPeriod = 1 / (this.beaconFrequency * 2);
-            const spotlightsOn = (this.navigationLightTime % spotPeriod) < spotPeriod / 2;
             for (const spot of this.spotLights) {
-                spot.intensity = spotlightsOn ? this.spotLightIntensity : 0;
+                spot.intensity = redPhase ? this.spotLightIntensity : 0;
             }
         }
 
