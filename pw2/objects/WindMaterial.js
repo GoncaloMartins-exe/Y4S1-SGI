@@ -62,11 +62,10 @@ const WIND_VERTEX_SHADER = `
 
 const WIND_FRAGMENT_SHADER = `
     uniform vec3 uAmbientColor;
-    uniform vec3 uLightColor;
-    uniform vec3 uLightPosition;
-    uniform float uLightIntensity;
-    uniform float uLightDistance;
     uniform float uAmbientIntensity;
+    uniform vec3 uLightColor;
+    uniform vec3 uLightDirection;
+    uniform float uLightIntensity;
     uniform vec3 uBaseColor;
 
     varying vec3 vColor;
@@ -76,18 +75,10 @@ const WIND_FRAGMENT_SHADER = `
 
     void main() {
         vec3 normal = normalize(vNormal);
-        vec3 toLight = uLightPosition - vWorldPosition;
-        float distanceToLight = length(toLight);
-        vec3 lightDirection = normalize(toLight);
-        float lightFalloff = 1.0 - smoothstep(uLightDistance * 0.8, uLightDistance, distanceToLight);
-        float attenuation = uLightIntensity * lightFalloff / max(distanceToLight * distanceToLight, 4.0);
-        // Match MeshPhongMaterial's Lambert diffuse scale. The old custom
-        // shader omitted 1/PI and added a strong white highlight, making vines
-        // brighter and less like the foliage that supplies their base color.
-        float diffuse = max(dot(normal, lightDirection), 0.0) / 3.14159265;
+        float diffuse = max(dot(normal, uLightDirection), 0.0);
+        vec3 irradiance = uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * diffuse;
 
-        vec3 color = vColor * uBaseColor
-            * (uAmbientColor * uAmbientIntensity + uLightColor * diffuse * attenuation);
+        vec3 color = vColor * uBaseColor * irradiance / 3.14159265;
         gl_FragColor = vec4(color, 1.0);
 
         #include <fog_fragment>
@@ -96,13 +87,18 @@ const WIND_FRAGMENT_SHADER = `
     }
 `;
 
+const windLighting = {
+    uAmbientColor: { value: new THREE.Color() },
+    uAmbientIntensity: { value: 0 },
+    uLightColor: { value: new THREE.Color() },
+    uLightDirection: { value: new THREE.Vector3(0, 1, 0) },
+    uLightIntensity: { value: 0 }
+};
+
 /**
  * Creates a reusable wind-animated material for InstancedMesh vegetation.
+ * The lighting uniforms are shared by every wind material and driven by SceneLighting.
  * @param {Object} options
- * @param {THREE.Color} options.ambientColor Ambient light color
- * @param {THREE.Color} options.lightColor Directional light color
- * @param {THREE.Vector3} options.lightPosition Directional light position
- * @param {number} options.lightIntensity Directional light intensity
  * @param {string|number|THREE.Color} options.color Base material color
  * @param {number} options.strength Wind displacement multiplier
  * @param {boolean} options.continuous Apply a continuous vertex-based wave across connected instances
@@ -111,27 +107,17 @@ const WIND_FRAGMENT_SHADER = `
 function createWindMaterial({
     color = 0xffffff,
     strength = 1,
-    continuous = false,
-    ambientColor = new THREE.Color(0x222222),
-    ambientIntensity = 0.3,
-    lightColor = new THREE.Color(0xffffff),
-    lightPosition = new THREE.Vector3(0, 14, 0),
-    lightIntensity = 500,
-    lightDistance = 60
+    continuous = false
 } = {}) {
     return new THREE.ShaderMaterial({
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+        uniforms: {
+            ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+            ...windLighting,
             uTime: { value: 0 },
             uWindStrength: { value: strength },
             uContinuousWind: { value: continuous ? 1 : 0 },
-            uAmbientColor: { value: ambientColor.clone() },
-            uLightColor: { value: lightColor.clone() },
-            uLightPosition: { value: lightPosition.clone() },
-            uLightIntensity: { value: lightIntensity },
-            uLightDistance: { value: lightDistance },
-            uAmbientIntensity: { value: ambientIntensity },
             uBaseColor: { value: new THREE.Color(color) }
-        }]),
+        },
         vertexShader: WIND_VERTEX_SHADER,
         fragmentShader: WIND_FRAGMENT_SHADER,
         vertexColors: true,
@@ -140,4 +126,4 @@ function createWindMaterial({
     });
 }
 
-export { createWindMaterial };
+export { createWindMaterial, windLighting };
