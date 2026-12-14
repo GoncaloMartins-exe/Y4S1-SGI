@@ -38,8 +38,6 @@ class Drone extends THREE.Object3D {
         const trimMaterial = new THREE.MeshStandardMaterial({ color: 0x68747a, metalness: 0.72, roughness: 0.28 });
         const propellerMaterial = new THREE.MeshStandardMaterial({ color: propellerColor, metalness: 0.18, roughness: 0.36 });
         const accentMaterial = new THREE.MeshStandardMaterial({ color: 0xf0a51b, metalness: 0.25, roughness: 0.42 });
-        const ledRedMaterial = new THREE.MeshStandardMaterial({ color: 0xff2424, emissive: 0x8b0808, emissiveIntensity: 0.65 });
-        const ledGreenMaterial = new THREE.MeshStandardMaterial({ color: 0x36ff9a, emissive: 0x08733b, emissiveIntensity: 0.65 });
 
         // Rounded, beveled fuselage in plan view instead of a sharp-edged box.
         const bodyShape = new THREE.Shape();
@@ -205,7 +203,6 @@ class Drone extends THREE.Object3D {
         this.add(landingGear);
 
         this.propellers = [];
-        this.navigationLights = [];
         const { bladeLength, bladeThickness, bladeWidth, connectorRadius, connectorHeight } = dimensions.propeller;
         const propellerBladeGeometry = new THREE.BoxGeometry(bladeLength, bladeThickness, bladeWidth);
         const propellerConnectorGeometry = new THREE.CylinderGeometry(connectorRadius, connectorRadius, connectorHeight, 16);
@@ -244,37 +241,45 @@ class Drone extends THREE.Object3D {
                 this.add(propeller);
                 this.propellers.push(propeller);
 
-                const led = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.025, 0.045), ledRedMaterial);
-                led.position.set(x, motorY - armHeight / 2 - 0.014, z);
-                this.add(led);
-                this.navigationLights.push(led);
             }
         }
 
-        // lights (L key): a spotlight under the nose pointing to the front and down, and a led under each motor
-        // the target is a child of the drone, so the spotlight follows it when it moves and turns
-        this.spotLight = new THREE.SpotLight(0xffeeaa, 0, 18, Math.PI / 5, 0.5, 2.2);
-        this.spotLight.castShadow = true;
-        this.spotLight.shadow.mapSize.set(1024, 1024);
-        this.spotLight.shadow.camera.near = 0.1;
-        this.spotLight.shadow.camera.far = 18;
-        this.spotLight.shadow.camera.updateProjectionMatrix();
-        this.spotLight.shadow.bias = -0.0002;
-        this.spotLight.position.set(dimensions.body.width / 2, bodyBottomY, 0);
-        this.spotLight.target.position.set(dimensions.body.width / 2 + 8, bodyBottomY - 2, 0);
-        this.spotLightIntensity = 40;
-        this.add(this.spotLight);
-        this.add(this.spotLight.target);
+        // Four low intensity red spotlights under the arm tips, aimed down and outward.
+        this.spotLights = [];
+        this.spotLightIntensity = 90;
+        this.beaconFrequency = 0.7;
+        for (const x of [-rotorOffset, rotorOffset]) {
+            for (const z of [-rotorOffset, rotorOffset]) {
+                const spot = new THREE.SpotLight(0xff2020, 0, 18, Math.PI / 5, 0.45, 2.2);
+                spot.position.set(x, motorY - armHeight / 2 - 0.035, z);
+                spot.target.position.set(x + Math.sign(x) * 2.5, motorY - armHeight / 2 - 5, z + Math.sign(z) * 2.5);
+                spot.castShadow = true;
+                spot.shadow.mapSize.set(512, 512);
+                spot.shadow.camera.near = 0.05;
+                spot.shadow.camera.far = 18;
+                spot.shadow.camera.updateProjectionMatrix();
+                spot.shadow.bias = -0.0002;
+                this.add(spot);
+                this.add(spot.target);
+                this.spotLights.push(spot);
+            }
+        }
 
-        // Anti-collision beacon (red PointLight on sensor mast)
-        this.beaconLight = new THREE.PointLight(0xff0000, 0, 12, 2.0);
-        this.beaconLight.position.set(dimensions.camera.size / 2, bodyTopY + 0.15, 0);
-        this.beaconIntensity = 25;
-        this.beaconFrequency = 1.0; // Hz
-        this.beaconTime = 0;
-        this.add(this.beaconLight);
+        // Original forward-facing warm spotlight, kept separate from the red wing lights.
+        this.frontSpotLight = new THREE.SpotLight(0xffeeaa, 0, 18, Math.PI / 5, 0.5, 2.2);
+        this.frontSpotLight.position.set(dimensions.body.width / 2, bodyBottomY, 0);
+        this.frontSpotLight.target.position.set(dimensions.body.width / 2 + 8, bodyBottomY - 2, 0);
+        this.frontSpotLight.castShadow = true;
+        this.frontSpotLight.shadow.mapSize.set(1024, 1024);
+        this.frontSpotLight.shadow.camera.near = 0.1;
+        this.frontSpotLight.shadow.camera.far = 18;
+        this.frontSpotLight.shadow.camera.updateProjectionMatrix();
+        this.frontSpotLight.shadow.bias = -0.0002;
+        this.frontSpotLightIntensity = 80;
+        this.add(this.frontSpotLight);
+        this.add(this.frontSpotLight.target);
 
-        // green leds at the front (+X) and red ones at the back, like the navigation lights of a real drone
+        // Four square LEDs: all red together, then green together. Green is mesh color only.
         this.leds = [];
         const ledSize = 0.045;
         const ledGeometry = new THREE.BoxGeometry(ledSize, 0.025, ledSize);
@@ -289,8 +294,8 @@ class Drone extends THREE.Object3D {
                 // Keep the square navigation LEDs close to the underside of each motor.
                 led.position.set(x, motorY - armHeight / 2 - 0.004, z);
                 this.add(led);
+                this.leds.push(ledMaterial);
             }
-            this.leds.push(ledMaterial);
         }
 
         this.setLights(true);
@@ -308,13 +313,10 @@ class Drone extends THREE.Object3D {
      */
     setLights(on) {
         this.lightsOn = on;
-        this.spotLight.intensity = on ? this.spotLightIntensity : 0;
-        this.beaconLight.intensity = on ? this.beaconIntensity : 0;
+        for (const spot of this.spotLights) spot.intensity = on ? this.spotLightIntensity : 0;
+        this.frontSpotLight.intensity = on ? this.frontSpotLightIntensity : 0;
         for (const material of this.leds) {
             material.emissiveIntensity = on ? 2 : 0;
-        }
-        for (const light of this.navigationLights) {
-            light.material.emissiveIntensity = on ? 0.65 : 0;
         }
     }
 
@@ -328,24 +330,21 @@ class Drone extends THREE.Object3D {
      */
     update(delta) {
         this.navigationLightTime += delta;
-        const redPhase = Math.floor(this.navigationLightTime / 0.5) % 2 === 0;
+        const ledPeriod = 1 / this.beaconFrequency;
+        const redPhase = this.lightsOn && (this.navigationLightTime % ledPeriod) < ledPeriod / 2;
         const lightColor = redPhase ? 0xff2424 : 0x36ff9a;
         const lightEmission = redPhase ? 0x8b0808 : 0x08733b;
-        this.navigationLights.forEach(light => {
-            light.material.color.setHex(lightColor);
-            light.material.emissive.setHex(lightEmission);
-        });
         this.leds.forEach(material => {
-            material.color.setHex(lightColor);
-            material.emissive.setHex(lightEmission);
+            material.color.setHex(this.lightsOn ? lightColor : 0x222222);
+            material.emissive.setHex(this.lightsOn ? lightEmission : 0x000000);
         });
 
-        // Anti-collision beacon blink
         if (this.lightsOn) {
-            this.beaconTime += delta;
-            const period = 1 / this.beaconFrequency;
-            const phase = (this.beaconTime % period) / period;
-            this.beaconLight.intensity = phase < 0.5 ? this.beaconIntensity : 0;
+            const spotPeriod = 1 / (this.beaconFrequency * 2);
+            const spotlightsOn = (this.navigationLightTime % spotPeriod) < spotPeriod / 2;
+            for (const spot of this.spotLights) {
+                spot.intensity = spotlightsOn ? this.spotLightIntensity : 0;
+            }
         }
 
         this.propellers.forEach((propeller, index) => {
@@ -366,32 +365,35 @@ class Drone extends THREE.Object3D {
         const lightsFolder = folder.addFolder('Drone lights');
 
         const params = {
-            spotColor: this.spotLight.color.getHex(),
-            spotDecay: this.spotLight.decay,
-            spotDistance: this.spotLight.distance,
+            spotColor: this.spotLights[0].color.getHex(),
+            spotDecay: this.spotLights[0].decay,
+            spotDistance: this.spotLights[0].distance,
             beaconFrequency: this.beaconFrequency,
-            beaconIntensity: this.beaconIntensity
+            spotIntensity: this.spotLightIntensity
         };
 
         lightsFolder.addColor(params, 'spotColor')
             .name('Spot color')
-            .onChange((value) => this.spotLight.color.setHex(value));
+            .onChange((value) => this.spotLights.forEach(spot => spot.color.setHex(value)));
 
         lightsFolder.add(params, 'spotDecay', 1, 3, 0.1)
             .name('Spot decay')
-            .onChange((value) => { this.spotLight.decay = value; });
+            .onChange((value) => this.spotLights.forEach(spot => { spot.decay = value; }));
 
         lightsFolder.add(params, 'spotDistance', 5, 40, 1)
             .name('Spot distance')
-            .onChange((value) => { this.spotLight.distance = value; });
+            .onChange((value) => this.spotLights.forEach(spot => { spot.distance = value; }));
 
         lightsFolder.add(params, 'beaconFrequency', 0.5, 3, 0.1)
-            .name('Beacon frequency (Hz)')
+            .name('Blink frequency (Hz)')
             .onChange((value) => { this.beaconFrequency = value; });
 
-        lightsFolder.add(params, 'beaconIntensity', 0, 50, 1)
-            .name('Beacon intensity')
-            .onChange((value) => { this.beaconIntensity = value; });
+        lightsFolder.add(params, 'spotIntensity', 0, 90, 0.1)
+            .name('Red spot intensity')
+            .onChange((value) => {
+                this.spotLightIntensity = value;
+                for (const spot of this.spotLights) spot.intensity = this.lightsOn ? value : 0;
+            });
     }
 }
 
