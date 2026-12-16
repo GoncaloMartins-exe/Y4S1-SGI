@@ -8,6 +8,7 @@ const WIND_VERTEX_SHADER = `
     varying vec3 vColor;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    varying vec2 vUv;
     #include <fog_pars_vertex>
 
     void main() {
@@ -54,6 +55,7 @@ const WIND_VERTEX_SHADER = `
         );
         vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * (normal / instanceScale));
         vWorldPosition = worldPosition.xyz;
+        vUv = uv;
         vec4 mvPosition = viewMatrix * worldPosition;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -67,10 +69,13 @@ const WIND_FRAGMENT_SHADER = `
     uniform vec3 uLightDirection;
     uniform float uLightIntensity;
     uniform vec3 uBaseColor;
+    uniform sampler2D uMap;
+    uniform float uHasMap;
 
     varying vec3 vColor;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    varying vec2 vUv;
     #include <fog_pars_fragment>
 
     void main() {
@@ -78,7 +83,9 @@ const WIND_FRAGMENT_SHADER = `
         float diffuse = max(dot(normal, uLightDirection), 0.0);
         vec3 irradiance = uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * diffuse;
 
-        vec3 color = vColor * uBaseColor * irradiance / 3.14159265;
+        vec3 textureColor = vec3(1.0);
+        if (uHasMap > 0.5) textureColor = texture2D(uMap, vUv).rgb;
+        vec3 color = vColor * uBaseColor * textureColor * irradiance / 3.14159265;
         gl_FragColor = vec4(color, 1.0);
 
         #include <fog_fragment>
@@ -102,12 +109,14 @@ const windLighting = {
  * @param {string|number|THREE.Color} options.color Base material color
  * @param {number} options.strength Wind displacement multiplier
  * @param {boolean} options.continuous Apply a continuous vertex-based wave across connected instances
+ * @param {THREE.Texture|null} options.map Optional color texture
  * @returns {THREE.ShaderMaterial}
  */
 function createWindMaterial({
     color = 0xffffff,
     strength = 1,
-    continuous = false
+    continuous = false,
+    map = null
 } = {}) {
     return new THREE.ShaderMaterial({
         uniforms: {
@@ -116,7 +125,9 @@ function createWindMaterial({
             uTime: { value: 0 },
             uWindStrength: { value: strength },
             uContinuousWind: { value: continuous ? 1 : 0 },
-            uBaseColor: { value: new THREE.Color(color) }
+            uBaseColor: { value: new THREE.Color(color) },
+            uMap: { value: map },
+            uHasMap: { value: map ? 1 : 0 }
         },
         vertexShader: WIND_VERTEX_SHADER,
         fragmentShader: WIND_FRAGMENT_SHADER,
