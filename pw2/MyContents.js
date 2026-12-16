@@ -197,9 +197,7 @@ class MyContents  {
         const midLog = new LogMidPoly(logOptions);
         const lowLog = new LogLowPoly(logOptions);
         const oakBarkMap = this.loadOakTextures().barkMap;
-        const logEndMap = oakBarkMap.clone();
-        logEndMap.repeat.set(1, 1);
-        logEndMap.needsUpdate = true;
+        const oakRingsMap = loadTreeTexture('assets/oak-rings.jpeg', 1, 1);
         for (const logLevel of [highLog, midLog, lowLog]) {
             logLevel.material.map = oakBarkMap;
             logLevel.material.color.set(0xffffff);
@@ -207,9 +205,7 @@ class MyContents  {
         }
         for (const logLevel of [highLog, midLog]) {
             const endMaterial = logLevel.material.clone();
-            endMaterial.map = logEndMap;
-            // CylinderGeometry's cap UVs form a triangle fan from the center
-            // of the texture to its edge. Keep the end grain on one full tile.
+            endMaterial.map = oakRingsMap;
             logLevel.mesh.material = [logLevel.material, endMaterial, endMaterial];
         }
         const logLOD = createLODObject(

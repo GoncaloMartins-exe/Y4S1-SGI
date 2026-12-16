@@ -11,7 +11,7 @@ class Log extends THREE.Object3D {
 
         this.material = new THREE.MeshPhongMaterial({ color: this.color });
 
-        const geometry = new THREE.CylinderGeometry(this.radius, this.radius, this.length, LOG_HIGH_SEGMENTS);
+        const geometry = createLogGeometry(this.radius, this.length, LOG_HIGH_SEGMENTS);
         this.mesh = new THREE.Mesh(geometry, this.material);
         this.mesh.rotation.z = Math.PI / 2;
         this.mesh.position.y = this.radius;
@@ -35,7 +35,7 @@ class LogMidPoly extends THREE.Object3D {
             flatShading: true 
         });
 
-        const geometry = new THREE.CylinderGeometry(this.radius, this.radius, this.length, LOG_MID_SEGMENTS);
+        const geometry = createLogGeometry(this.radius, this.length, LOG_MID_SEGMENTS);
         this.mesh = new THREE.Mesh(geometry, this.material);
         this.mesh.rotation.z = Math.PI / 2;
         this.mesh.position.y = this.radius;
@@ -44,6 +44,26 @@ class LogMidPoly extends THREE.Object3D {
 
         this.add(this.mesh);
     }
+}
+
+function createLogGeometry(radius, length, segments) {
+    const geometry = new THREE.CylinderGeometry(radius, radius, length, segments);
+    const uv = geometry.attributes.uv;
+    const zoom = 0.85;
+
+    // Keep the cap's circular UV layout centered while cropping its outer edge.
+    for (const group of geometry.groups) {
+        if (group.materialIndex === 0) continue;
+
+        for (let vertex = group.start; vertex < group.start + group.count; vertex++) {
+            const u = uv.getX(vertex);
+            const v = uv.getY(vertex);
+            uv.setXY(vertex, 0.5 + (u - 0.5) * zoom, 0.5 + (v - 0.5) * zoom);
+        }
+    }
+
+    uv.needsUpdate = true;
+    return geometry;
 }
 
 class LogLowPoly extends THREE.Object3D {
