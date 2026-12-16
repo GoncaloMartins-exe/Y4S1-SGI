@@ -20,7 +20,14 @@ class Terrain extends THREE.Object3D {
         this.heightmap = terrainLoader.load('assets/heightmap.png', (texture) => {
             this.prepareHeightData(texture.image);
         });
-        this.texture = terrainLoader.load('assets/heightmap_color.jpg');
+        this.texture = terrainLoader.load('assets/grass.png');
+        this.texture.colorSpace = THREE.SRGBColorSpace;
+        this.texture.wrapS = THREE.MirroredRepeatWrapping;
+        this.texture.wrapT = THREE.MirroredRepeatWrapping;
+        this.texture.repeat.set(20, 20);
+        this.texture.generateMipmaps = true;
+        this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+        this.texture.magFilter = THREE.LinearFilter;
 
         this.terrainMaterial = new THREE.MeshStandardMaterial({
             map: this.texture,
