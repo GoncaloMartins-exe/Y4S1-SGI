@@ -194,10 +194,28 @@ class MyContents  {
         const logOptions = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
 
         const highLog = new Log(logOptions);
+        const midLog = new LogMidPoly(logOptions);
+        const lowLog = new LogLowPoly(logOptions);
+        const oakBarkMap = this.loadOakTextures().barkMap;
+        const logEndMap = oakBarkMap.clone();
+        logEndMap.repeat.set(1, 1);
+        logEndMap.needsUpdate = true;
+        for (const logLevel of [highLog, midLog, lowLog]) {
+            logLevel.material.map = oakBarkMap;
+            logLevel.material.color.set(0xffffff);
+            logLevel.material.needsUpdate = true;
+        }
+        for (const logLevel of [highLog, midLog]) {
+            const endMaterial = logLevel.material.clone();
+            endMaterial.map = logEndMap;
+            // CylinderGeometry's cap UVs form a triangle fan from the center
+            // of the texture to its edge. Keep the end grain on one full tile.
+            logLevel.mesh.material = [logLevel.material, endMaterial, endMaterial];
+        }
         const logLOD = createLODObject(
             highLog,
-            new LogMidPoly(logOptions),
-            new LogLowPoly(logOptions)
+            midLog,
+            lowLog
         );
         logLOD.userData.isLog = true;
 
