@@ -63,7 +63,6 @@ class MyGuiInterface  {
 
         this.contents.lighting.addGui(this.datgui)
         addShadowGui(this.datgui, this.contents.lighting.moonLight)
-        this.contents.drone.addGui(this.datgui)
 
         const textureFolder = this.datgui.addFolder('Textures');
         textureFolder.add(this.contents, 'oakBumpMapEnabled')

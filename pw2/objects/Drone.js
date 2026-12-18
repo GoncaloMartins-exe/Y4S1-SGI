@@ -244,28 +244,23 @@ class Drone extends THREE.Object3D {
             }
         }
 
-        // Four low intensity red spotlights under the arm tips, aimed down and outward.
-        this.spotLights = [];
-        this.spotLightIntensity = 90;
-        this.beaconFrequency = 0.7;
-        for (const x of [-rotorOffset, rotorOffset]) {
-            for (const z of [-rotorOffset, rotorOffset]) {
-                const spot = new THREE.SpotLight(0xff2020, 0, 18, Math.PI / 5, 0.45, 2.2);
-                spot.position.set(x, motorY - armHeight / 2 - 0.035, z);
-                spot.target.position.set(x + Math.sign(x) * 2.5, motorY - armHeight / 2 - 5, z + Math.sign(z) * 2.5);
-                spot.castShadow = true;
-                spot.shadow.mapSize.set(512, 512);
-                spot.shadow.camera.near = 0.05;
-                spot.shadow.camera.far = 18;
-                spot.shadow.camera.updateProjectionMatrix();
-                spot.shadow.bias = -0.0002;
-                this.add(spot);
-                this.add(spot.target);
-                this.spotLights.push(spot);
-            }
-        }
+        const mastHeight = 0.3;
+        const mastX = -0.22;
+        const mastTopY = bodyTopY + mastHeight;
+        addPart(
+            new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, mastHeight, 12), trimMaterial),
+            mastX, bodyTopY + mastHeight / 2, 0
+        );
+        this.beaconMaterial = new THREE.MeshStandardMaterial({ color: 0x661010, emissive: 0xff2020, emissiveIntensity: 0 });
+        addPart(new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), this.beaconMaterial), mastX, mastTopY, 0);
 
-        // Original forward-facing warm spotlight, kept separate from the red wing lights.
+        this.beaconIntensity = 8;
+        this.beaconFrequency = 1;
+        this.beacon = new THREE.PointLight(0xff2020, 0, 12, 2.2);
+        this.beacon.position.set(mastX, mastTopY + 0.06, 0);
+        this.add(this.beacon);
+
+        // Forward-facing warm spotlight, angled to the forest floor.
         this.frontSpotLight = new THREE.SpotLight(0xffeeaa, 0, 18, Math.PI / 5, 0.5, 2.2);
         this.frontSpotLight.position.set(dimensions.body.width / 2, bodyBottomY, 0);
         this.frontSpotLight.target.position.set(dimensions.body.width / 2 + 8, bodyBottomY - 2, 0);
@@ -313,20 +308,20 @@ class Drone extends THREE.Object3D {
      */
     setLights(on) {
         this.lightsOn = on;
-        for (const spot of this.spotLights) spot.intensity = on ? this.spotLightIntensity : 0;
         this.frontSpotLight.intensity = on ? this.frontSpotLightIntensity : 0;
         for (const material of this.leds) {
             material.emissiveIntensity = on ? 2 : 0;
         }
+        this.setBeacon(on);
+    }
+
+    setBeacon(on) {
+        this.beacon.intensity = on ? this.beaconIntensity : 0;
+        this.beaconMaterial.emissiveIntensity = on ? 2 : 0;
     }
 
     toggleLights() {
         this.setLights(!this.lightsOn);
-    }
-
-    addGui(gui) {
-        const folder = gui.addFolder('Drone lights');
-        folder.close();
     }
 
     /**
@@ -335,7 +330,7 @@ class Drone extends THREE.Object3D {
      */
     update(delta) {
         this.navigationLightTime += delta;
-        const blinkPeriod = 1 / (this.beaconFrequency * 2);
+        const blinkPeriod = 1 / this.beaconFrequency;
         const redPhase = this.lightsOn && (this.navigationLightTime % blinkPeriod) < blinkPeriod / 2;
         const lightColor = redPhase ? 0xff2424 : 0x36ff9a;
         const lightEmission = redPhase ? 0x8b0808 : 0x08733b;
@@ -344,11 +339,7 @@ class Drone extends THREE.Object3D {
             material.emissive.setHex(this.lightsOn ? lightEmission : 0x000000);
         });
 
-        if (this.lightsOn) {
-            for (const spot of this.spotLights) {
-                spot.intensity = redPhase ? this.spotLightIntensity : 0;
-            }
-        }
+        this.setBeacon(redPhase);
 
         this.propellers.forEach((propeller, index) => {
             const direction = index % 2 === 0 ? 1 : -1;
@@ -367,36 +358,15 @@ class Drone extends THREE.Object3D {
     addGui(folder) {
         const lightsFolder = folder.addFolder('Drone lights');
 
-        const params = {
-            spotColor: this.spotLights[0].color.getHex(),
-            spotDecay: this.spotLights[0].decay,
-            spotDistance: this.spotLights[0].distance,
-            beaconFrequency: this.beaconFrequency,
-            spotIntensity: this.spotLightIntensity
-        };
+        const params = { frontColor: this.frontSpotLight.color.getHex() };
 
-        lightsFolder.addColor(params, 'spotColor')
-            .name('Spot color')
-            .onChange((value) => this.spotLights.forEach(spot => spot.color.setHex(value)));
-
-        lightsFolder.add(params, 'spotDecay', 1, 3, 0.1)
-            .name('Spot decay')
-            .onChange((value) => this.spotLights.forEach(spot => { spot.decay = value; }));
-
-        lightsFolder.add(params, 'spotDistance', 5, 40, 1)
-            .name('Spot distance')
-            .onChange((value) => this.spotLights.forEach(spot => { spot.distance = value; }));
-
-        lightsFolder.add(params, 'beaconFrequency', 0.5, 3, 0.1)
-            .name('Blink frequency (Hz)')
-            .onChange((value) => { this.beaconFrequency = value; });
-
-        lightsFolder.add(params, 'spotIntensity', 0, 90, 0.1)
-            .name('Red spot intensity')
-            .onChange((value) => {
-                this.spotLightIntensity = value;
-                for (const spot of this.spotLights) spot.intensity = this.lightsOn ? value : 0;
-            });
+        lightsFolder.addColor(params, 'frontColor')
+            .name('Front light color')
+            .onChange((value) => this.frontSpotLight.color.setHex(value));
+        lightsFolder.add(this.frontSpotLight, 'decay', 1, 4, 0.1).name('Front light attenuation');
+        lightsFolder.add(this.frontSpotLight, 'distance', 5, 40, 1).name('Front light distance');
+        lightsFolder.add(this, 'beaconFrequency', 0.5, 5, 0.1).name('Beacon frequency (Hz)');
+        lightsFolder.add(this, 'beaconIntensity', 0, 30, 0.5).name('Beacon intensity');
     }
 }
 
