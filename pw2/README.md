@@ -66,6 +66,11 @@
 | Moon Shadows: Shadow Map and Frustum around the Camera | Guilherme Oliveira | 202304717 |
 | Shadow Controls: Resolution, Frustum, Bias and Shadow Camera Helper (GUI) | Guilherme Oliveira | 202304717 |
 | Shadow Casting and Receiving (drone, terrain, rocks, logs, trees and mushrooms) | Guilherme Oliveira | 202304717 |
+| Moonlight and Ambient Light | Luís Martins | 202304025 |
+| Time of Day: Dusk to Full Night (GUI) | Luís Martins | 202304025 |
+| Vegetation Wind Shader Lit by the Moonlight | Luís Martins | 202304025 |
+| Drone Front Light: Colour, Attenuation and Shadows (GUI) | Gonçalo Martins | 202306967 |
+| Drone Anti-Collision Beacon with Flashing Frequency (GUI) | Gonçalo Martins, Luís Martins | 202306967, 202304025 |
 
 
 ## Issues/Problems
