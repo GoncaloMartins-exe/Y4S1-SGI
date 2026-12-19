@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DroneShield } from './DroneShield.js';
 
 class Drone extends THREE.Object3D {
     /**
@@ -17,6 +18,7 @@ class Drone extends THREE.Object3D {
         super();
         this.propellerSpeed = propellerSpeed;
         this.navigationLightTime = 0;
+        this.shieldEnabled = false;
 
         const dimensions = {
             body: { width: 0.8, height: 0.2 * (2 / 3), depth: 0.6 },
@@ -295,6 +297,9 @@ class Drone extends THREE.Object3D {
 
         this.setLights(true);
 
+        this.shield = new DroneShield();
+        this.add(this.shield);
+
         this.traverse((object) => {
             if (object.isMesh) object.castShadow = true;
         });
@@ -350,12 +355,20 @@ class Drone extends THREE.Object3D {
         });
     }
 
+    updateShield(delta) {
+        this.shield.update(delta);
+    }
+
     /**
      * Adds the drone lights controls to the given GUI folder.
      * Creates a "Drone lights" subfolder inside the provided folder.
      * @param {GUI} folder - The parent GUI folder (should be the "Drone" folder)
      */
     addGui(folder) {
+        folder.add(this, 'shieldEnabled')
+            .name('Protective field')
+            .onChange((enabled) => { this.shield.visible = enabled; });
+
         const lightsFolder = folder.addFolder('Drone lights');
 
         const params = { frontColor: this.frontSpotLight.color.getHex() };

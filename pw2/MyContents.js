@@ -1423,6 +1423,7 @@ class MyContents  {
             }
 
             this.drone.update(animationDelta);
+            this.drone.updateShield(delta);
             this.updateDroneHud();
         }
 
