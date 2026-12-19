@@ -156,6 +156,11 @@ class MyContents  {
             width: terrainSize.width,
             depth: terrainSize.height,
             height: PARTICLES_CONSTANTS.HEIGHT,
+            size: PARTICLES_CONSTANTS.SIZE,
+            color: PARTICLES_CONSTANTS.COLOR,
+            opacity: PARTICLES_CONSTANTS.OPACITY,
+            minSpeed: PARTICLES_CONSTANTS.MIN_SPEED,
+            maxSpeed: PARTICLES_CONSTANTS.MAX_SPEED,
             maxDistance: LOD_DISTANCES.LOW,
             terrain: this.terrain
         });
@@ -1436,7 +1441,7 @@ class MyContents  {
         }
 
         if (this.particles) {
-            this.particles.update(animationDelta === 0 ? 0 : this.animationSpeed, camera);
+            this.particles.update(animationDelta, camera);
         }
 
         // only the bats of the selected mode move

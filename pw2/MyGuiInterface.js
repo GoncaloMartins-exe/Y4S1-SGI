@@ -100,6 +100,10 @@ class MyGuiInterface  {
         vegetationFolder.add(actions, 'regenerate');
         vegetationFolder.close()
 
+        const particlesFolder = this.datgui.addFolder('Particles')
+        this.contents.particles.addGui(particlesFolder)
+        particlesFolder.close()
+
         // adds a folder to control the animations
         const animationFolder = this.datgui.addFolder('Animation')
         animationFolder.add(this.contents, 'animationPaused').name("pause")
