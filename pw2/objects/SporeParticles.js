@@ -31,13 +31,13 @@ class SporeParticles extends THREE.Object3D {
         geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.2);
 
         this.material = new THREE.PointsMaterial({
-            color: 0xd0f0ff,
+            color: 0xffffff,
             vertexColors: true,
             map: getSporeTexture(),
             size: 0.08,
             sizeAttenuation: true,
             transparent: true,
-            opacity: 0.6,
+            opacity: 0.95,
             alphaTest: 0.02,
             depthTest: true,
             depthWrite: false,
@@ -46,6 +46,8 @@ class SporeParticles extends THREE.Object3D {
 
         this.points = new THREE.Points(geometry, this.material);
         this.points.frustumCulled = false;
+        // Water is rendered at order 2; retain the depth test but draw spores after it.
+        this.points.renderOrder = 3;
         this.add(this.points);
     }
 
@@ -121,8 +123,9 @@ function getSporeTexture() {
     const context = canvas.getContext('2d');
     const gradient = context.createRadialGradient(16, 16, 1, 16, 16, 15);
     gradient.addColorStop(0, 'rgba(255,255,255,1)');
-    gradient.addColorStop(0.35, 'rgba(240,255,220,0.8)');
-    gradient.addColorStop(1, 'rgba(220,255,210,0)');
+    gradient.addColorStop(0.35, 'rgba(240,255,220,0.95)');
+    gradient.addColorStop(0.75, 'rgba(200,255,180,0.28)');
+    gradient.addColorStop(1, 'rgba(200,255,180,0)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 32, 32);
 
