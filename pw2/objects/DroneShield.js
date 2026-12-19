@@ -43,6 +43,9 @@ class DroneShield extends THREE.Mesh {
         super(geometry, material);
         this.visible = false;
         this.renderOrder = 2;
+        // Render on a dedicated layer so Drone FPS can omit the shield.
+        this.layers.set(1);
+        this.userData.excludeFromHitbox = true;
     }
 
     update(delta) {

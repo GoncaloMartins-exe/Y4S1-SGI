@@ -27,12 +27,14 @@ class MyCameras {
         const aspect = window.innerWidth / window.innerHeight;
 
         const perspective = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
+        perspective.layers.enable(1);
         perspective.position.set(10, 15, 3);
         perspective.lookAt(this.initialLookAt);
         this.cameras['Perspective'] = perspective;
 
         // placed behind the drone when it becomes active
         this.cameras[DRONE_TPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
+        this.cameras[DRONE_TPS].layers.enable(1);
 
         // placed at the lens of the drone in every frame
         this.cameras[DRONE_FPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
