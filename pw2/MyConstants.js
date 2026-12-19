@@ -309,7 +309,7 @@ export const OWL_CONSTANTS = Object.freeze({
 export const PARTICLES_CONSTANTS = Object.freeze({
     COUNT: 20000,
     HEIGHT: 12,
-    SIZE: 0.14,
+    SIZE: 0.05,
     COLOR: "#f2e6a0",
     OPACITY: 0.9,
     MIN_SPEED: 0.2,
