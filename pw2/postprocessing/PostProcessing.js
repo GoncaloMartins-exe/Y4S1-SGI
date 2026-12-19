@@ -5,6 +5,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { DepthOfFieldPass } from './DepthOfFieldPass.js';
 import { NightVisionPass } from './NightVisionPass.js';
 
+const MAX_PIXEL_RATIO = 1.5;
+
 class PostProcessing {
 
     /**
@@ -30,7 +32,6 @@ class PostProcessing {
 
         const target = new THREE.WebGLRenderTarget(1, 1, {
             type: THREE.HalfFloatType,
-            samples: 4,
             depthTexture: new THREE.DepthTexture(1, 1)
         });
         this.composer = new EffectComposer(renderer, target);
@@ -61,7 +62,7 @@ class PostProcessing {
         if (this.size.equals(this.composerSize)) return;
 
         this.composerSize.copy(this.size);
-        this.composer.setPixelRatio(this.renderer.getPixelRatio());
+        this.composer.setPixelRatio(Math.min(this.renderer.getPixelRatio(), MAX_PIXEL_RATIO));
         this.composer.setSize(this.size.x, this.size.y);
     }
 
