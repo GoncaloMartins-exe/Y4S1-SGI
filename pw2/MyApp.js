@@ -5,6 +5,7 @@ import { MyGuiInterface } from './MyGuiInterface.js';
 import { MyCameras } from './MyCameras.js';
 import Stats from 'three/addons/libs/stats.module.js'
 import { FOG_CONSTANTS } from './MyConstants.js';
+import { PostProcessing } from './postprocessing/PostProcessing.js';
 
 /**
  * This class contains the application object
@@ -55,6 +56,8 @@ class MyApp  {
         // Append Renderer to DOM
         document.getElementById("canvas").appendChild( this.renderer.domElement );
 
+        this.postProcessing = new PostProcessing(this.renderer, this.scene, this.cameraManager);
+
         // manage window resizes
         window.addEventListener('resize', () => this.cameraManager.onResize(this.renderer), false);
     }
@@ -94,7 +97,7 @@ class MyApp  {
         this.contents.updateLODs(this.cameraManager.activeCamera)
 
         // render the scene
-        this.renderer.render(this.scene, this.cameraManager.activeCamera);
+        this.postProcessing.render(delta);
         this.contents.recordFrameTime(frameStart)
 
         // subsequent async calls to the render loop
