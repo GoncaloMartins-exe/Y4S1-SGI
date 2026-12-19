@@ -41,6 +41,7 @@ class DroneShield extends THREE.Mesh {
             blending: THREE.AdditiveBlending
         });
         super(geometry, material);
+        this.timeUniform = material.uniforms.uTime;
         this.visible = false;
         this.renderOrder = 2;
         // Render on a dedicated layer so Drone FPS can omit the shield.
@@ -49,7 +50,8 @@ class DroneShield extends THREE.Mesh {
     }
 
     update(delta) {
-        this.material.uniforms.uTime.value += delta;
+        const timeUniform = this.material?.uniforms?.uTime ?? this.timeUniform;
+        if (timeUniform) timeUniform.value += delta;
         this.rotation.y += delta * 0.7;
         this.rotation.x += delta * 0.18;
     }
