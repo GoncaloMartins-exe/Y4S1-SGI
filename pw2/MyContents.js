@@ -6,6 +6,8 @@ import { Log, LogMidPoly, LogLowPoly } from './objects/Log.js';
 import { Rock } from './objects/Rock.js';
 import { Bat } from './objects/Bat.js';
 import { AirborneParticles } from './objects/AirborneParticles.js';
+import { SporeParticles } from './objects/SporeParticles.js';
+import { FireflyParticles } from './objects/FireflyParticles.js';
 import { Drone } from './objects/Drone.js';
 import { Owl } from './objects/Owl.js';
 import { Mushroom } from './objects/Mushroom.js';
@@ -734,12 +736,13 @@ class MyContents  {
         this.finishTreeBatches(treeBatches);
 
         // mushrooms at the base of a tree (added to the tree so they follow it)
-        this.trees[1].add(this.createMushroomCluster([
+        this.treeMushroomCluster = this.createMushroomCluster([
             // [x, y, z, rotY, tiltZ, scale]
             [ 0.35, 0,  0.10, 0.0,  0.10, 0.9],
             [ 0.30, 0, -0.25, 1.5, -0.15, 0.6],
             [-0.25, 0,  0.30, 3.0,  0.05, 0.7]
-        ]));
+        ]);
+        this.trees[1].add(this.treeMushroomCluster);
 
         this.shrubPlacements = [];
         const shrubChunks = new Map();
@@ -1072,6 +1075,7 @@ class MyContents  {
 
         if (this.waterGroup) {
             for (const water of this.waterGroup.children) water.placeOnTerrain(this.terrain);
+            this.terrain.placeObject(this.fireflies, this.fireflies.position.x, this.fireflies.position.z);
         }
 
         if (!this.logPlacements) return;
@@ -1284,6 +1288,10 @@ class MyContents  {
         this.waterGroup.add(stream, puddle);
         for (const water of this.waterGroup.children) water.placeOnTerrain(this.terrain);
         this.app.scene.add(this.waterGroup);
+
+        this.fireflies = new FireflyParticles(puddle.position);
+        this.terrain.placeObject(this.fireflies, puddle.position.x, puddle.position.z);
+        this.app.scene.add(this.fireflies);
     }
 
     setWaterVideoPlaying(playing) {
@@ -1335,6 +1343,8 @@ class MyContents  {
             mushroom.position.set(x, y, z);
             mushroom.rotation.set(0, rotY, tiltZ);
             mushroom.scale.setScalar(scale);
+            mushroom.spores = new SporeParticles(new THREE.Vector3(0, MUSHROOM_CONSTANTS.STEM_HEIGHT + MUSHROOM_CONSTANTS.CAP_RADIUS * 0.6, 0));
+            mushroom.add(mushroom.spores);
             cluster.add(mushroom);
         }
         return cluster;
@@ -1444,6 +1454,10 @@ class MyContents  {
         if (this.particles) {
             this.particles.update(animationDelta, camera);
         }
+        for (const cluster of [this.mushroomCluster, this.treeMushroomCluster]) {
+            for (const mushroom of cluster.children) mushroom.spores.update(animationDelta, camera);
+        }
+        this.fireflies.update(animationDelta, camera);
 
         // only the bats of the selected mode move
         if (this.batMode === 'keyframes') {

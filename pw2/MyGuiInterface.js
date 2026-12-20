@@ -102,6 +102,7 @@ class MyGuiInterface  {
 
         const particlesFolder = this.datgui.addFolder('Particles')
         this.contents.particles.addGui(particlesFolder)
+        this.contents.fireflies.addGui(particlesFolder)
         particlesFolder.close()
 
         // adds a folder to control the animations
