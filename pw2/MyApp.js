@@ -97,7 +97,7 @@ class MyApp  {
         this.contents.updateLODs(this.cameraManager.activeCamera)
 
         // render the scene
-        this.postProcessing.render(delta);
+        this.postProcessing.render(delta, this.contents);
         this.contents.recordFrameTime(frameStart)
 
         // subsequent async calls to the render loop

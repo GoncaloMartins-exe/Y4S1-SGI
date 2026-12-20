@@ -4,6 +4,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { DepthOfFieldPass } from './DepthOfFieldPass.js';
 import { NightVisionPass } from './NightVisionPass.js';
+import { LensDirtPass } from './LensDirtPass.js';
+import { HudPass } from './HudPass.js';
 
 const MAX_PIXEL_RATIO = 1.5;
 
@@ -23,8 +25,10 @@ class PostProcessing {
 
         this.depthOfField = new DepthOfFieldPass();
         this.nightVision = new NightVisionPass();
+        this.lensDirt = new LensDirtPass();
+        this.hud = new HudPass();
 
-        this.effects = [this.depthOfField, this.nightVision];
+        this.effects = [this.depthOfField, this.nightVision, this.lensDirt, this.hud];
         this.effectsByCamera = {
             'Perspective': [this.depthOfField],
             'Drone FPS': this.effects
@@ -41,10 +45,11 @@ class PostProcessing {
         this.composer.addPass(new OutputPass());
     }
 
-    render(delta) {
+    render(delta, { drone, terrain }) {
         const camera = this.cameraManager.activeCamera;
         const available = this.effectsByCamera[this.cameraManager.activeCameraName] ?? [];
         for (const effect of this.effects) effect.enabled = effect.active && available.includes(effect);
+        this.hud.update(drone, terrain);
 
         if (!this.effects.some((effect) => effect.enabled)) {
             this.renderer.render(this.scene, camera);
