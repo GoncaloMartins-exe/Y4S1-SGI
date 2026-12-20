@@ -107,6 +107,8 @@ class FireflyParticles extends THREE.Object3D {
         // true while fewer fireflies are drawn
         this.lodActive = false;
         this.drawCount = count;
+        // text shown in the gui (only read)
+        this.lodLabel = { state: 'OFF', drawn: `${count} / ${count}` };
 
         const positions = new Float32Array(count * 3);
         const randoms = new Float32Array(count * 4);
@@ -177,6 +179,24 @@ class FireflyParticles extends THREE.Object3D {
         this.lodActive = this.lodEnabled && _source.distanceTo(_camera) > this.lodDistance;
         this.drawCount = this.lodActive ? Math.max(1, Math.round(this.count * this.lodRatio)) : this.count;
         this.points.geometry.setDrawRange(0, this.drawCount);
+
+        this.lodLabel.state = this.lodActive ? 'ON' : 'OFF';
+        this.lodLabel.drawn = `${this.drawCount} / ${this.count}`;
+    }
+
+    /**
+     * folder of the fireflies: the label of the particle lod (ON / OFF) and its distance
+     * @param {GUI} gui
+     */
+    addGui(gui) {
+        const folder = gui.addFolder('Fireflies');
+        folder.add(this, 'visible').name('enabled');
+        folder.add(this.lodLabel, 'state').name('Particle LOD').disable().listen();
+        folder.add(this.lodLabel, 'drawn').name('drawn fireflies').disable().listen();
+        folder.add(this, 'lodEnabled').name('use particle lod');
+        folder.add(this, 'lodDistance', 5, 80, 1).name('lod distance');
+        folder.add(this, 'lodRatio', 0.05, 1, 0.05).name('far ratio');
+        folder.close();
     }
 
     dispose() {
