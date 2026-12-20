@@ -1,20 +1,24 @@
 import * as THREE from 'three';
 
+const FADE_IN_HEIGHT = 1.5;
+const FADE_OUT_HEIGHT = 0.5;
+
 class AirborneParticles extends THREE.Object3D {
 
     /**
-     * constructs the airborne particles system
+     * luminous pollen that falls slowly from the canopy to the forest floor
      * @param {Object} options
      * @param {number} options.count        number of particles
      * @param {number} options.width        horizontal area width (X axis)
      * @param {number} options.depth        horizontal area depth (Z axis)
-     * @param {number} options.height       vertical bounds (Y axis)
-     * @param {Terrain} options.terrain     terrain used as the lower boundary
+     * @param {number} options.height       height above the ground where the particles start to fall
+     * @param {Terrain} options.terrain     terrain used as the forest floor
      * @param {number} options.size         particle size
      * @param {string|number} options.color particle color
      * @param {number} options.opacity      particle transparency
-     * @param {number} options.speed        particle velocity
-      * @param {number} options.maxDistance  maximum camera distance at which a particle is visible
+     * @param {number} options.minSpeed     slowest fall, in units per second
+     * @param {number} options.maxSpeed     fastest fall, in units per second
+     * @param {number} options.maxDistance  maximum camera distance at which a particle is visible
      */
     constructor({
         count = 800,
@@ -22,10 +26,11 @@ class AirborneParticles extends THREE.Object3D {
         depth = 40,
         height = 12,
         terrain = null,
-        size = 0.08,
+        size = 0.12,
         color = "#ffffff",
-        opacity = 0.6,
-        speed = 0.005,
+        opacity = 0.8,
+        minSpeed = 0.2,
+        maxSpeed = 0.8,
         maxDistance = Infinity
     } = {}) {
         super();
@@ -35,107 +40,103 @@ class AirborneParticles extends THREE.Object3D {
         this.depth = depth;
         this.height = height;
         this.terrain = terrain;
-        this.speed = speed;
+        this.minSpeed = minSpeed;
+        this.maxSpeed = maxSpeed;
         this.maxDistance = maxDistance;
-        this.groundOffset = size;
+        this.fallMultiplier = 1;
+        this.meander = 1;
+        this.time = 0;
+
+        this.pollen = Array.from({ length: count }, () => {
+            const particle = { fallen: Math.random() * height };
+            this.respawn(particle);
+            return particle;
+        });
 
         const geometry = new THREE.BufferGeometry();
-        const positions = new Float32Array(count * 3);
-        const colors = new Float32Array(count * 3).fill(1);
-        this.velocities = new Float32Array(count * 3);
-
-        for (let i = 0; i < count; i++) {
-            const i3 = i * 3;
-
-            // Initial random position
-            positions[i3] = (Math.random() - 0.5) * width;
-            positions[i3 + 1] = this.getGroundHeight(positions[i3], positions[i3 + 2]) + Math.random() * height;
-            positions[i3 + 2] = (Math.random() - 0.5) * depth;
-
-            // Random movement direction
-            this.velocities[i3] = (Math.random() - 0.5) * speed;
-            this.velocities[i3 + 1] = (Math.random() - 0.5) * speed;
-            this.velocities[i3 + 2] = (Math.random() - 0.5) * speed;
-        }
-
-        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
 
         this.material = new THREE.PointsMaterial({
             color,
+            map: createGlowTexture(),
             vertexColors: true,
             size,
             transparent: true,
             opacity,
             blending: THREE.AdditiveBlending,
-            depthWrite: false
+            depthWrite: false,
+            fog: false
         });
 
         this.particles = new THREE.Points(geometry, this.material);
+        this.particles.frustumCulled = false;
         this.add(this.particles);
     }
 
-    getGroundHeight(x, z) {
-        if (!this.terrain) return 0;
-        return this.terrain.getHeightAt(x, z) + this.groundOffset;
+    respawn(particle) {
+        particle.x = (Math.random() - 0.5) * this.width;
+        particle.z = (Math.random() - 0.5) * this.depth;
+        particle.speed = THREE.MathUtils.randFloat(this.minSpeed, this.maxSpeed);
+        particle.swayWidth = THREE.MathUtils.randFloat(0.2, 1);
+        particle.swaySpeed = THREE.MathUtils.randFloat(0.3, 0.9);
+        particle.phase = Math.random() * Math.PI * 2;
     }
 
     /**
-     * Updates particle positions using a multiplier for the current scene speed.
-     * @param {number} speedMultiplier 1 preserves the original movement speed.
-        * @param {THREE.Camera|null} camera Camera used to test each particle's visibility range.
+     * @param {number} delta seconds since the previous frame (0 when the animations are paused)
+     * @param {THREE.Camera} camera
      */
-    update(speedMultiplier = 1, camera = null) {
-        const positions = this.particles.geometry.attributes.position;
-        const colors = this.particles.geometry.attributes.color;
-        const maxDistanceSquared = this.maxDistance * this.maxDistance;
+    update(delta, camera) {
+        this.time += delta;
+
+        const { position, color } = this.particles.geometry.attributes;
 
         for (let i = 0; i < this.count; i++) {
-            const i3 = i * 3;
-
-            if (speedMultiplier !== 0) {
-                // Update position
-                positions.array[i3] += this.velocities[i3] * speedMultiplier;
-                positions.array[i3 + 1] += this.velocities[i3 + 1] * speedMultiplier;
-                positions.array[i3 + 2] += this.velocities[i3 + 2] * speedMultiplier;
-
-                const groundHeight = this.getGroundHeight(positions.array[i3], positions.array[i3 + 2]);
-
-                if (positions.array[i3 + 1] < groundHeight) {
-                    positions.array[i3 + 1] = groundHeight;
-                    this.velocities[i3 + 1] = Math.abs(this.velocities[i3 + 1]);
-                }
-
-                // Reverse direction when reaching boundaries
-                if (Math.abs(positions.array[i3]) > this.width / 2) {
-                    this.velocities[i3] *= -1;
-                }
-
-                if (positions.array[i3 + 1] > groundHeight + this.height) {
-                    positions.array[i3 + 1] = groundHeight + this.height;
-                    this.velocities[i3 + 1] *= -1;
-                }
-
-                if (Math.abs(positions.array[i3 + 2]) > this.depth / 2) {
-                    this.velocities[i3 + 2] *= -1;
-                }
+            const particle = this.pollen[i];
+            particle.fallen += particle.speed * this.fallMultiplier * delta;
+            if (particle.fallen >= this.height) {
+                particle.fallen %= this.height;
+                this.respawn(particle);
             }
 
-            if (camera) {
-                const dx = positions.array[i3] - camera.position.x;
-                const dy = positions.array[i3 + 1] - camera.position.y;
-                const dz = positions.array[i3 + 2] - camera.position.z;
-                const isVisible = dx * dx + dy * dy + dz * dz <= maxDistanceSquared;
-                const colorValue = isVisible ? 1 : 0;
-                colors.array[i3] = colorValue;
-                colors.array[i3 + 1] = colorValue;
-                colors.array[i3 + 2] = colorValue;
-            }
+            const angle = this.time * particle.swaySpeed + particle.phase;
+            const sway = particle.swayWidth * this.meander;
+            const x = particle.x + Math.sin(angle) * sway;
+            const z = particle.z + Math.cos(angle * 0.7) * sway;
+            const heightLeft = this.height - particle.fallen;
+            const y = (this.terrain ? this.terrain.getHeightAt(x, z) : 0) + heightLeft;
+            position.setXYZ(i, x, y, z);
+
+            const distance = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
+            const brightness = Math.min(1, particle.fallen / FADE_IN_HEIGHT, heightLeft / FADE_OUT_HEIGHT)
+                * (1 - THREE.MathUtils.smoothstep(distance, this.maxDistance * 0.7, this.maxDistance));
+            color.setXYZ(i, brightness, brightness, brightness);
         }
 
-        if (speedMultiplier !== 0) positions.needsUpdate = true;
-        if (camera) colors.needsUpdate = true;
+        position.needsUpdate = true;
+        color.needsUpdate = true;
     }
+
+    addGui(gui) {
+        const folder = gui.addFolder('Falling Pollen');
+        folder.add(this, 'visible').name('enabled');
+        folder.add(this, 'fallMultiplier', 0, 5, 0.1).name('fall speed');
+        folder.add(this, 'meander', 0, 3, 0.1).name('meandering');
+    }
+}
+
+function createGlowTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const context = canvas.getContext('2d');
+    const gradient = context.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    gradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.7)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(canvas);
 }
 
 export { AirborneParticles };
