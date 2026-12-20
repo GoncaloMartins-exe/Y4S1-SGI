@@ -71,6 +71,8 @@ class AirborneParticles extends THREE.Object3D {
 
         this.particles = new THREE.Points(geometry, this.material);
         this.particles.frustumCulled = false;
+        // Water is rendered at order 2; keep airborne particles above its transparent pass.
+        this.particles.renderOrder = 3;
         this.add(this.particles);
     }
 
