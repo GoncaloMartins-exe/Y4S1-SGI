@@ -77,6 +77,10 @@
 | Lens Scratches, Dirt and Condensation Shader (GUI) | Gonçalo Martins | 202306967 |
 | Night Vision HUD: Frame and Crosshair Texture (GUI) | Guilherme Oliveira | 202304717 |
 | HUD Text with a Spritesheet: Drone Coordinates, Altitude, Heading and Speed | Guilherme Oliveira | 202304717 |
+| Falling Pollen Particles with Recycling (GUI) | Luís Martins | 202304025 |
+| Mushroom Spore Particles | Gonçalo Martins | 202306967 |
+| Fireflies around the Puddle (Particles Animated in the Vertex Shader) | Guilherme Oliveira | 202304717 |
+| Particle LOD: Fewer Fireflies Far from the Camera, with ON/OFF Label and Distance (GUI) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
