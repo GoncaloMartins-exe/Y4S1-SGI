@@ -6,6 +6,10 @@ import * as THREE from 'three';
  * the positions are not changed in javascript: each firefly has a base position and random values
  * (phase, speed, blinking) and the vertex shader moves it with the time. so the cpu only sends the
  * time each frame, which matters because the falling particles are already updated in every frame
+ *
+ * particle lod: far from the camera only a part of the fireflies is drawn (geometry.setDrawRange).
+ * the base positions are random, so the first ones are spread over the whole area and the cloud
+ * keeps its shape with fewer points
  */
 
 const FireflyShader = {
@@ -80,18 +84,29 @@ class FireflyParticles extends THREE.Object3D {
      * @param {number} options.height           how high above the source they go
      * @param {number} options.size             size of each firefly (world units)
      * @param {string|number} options.color     light of the fireflies
+     * @param {number} options.lodDistance      distance to the camera from which fewer fireflies are drawn
+     * @param {number} options.lodRatio         part of the fireflies drawn when the lod is on
      */
     constructor(sourcePosition, {
         count = 160,
         radius = 4,
         height = 1.8,
         size = 0.25,
-        color = 0xd8ff6a
+        color = 0xd8ff6a,
+        lodDistance = 20,
+        lodRatio = 0.25
     } = {}) {
         super();
         this.position.copy(sourcePosition);
         this.count = count;
         this.time = 0;
+
+        this.lodEnabled = true;
+        this.lodDistance = lodDistance;
+        this.lodRatio = lodRatio;
+        // true while fewer fireflies are drawn
+        this.lodActive = false;
+        this.drawCount = count;
 
         const positions = new Float32Array(count * 3);
         const randoms = new Float32Array(count * 4);
@@ -147,6 +162,21 @@ class FireflyParticles extends THREE.Object3D {
     update(delta, camera) {
         this.time += delta;
         this.material.uniforms.uTime.value = this.time;
+        if (camera) this.updateLod(camera);
+    }
+
+    /**
+     * chooses how many fireflies are drawn, from the distance between the camera and the puddle
+     * @param {THREE.Camera} camera
+     */
+    updateLod(camera) {
+        // world positions, the drone cameras are children of the drone
+        this.getWorldPosition(_source);
+        camera.getWorldPosition(_camera);
+
+        this.lodActive = this.lodEnabled && _source.distanceTo(_camera) > this.lodDistance;
+        this.drawCount = this.lodActive ? Math.max(1, Math.round(this.count * this.lodRatio)) : this.count;
+        this.points.geometry.setDrawRange(0, this.drawCount);
     }
 
     dispose() {
@@ -156,5 +186,7 @@ class FireflyParticles extends THREE.Object3D {
 }
 
 const _bufferSize = new THREE.Vector2();
+const _source = new THREE.Vector3();
+const _camera = new THREE.Vector3();
 
 export { FireflyParticles };
