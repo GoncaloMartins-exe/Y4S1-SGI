@@ -106,6 +106,7 @@ class Picker {
     }
 
     raycastObject(object, root, accelerated) {
+        if (object.userData.excludeFromHitbox) return;
         if (object !== root && this.roots.has(object)) return;
 
         if (object.isMesh) {
@@ -131,6 +132,7 @@ class Picker {
     }
 
     highlightObject(object, root) {
+        if (object.userData.excludeFromHitbox) return;
         if (object !== root && this.roots.has(object)) return;
 
         if (object.isMesh) {

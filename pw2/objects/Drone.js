@@ -301,7 +301,7 @@ class Drone extends THREE.Object3D {
         this.add(this.shield);
 
         this.traverse((object) => {
-            if (object.isMesh) object.castShadow = true;
+            if (object.isMesh) object.castShadow = object !== this.shield;
         });
         this.scale.setScalar(scale);
     }

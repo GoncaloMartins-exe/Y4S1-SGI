@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { ShaderPass } from './ShaderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 /**
  * EffectComposer pass that overlays lens dirt, fine scratches and condensation.
  * The texture is generated locally so the effect does not depend on remote assets.
  */
 class LensDirtPass extends ShaderPass {
-    constructor({ intensity = 0.10, texture = null } = {}) {
+    constructor({ intensity = 1, texture = null } = {}) {
         const ownsTexture = texture === null;
         const lensTexture = texture ?? createLensDirtTexture();
         super({
@@ -60,6 +60,13 @@ class LensDirtPass extends ShaderPass {
         // Keep the supplied/generated texture itself; ShaderPass clones uniforms.
         this.uniforms.tLensDirt.value = lensTexture;
         this.ownsTexture = ownsTexture;
+        this.active = true;
+    }
+
+    addGui(gui) {
+        const folder = gui.addFolder('Lens Scratches');
+        folder.add(this, 'active').name('enabled');
+        folder.add(this.uniforms.uIntensity, 'value', 0, 5, 0.1).name('intensity');
     }
 
     setSize(width, height) {
@@ -77,7 +84,8 @@ function createLensDirtTexture(size = 512) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const context = canvas.getContext('2d');
-    context.clearRect(0, 0, size, size);
+    context.fillStyle = 'black';
+    context.fillRect(0, 0, size, size);
 
     // Smudges and dirt patches in the red channel.
     for (let i = 0; i < 95; i++) {
