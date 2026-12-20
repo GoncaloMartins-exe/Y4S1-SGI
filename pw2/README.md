@@ -71,6 +71,8 @@
 | Vegetation Wind Shader Lit by the Moonlight | Luís Martins | 202304025 |
 | Drone Front Light: Colour, Attenuation and Shadows (GUI) | Gonçalo Martins | 202306967 |
 | Drone Anti-Collision Beacon with Flashing Frequency (GUI) | Gonçalo Martins, Luís Martins | 202306967, 202304025 |
+| Night Vision HUD: Frame and Crosshair Texture (GUI) | Guilherme Oliveira | 202304717 |
+| HUD Text with a Spritesheet: Drone Coordinates, Altitude, Heading and Speed | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
