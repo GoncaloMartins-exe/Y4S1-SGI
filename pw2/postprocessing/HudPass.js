@@ -36,11 +36,18 @@ const MAX_LINE_LENGTH = 24;
  * x is measured from the side given by align (left, right or the centre of the screen)
  */
 const TEXT_LINES = [
-    { name: 'latitude', align: 'left', x: 0.22, y: 0.9, size: 0.032 },
-    { name: 'longitude', align: 'left', x: 0.22, y: 0.86, size: 0.032 },
-    { name: 'altitude', align: 'left', x: 0.22, y: 0.155, size: 0.032 },
-    { name: 'ground', align: 'centre', x: 0.32, y: 0.53, size: 0.026 }
+    { name: 'latitude', align: 'left', x: 0.25, y: 0.9, size: 0.032 },
+    { name: 'longitude', align: 'left', x: 0.25, y: 0.86, size: 0.032 },
+    { name: 'heading', align: 'left', x: 0.25, y: 0.82, size: 0.032 },
+    { name: 'altitude', align: 'left', x: 0.25, y: 0.155, size: 0.032 },
+    { name: 'ground', align: 'centre', x: 0.32, y: 0.53, size: 0.026 },
+    { name: 'speed', align: 'right', x: 0.08, y: 0.3, size: 0.03 },
+    { name: 'vertical', align: 'right', x: 0.08, y: 0.26, size: 0.03 },
+    { name: 'lights', align: 'right', x: 0.08, y: 0.07, size: 0.026 }
 ];
+
+// seconds to follow a change of the vertical speed (it is noisy from one frame to the next)
+const VERTICAL_SPEED_TIME = 0.3;
 
 // centre of the terrain (feup), in degrees
 const REFERENCE_LATITUDE = 41 + 10.66 / 60;
@@ -160,16 +167,34 @@ class HudPass extends ShaderPass {
         this.uniforms.tText.value = this.textTexture;
         this.lineTexts = TEXT_LINES.map(() => '');
 
+        // the vertical speed comes from the altitude of the last frame
+        this.lastAltitude = null;
+        this.lastTime = 0;
+        this.verticalSpeed = 0;
+
         this.setSize(window.innerWidth, window.innerHeight);
     }
 
     /**
-     * writes the position of the drone on the hud (called every frame)
+     * writes the state of the drone on the hud (called every frame)
      * @param {THREE.Object3D} drone
      * @param {Terrain} terrain
      */
     update(drone, terrain) {
+        // the old html hud has the same information, so it is hidden while this one is on the screen
+        const oldHud = document.getElementById('hud');
+        if (oldHud) oldHud.style.display = this.enabled && this.active ? 'none' : '';
+
         drone.getWorldPosition(_position);
+
+        const time = performance.now() / 1000;
+        if (this.lastAltitude !== null && time > this.lastTime) {
+            const delta = time - this.lastTime;
+            const speed = (_position.y - this.lastAltitude) / delta;
+            this.verticalSpeed += (speed - this.verticalSpeed) * (1 - Math.exp(-delta / VERTICAL_SPEED_TIME));
+        }
+        this.lastAltitude = _position.y;
+        this.lastTime = time;
 
         // height of the terrain under the drone (getHeightAt works in terrain space)
         terrain.worldToLocal(_ground.copy(_position));
@@ -180,11 +205,19 @@ class HudPass extends ShaderPass {
         const metresPerMinuteEast = METRES_PER_MINUTE * Math.cos(THREE.MathUtils.degToRad(REFERENCE_LATITUDE));
         const longitude = REFERENCE_LONGITUDE + _position.x / metresPerMinuteEast / 60;
 
+        // drone.heading is 0 facing +X (east) and grows towards -Z (north), the compass grows clockwise from the north
+        const compass = THREE.MathUtils.euclideanModulo(90 - THREE.MathUtils.radToDeg(drone.heading ?? 0), 360);
+        const vertical = Math.abs(this.verticalSpeed) < 0.05 ? 0 : this.verticalSpeed;
+
         this.setLines({
             latitude: formatCoordinate(latitude, 2, 'N', 'S'),
             longitude: formatCoordinate(longitude, 3, 'E', 'W'),
+            heading: `HDG ${String(Math.round(compass) % 360).padStart(3, '0')}°`,
             altitude: `ALT ${_position.y.toFixed(1)}m`,
-            ground: `AGL ${(_position.y - _ground.y).toFixed(1)}m`
+            ground: `AGL ${(_position.y - _ground.y).toFixed(1)}m`,
+            speed: `SPD ${Math.abs(drone.speed ?? 0).toFixed(1)} m/s`,
+            vertical: `VS ${vertical.toFixed(1)} m/s`,
+            lights: drone.lightsOn ? 'IR AUX ON' : 'IR AUX OFF'
         });
     }
 
