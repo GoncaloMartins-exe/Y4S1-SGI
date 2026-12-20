@@ -340,6 +340,7 @@ function computeLocalBox(object) {
     const geometryBox = new THREE.Box3();
 
     target.traverse((child) => {
+        if (child.userData?.excludeFromHitbox) return;
         if (!child.isMesh || !child.geometry) return;
         child.geometry.computeBoundingBox();
         geometryBox.copy(child.geometry.boundingBox);
