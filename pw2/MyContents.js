@@ -1251,9 +1251,19 @@ class MyContents  {
         return this.pineTextures;
     }
 
+    loadWillowTextures() {
+        if (this.willowTextures) return this.willowTextures;
+
+        this.willowTextures = {
+            barkMap: loadTreeTexture('assets/willow-log.jpg', 4, 1)
+        };
+        return this.willowTextures;
+    }
+
     treeTextures(species) {
         if (species === TREE_SPECIES.OAK) return { ...this.loadOakTextures(), bumpMapEnabled: this.oakBumpMapEnabled };
         if (species === TREE_SPECIES.PINE) return this.loadPineTextures();
+        if (species === TREE_SPECIES.WILLOW) return this.loadWillowTextures();
         return {};
     }
 
