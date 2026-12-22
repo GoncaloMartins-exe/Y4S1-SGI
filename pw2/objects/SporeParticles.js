@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { objectFade } from '../lighting/DistanceFade.js';
 
 const _camera = new THREE.Vector3();
 let sharedSporeTexture = null;
+const SPORE_OPACITY = 0.95;
 
 /** A small, camera-culled cloud of spores emitted by one mushroom. */
 class SporeParticles extends THREE.Object3D {
@@ -38,7 +40,7 @@ class SporeParticles extends THREE.Object3D {
             size: 0.08,
             sizeAttenuation: true,
             transparent: true,
-            opacity: 0.95,
+            opacity: SPORE_OPACITY,
             alphaTest: 0.02,
             depthTest: true,
             depthWrite: false,
@@ -75,10 +77,13 @@ class SporeParticles extends THREE.Object3D {
         if (camera) {
             this.getWorldPosition(this.worldPosition);
             camera.getWorldPosition(_camera);
-            if (this.worldPosition.distanceToSquared(_camera) > this.maxDistance * this.maxDistance) {
+            const distance = this.worldPosition.distanceTo(_camera);
+            if (distance > this.maxDistance) {
                 this.visible = false;
                 return;
             }
+            // far away the spores fade out together with the mushroom (each emitter has its own material)
+            this.material.opacity = SPORE_OPACITY * objectFade(distance);
         }
 
         this.visible = true;

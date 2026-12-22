@@ -263,7 +263,7 @@ class MyContents  {
         this.picker = new Picker(this.app, this.spatialIndex, PICKING_CONSTANTS.HIGHLIGHT_COLOR);
 
         // fog and fading with the distance (the gui can change the distances)
-        applyDistanceFade(this.app);
+        applyDistanceFade(this.app, this);
     }
 
     createBatFlock(count) {

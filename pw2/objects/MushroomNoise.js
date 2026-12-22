@@ -1,3 +1,5 @@
+import { fadeUniforms } from '../lighting/DistanceFade.js';
+
 /**
  * perlin noise in the shader of the mushrooms (bioluminescent fungi)
  *
@@ -94,6 +96,8 @@ function applyMushroomNoise(material, cap = true) {
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uNoiseTime = noiseUniforms.uNoiseTime;
         shader.uniforms.uNoiseEnabled = noiseUniforms.uNoiseEnabled;
+        shader.uniforms.uFadeStart = fadeUniforms.uFadeStart;
+        shader.uniforms.uFadeEnd = fadeUniforms.uFadeEnd;
 
         shader.vertexShader = shader.vertexShader
             .replace('#include <common>', `#include <common>
@@ -117,6 +121,8 @@ function applyMushroomNoise(material, cap = true) {
             .replace('#include <common>', `#include <common>
                 uniform float uNoiseTime;
                 uniform float uNoiseEnabled;
+                uniform float uFadeStart;
+                uniform float uFadeEnd;
                 varying vec3 vNoisePosition;
                 ${PERLIN_NOISE}
 
@@ -130,6 +136,11 @@ function applyMushroomNoise(material, cap = true) {
                 vec3 noiseColor;
                 float noiseSpots;
                 float noisePulse;`)
+            // far away the mushroom dissolves: more and more pixels are discarded (with a noise pattern),
+            // so it is gone when the lod removes it
+            .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+                float fade = smoothstep(uFadeStart, uFadeEnd, distance(vNoisePosition, cameraPosition));
+                if (fade > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`)
             .replace('#include <color_fragment>', `#include <color_fragment>
                 if (uNoiseEnabled > 0.5) {
                     // color: big patches that change very slowly
