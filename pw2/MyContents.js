@@ -27,6 +27,7 @@ import { Hitbox, computeLocalBox } from './spatial/Hitbox.js';
 import { SceneLighting } from './lighting/SceneLighting.js';
 import { GlowLights } from './lighting/GlowLights.js';
 import { setMoonShadowFocus, castsVisibleShadow } from './lighting/ShadowConfig.js';
+import { applyDistanceFade } from './lighting/DistanceFade.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -260,6 +261,9 @@ class MyContents  {
         this.createSpatialIndex();
         this.hitbox = new Hitbox(this);
         this.picker = new Picker(this.app, this.spatialIndex, PICKING_CONSTANTS.HIGHLIGHT_COLOR);
+
+        // fog and fading with the distance (the gui can change the distances)
+        applyDistanceFade(this.app);
     }
 
     createBatFlock(count) {
