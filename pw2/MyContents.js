@@ -1265,6 +1265,10 @@ class MyContents  {
         if (species === TREE_SPECIES.OAK) return { ...this.loadOakTextures(), bumpMapEnabled: this.oakBumpMapEnabled };
         if (species === TREE_SPECIES.PINE) return this.loadPineTextures();
         if (species === TREE_SPECIES.WILLOW) return this.loadWillowTextures();
+        if (Object.values(SHRUB_SPECIES).includes(species)) {
+            this.shrubTextures ??= { foliageMap: loadTreeTexture('assets/bush.jpg', 2, 2) };
+            return this.shrubTextures;
+        }
         return {};
     }
 

@@ -119,7 +119,7 @@ class LSystemTree extends THREE.Object3D {
             : this.detail >= 0.5 ? new THREE.OctahedronGeometry(1)
             : new THREE.TetrahedronGeometry(1);
         const leafMaterial = wind
-            ? createWindMaterial()
+            ? createWindMaterial({ map: foliageMap })
             : new THREE.MeshPhongMaterial({ flatShading: true, map: foliageMap, shininess: 0, specular: 0x000000 });
         this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
 
