@@ -1255,7 +1255,8 @@ class MyContents  {
         if (this.willowTextures) return this.willowTextures;
 
         this.willowTextures = {
-            barkMap: loadTreeTexture('assets/willow-log.jpg', 4, 1)
+            barkMap: loadTreeTexture('assets/willow-log.jpg', 4, 1),
+            foliageMap: loadTreeTexture('assets/willow-leaves.jpeg', 2, 2)
         };
         return this.willowTextures;
     }
