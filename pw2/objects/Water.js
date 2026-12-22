@@ -7,6 +7,8 @@ const BANK_OFFSET = 0.03;
 const STREAM_WIDTH = 2.0;
 // width of the bank (wet ground around the water), relative to the water
 const BANK_SCALE = 1.8;
+// size covered by the edge mask from the border of the puddle to its middle, doubled
+const EDGE_WIDTH = 4;
 // segments of the terrain mesh (8 chunks of 32 segments, see Terrain)
 const TERRAIN_SEGMENTS = 8 * 32;
 
@@ -133,6 +135,7 @@ function getEdgeTexture() {
  *   uv1  edge mask (u across, v along the border)
  * in the last capLength units of each end the strip gets narrower and the edge mask closes in,
  * so the ends are round and fade into the ground (the stream does not look cut)
+ * the start stays open, because it is at the edge of the map
  */
 function stripGeometry(curve, width, widthSegments = 8, capLength = width) {
     const length = curve.getLength();
@@ -157,7 +160,7 @@ function stripGeometry(curve, width, widthSegments = 8, capLength = width) {
         // a bit narrower at the source and wider in the middle
         let halfWidth = width / 2 * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(t * 1.5, 1)));
         // round ends (quarter of an ellipse): 1 far from the ends and 0 at the end
-        const end = Math.min(Math.min(t, 1 - t) * length / capLength, 1);
+        const end = Math.min((1 - t) * length / capLength, 1);
         const round = Math.sqrt(1 - (1 - end) * (1 - end));
         halfWidth *= round;
 
@@ -191,15 +194,16 @@ function stripGeometry(curve, width, widthSegments = 8, capLength = width) {
 /**
  * almost a disc (a ring with a tiny hole) with several rings, so each vertex follows the terrain
  *   uv   position (the video has the same size as in the stream)
- *   uv1  edge mask: u from the border (0) to the center (0.5), v around the disc
+ *   uv1  edge mask: u from the border (0) to the inside (0.5), v around the disc
  */
-function discGeometry(radius, thetaSegments = 40, rings = 8) {
+function discGeometry(radius, thetaSegments = 64, rings = 16) {
     const geometry = new THREE.RingGeometry(0.001, radius, thetaSegments, rings);
     geometry.rotateX(-Math.PI / 2);
 
     const position = geometry.attributes.position;
     const uv = geometry.attributes.uv;
     const edge = new Float32Array(position.count * 2);
+    const borderRepeats = Math.round(radius * 2 * Math.PI / 6);
     for (let i = 0; i < position.count; i++) {
         // vertices of RingGeometry: one row of thetaSegments + 1 for each ring
         const ring = Math.floor(i / (thetaSegments + 1));
@@ -207,30 +211,27 @@ function discGeometry(radius, thetaSegments = 40, rings = 8) {
 
         // not a perfect circle: wider in x and moved in and out around it
         const angle = theta * Math.PI * 2;
-        const wobble = 1 + 0.12 * Math.sin(angle * 3) + 0.06 * Math.sin(angle * 5 + 1);
+        const wobble = 1 + 0.07 * Math.sin(angle * 3) + 0.03 * Math.sin(angle * 5 + 1);
         position.setX(i, position.getX(i) * wobble * 1.15);
         position.setZ(i, position.getZ(i) * wobble * 0.85);
 
         uv.setXY(i, position.getX(i) / STREAM_WIDTH, -position.getZ(i) / STREAM_WIDTH);
-        edge[i * 2] = 0.5 * (1 - ring / rings);
-        edge[i * 2 + 1] = theta * 2;
+        edge[i * 2] = Math.min(0.5, radius * (1 - ring / rings) / EDGE_WIDTH);
+        edge[i * 2 + 1] = theta * borderRepeats;
     }
     geometry.setAttribute('uv1', new THREE.BufferAttribute(edge, 2));
     return geometry;
 }
 
 /**
- * same points with the first and the last moved out (along the direction of the curve at each end)
+ * same points with the last moved out (along the direction of the curve)
  * @param {number[][]} points [x, z]
- * @param {number} amount distance added at each end
+ * @param {number} amount distance added
  */
-function extendPoints(points, amount) {
-    const move = ([x, z], [nx, nz]) => {
-        const length = Math.hypot(x - nx, z - nz);
-        return [x + (x - nx) / length * amount, z + (z - nz) / length * amount];
-    };
-    const last = points.length - 1;
-    return [move(points[0], points[1]), ...points.slice(1, last), move(points[last], points[last - 1])];
+function extendEnd(points, amount) {
+    const [[nx, nz], [x, z]] = points.slice(-2);
+    const length = Math.hypot(x - nx, z - nz);
+    return [...points.slice(0, -1), [x + (x - nx) / length * amount, z + (z - nz) / length * amount]];
 }
 
 /**
@@ -249,13 +250,20 @@ class Stream extends THREE.Group {
 
         const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
         this.water = new THREE.Mesh(stripGeometry(curve, width, 8, width * 0.6), material);
-        // the bank goes a bit further than the water at both ends, so the water ends inside the wet ground
-        const bankCurve = new THREE.CatmullRomCurve3(extendPoints(points, width * 0.8).map(([x, z]) => new THREE.Vector3(x, 0, z)));
+        // the bank goes a bit further than the water at the end, so the water ends inside the wet ground
+        const bankCurve = new THREE.CatmullRomCurve3(extendEnd(points, width * 0.8).map(([x, z]) => new THREE.Vector3(x, 0, z)));
         this.bank = new THREE.Mesh(stripGeometry(bankCurve, width * BANK_SCALE, 12, width), getBankMaterial());
         this.water.renderOrder = 2;
         this.bank.renderOrder = 1;
         this.water.receiveShadow = this.bank.receiveShadow = true;
         this.add(this.bank, this.water);
+
+        this.halfWidth = width / 2;
+        this.samples = curve.getSpacedPoints(Math.ceil(curve.getLength()));
+    }
+
+    distanceTo(x, z) {
+        return Math.min(...this.samples.map((point) => Math.hypot(point.x - x, point.z - z))) - this.halfWidth;
     }
 
     /**
@@ -281,12 +289,17 @@ class Puddle extends THREE.Group {
     constructor({ radius = 1.2, material }) {
         super();
 
+        this.radius = radius;
         this.water = new THREE.Mesh(discGeometry(radius), material);
-        this.bank = new THREE.Mesh(discGeometry(radius * 1.5), getBankMaterial());
+        this.bank = new THREE.Mesh(discGeometry(radius + 1), getBankMaterial());
         this.water.renderOrder = 2;
         this.bank.renderOrder = 1;
         this.water.receiveShadow = this.bank.receiveShadow = true;
         this.add(this.bank, this.water);
+    }
+
+    distanceTo(x, z) {
+        return Math.hypot(x - this.position.x, z - this.position.z) - this.radius * 1.2;
     }
 
     /**

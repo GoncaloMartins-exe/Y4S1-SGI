@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+const _camera = new THREE.Vector3();
 let sharedSporeTexture = null;
 
 /** A small, camera-culled cloud of spores emitted by one mushroom. */
@@ -73,10 +74,8 @@ class SporeParticles extends THREE.Object3D {
     update(delta, camera) {
         if (camera) {
             this.getWorldPosition(this.worldPosition);
-            const dx = this.worldPosition.x - camera.position.x;
-            const dy = this.worldPosition.y - camera.position.y;
-            const dz = this.worldPosition.z - camera.position.z;
-            if (dx * dx + dy * dy + dz * dz > this.maxDistance * this.maxDistance) {
+            camera.getWorldPosition(_camera);
+            if (this.worldPosition.distanceToSquared(_camera) > this.maxDistance * this.maxDistance) {
                 this.visible = false;
                 return;
             }

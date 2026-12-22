@@ -285,9 +285,8 @@ class Hitbox {
         const c = HITBOX_CONSTANTS.COLORS;
         if (object === this.contents.owl) return c.owl;
         if (object.parent === this.contents.vegetationGroup) return c.bush;
-        if (object.parent === this.contents.groundGroup) {
-            return object.userData.isLog ? c.log : c.rock;
-        }
+        if (object.userData.isLog) return c.log;
+        if (object.parent === this.contents.groundGroup) return c.rock;
         if (this.contents.bats?.includes(object) || this.contents.flockBats?.includes(object)) return c.bat;
         return c.tree;
     }

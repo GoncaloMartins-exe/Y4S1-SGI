@@ -127,14 +127,34 @@ export const SHRUB_SPECIES = Object.freeze({
 });
 
 export const LOG_CONSTANTS = Object.freeze({
-    RADIUS: 0.4,
-    LENGTH: 5,
+    RADIUS: 0.17,               // like the trunks of the trees
+    LENGTH: 3,
     COLOR: "#664507"
 });
 
 export const ROCK_CONSTANTS = Object.freeze({
     RADIUS: 0.8,
     TEXTURE_PATH: "textures/rock.jpg"
+});
+
+export const WATER_CONSTANTS = Object.freeze({
+    // [x, z] of the two arms of the stream, from the edges of the map to the lake
+    STREAMS: [
+        [
+            [100, -24], [92, -24.5], [84, -24], [76, -20], [68, -12], [60, -4], [52, 0], [44, -1],
+            [37, -5], [30, -9.5], [22, -9.5], [16.5, -10.5], [11.5, -7.8], [7.8, -6], [4.6, -4.8],
+            [1.2, -4.9], [-2.6, -3.8], [-6.6, -2.7], [-10, -2.4], [-12.5, 1]
+        ],
+        [
+            [-100, 13], [-94, 12.5], [-86, 9], [-78, 14], [-70, 22.5], [-62, 29], [-54, 29],
+            [-46, 24], [-38, 20.5], [-30, 18], [-24, 13], [-19, 7], [-14.5, 4]
+        ]
+    ],
+    STREAM_WIDTH: 3.2,
+    LAKE_X: -13,
+    LAKE_Z: 3,
+    LAKE_RADIUS: 5,
+    CLEARANCE: 1                // free space between the water and the scattered plants and rocks
 });
 
 export const ROCK_DISTRIBUTION = Object.freeze({
@@ -152,6 +172,17 @@ export const MUSHROOM_CONSTANTS = Object.freeze({
     CAP_RADIUS: 0.15,
     COLOR_STEM: "#e8dcc0",
     COLOR_CAP: "#a0522d"
+});
+
+// fallen logs (with mushrooms on them) and mushrooms next to the trees, all over the forest
+export const FOREST_FLOOR_DISTRIBUTION = Object.freeze({
+    LOGS: 35,
+    MUSHROOM_CLUSTERS: 70,
+    SAFE_ZONE_RADIUS: 14,
+    LOG_SPACING: 14,
+    LOG_CLEARANCE: 1.2,         // free space between a log and the trees, shrubs and rocks
+    CLUSTER_SPACING: 5,
+    MUSHROOM_DISTANCE: 38       // further away the mushrooms are not drawn
 });
 
 export const BUSH_CONSTANTS = Object.freeze({

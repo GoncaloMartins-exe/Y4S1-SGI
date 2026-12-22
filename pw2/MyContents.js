@@ -43,6 +43,8 @@ import {
     PARTICLES_CONSTANTS,
     ROCK_CONSTANTS,
     ROCK_DISTRIBUTION,
+    WATER_CONSTANTS,
+    FOREST_FLOOR_DISTRIBUTION,
     ROCK_LOD_DISTANCES,
     LOG_CONSTANTS,
     MUSHROOM_CONSTANTS,
@@ -198,30 +200,7 @@ class MyContents  {
             this.terrain.placeObject(object, x, z, offset);
         }
 
-        const logOptions = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
-
-        const highLog = new Log(logOptions);
-        const midLog = new LogMidPoly(logOptions);
-        const lowLog = new LogLowPoly(logOptions);
-        const oakBarkMap = this.loadOakTextures().barkMap;
-        const oakRingsMap = loadTreeTexture('assets/oak-rings.jpeg', 1, 1);
-        for (const logLevel of [highLog, midLog, lowLog]) {
-            logLevel.material.map = oakBarkMap;
-            logLevel.material.color.set(0xffffff);
-            logLevel.material.needsUpdate = true;
-        }
-        for (const logLevel of [highLog, midLog]) {
-            const endMaterial = logLevel.material.clone();
-            endMaterial.map = oakRingsMap;
-            logLevel.mesh.material = [logLevel.material, endMaterial, endMaterial];
-        }
-        const logLOD = createLODObject(
-            highLog,
-            midLog,
-            lowLog
-        );
-        logLOD.userData.isLog = true;
-
+        const logLOD = this.createLogLOD();
         const logTerrainOffset = LOG_CONSTANTS.RADIUS * 0.25;
         this.logPlacements = [{ object: logLOD, x: 0.5, z: -1.8, offset: logTerrainOffset }];
         this.terrain.placeObject(logLOD, 0.5, -1.8, logTerrainOffset);
@@ -230,14 +209,14 @@ class MyContents  {
         const logTop = LOG_CONSTANTS.RADIUS * 2;
         this.mushroomCluster = this.createMushroomCluster([
             // [x, y, z, rotY, tiltZ, scale]
-            [-1.6, logTop - 0.05, 0.1,  0.0,  0.15, 1.0],  // on top
-            [-1.3, logTop - 0.05, -0.1, 1.2, -0.10, 0.7],
-            [ 1.2, logTop - 0.05, 0.0,  2.1,  0.05, 0.8],
+            [-1.0, logTop - 0.04, 0.03, 0.0,  0.15, 0.8],  // on top
+            [-0.8, logTop - 0.04, -0.03, 1.2, -0.10, 0.55],
+            [ 0.8, logTop - 0.04, 0.0,  2.1,  0.05, 0.65],
             [ 0.4, 0, LOG_CONSTANTS.RADIUS + 0.3, 0.5, 0.00, 1.4], // on the ground
             [ 0.7, 0, LOG_CONSTANTS.RADIUS + 0.5, 2.8, 0.20, 0.9],
             [ 0.2, 0, LOG_CONSTANTS.RADIUS + 0.6, 4.0, -0.15, 0.6]
         ]);
-        highLog.add(this.mushroomCluster);
+        logLOD.levels[0].object.add(this.mushroomCluster);
 
         this.groundGroup.add(rock1, rock2, rock3, logLOD);
         this.lodObjects.push(rock1, rock2, rock3, logLOD);
@@ -719,7 +698,7 @@ class MyContents  {
             const z = (random() * 2 - 1) * terrainHalfSize;
 
             // Keep clear of the central scene and maintain spacing from every existing tree.
-            if (Math.hypot(x, z) < 12) continue;
+            if (Math.hypot(x, z) < 12 || this.isNearWater(x, z)) continue;
             const tooClose = this.treePositions.some(({ x: otherX, z: otherZ }) =>
                 Math.hypot(x - otherX, z - otherZ) < TREE_DISTRIBUTION.MIN_DISTANCE
             );
@@ -775,7 +754,7 @@ class MyContents  {
             const nearTree = this.treePositions.some(({ x: treeX, z: treeZ }) =>
                 Math.hypot(x - treeX, z - treeZ) < SHRUB_DISTRIBUTION.MIN_TREE_DISTANCE
             );
-            if (nearTree) continue;
+            if (nearTree || this.isNearWater(x, z)) continue;
             const nearShrub = this.shrubPlacements.some(({ x: shrubX, z: shrubZ }) =>
                 Math.hypot(x - shrubX, z - shrubZ) < SHRUB_DISTRIBUTION.MIN_DISTANCE
             );
@@ -804,6 +783,7 @@ class MyContents  {
         }
 
         this.createScatteredRocks(random);
+        this.createForestFloor(random);
     }
 
     // adds a tree to the batch corresponding to its species and cell
@@ -1094,9 +1074,11 @@ class MyContents  {
 
         if (!this.logPlacements) return;
 
-        for (const { object, x, z, offset = 0 } of this.logPlacements) {
-            this.terrain.placeObject(object, x, z, offset);
+        for (const { object, x, z, offset = 0, scattered } of this.logPlacements) {
+            if (scattered) this.placeScatteredLog(object, x, z);
+            else this.terrain.placeObject(object, x, z, offset);
         }
+        for (const { object, x, z } of this.mushroomPlacements) this.terrain.placeObject(object, x, z);
 
         // the objects are now on the real terrain, so the bvh is built again
         if (this.spatialIndex) {
@@ -1129,6 +1111,13 @@ class MyContents  {
         this.scatteredRockGroup = null;
         this.rockPlacements = this.rockPlacements.filter(({ scattered }) => !scattered);
 
+        this.forestFloorGroup.traverse((object) => {
+            if (object.isLOD) removed.add(object);
+        });
+        disposeObject(this.forestFloorGroup);
+        this.groundGroup.remove(this.forestFloorGroup);
+        this.logPlacements = this.logPlacements.filter(({ scattered }) => !scattered);
+
         this.lodObjects = this.lodObjects.filter((lod) => !removed.has(lod));
         this.windMaterials = [];
         this.createVegetation();
@@ -1150,6 +1139,138 @@ class MyContents  {
         );
     }
 
+    createLogLOD() {
+        const options = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
+        const levels = [new Log(options), new LogMidPoly(options), new LogLowPoly(options)];
+        this.oakRingsMap ??= loadTreeTexture('assets/oak-rings.jpeg', 1, 1);
+
+        for (const level of levels) {
+            level.material.map = this.loadOakTextures().barkMap;
+            level.material.color.set(0xffffff);
+            level.material.needsUpdate = true;
+        }
+        for (const level of levels.slice(0, 2)) {
+            const endMaterial = level.material.clone();
+            endMaterial.map = this.oakRingsMap;
+            level.mesh.material = [level.material, endMaterial, endMaterial];
+        }
+
+        const lod = createLODObject(...levels);
+        lod.userData.isLog = true;
+        return lod;
+    }
+
+    /**
+     * fallen logs with mushrooms, and mushrooms at the base of random trees
+     */
+    createForestFloor(random) {
+        this.forestFloorGroup = new THREE.Group();
+        this.forestFloorGroup.name = 'forest-floor';
+        this.groundGroup.add(this.forestFloorGroup);
+        this.mushroomPlacements = [];
+        this.scatteredMushrooms = [];
+
+        this.createScatteredLogs(random);
+        this.createScatteredMushrooms(random);
+    }
+
+    createScatteredLogs(random) {
+        const { LOGS, SAFE_ZONE_RADIUS, LOG_SPACING, LOG_CLEARANCE } = FOREST_FLOOR_DISTRIBUTION;
+        const halfSize = this.terrain.terrainWidth / 2 - 8;
+        const obstacles = [...this.treePositions, ...this.shrubPlacements, ...this.rockPlacements];
+        let placed = 0;
+
+        for (let attempts = 0; placed < LOGS && attempts < LOGS * 200; attempts++) {
+            const x = (random() * 2 - 1) * halfSize;
+            const z = (random() * 2 - 1) * halfSize;
+            const rotation = random() * Math.PI * 2;
+            const scale = 0.8 + random() * 0.5;
+            if (Math.hypot(x, z) < SAFE_ZONE_RADIUS) continue;
+            if (this.logPlacements.some((log) => Math.hypot(x - log.x, z - log.z) < LOG_SPACING)) continue;
+
+            const blocked = [-1, -0.5, 0, 0.5, 1].some((t) => {
+                const along = t * LOG_CONSTANTS.LENGTH / 2 * scale;
+                const px = x + Math.cos(rotation) * along;
+                const pz = z - Math.sin(rotation) * along;
+                return this.isNearWater(px, pz)
+                    || obstacles.some((other) => Math.hypot(px - other.x, pz - other.z) < LOG_CLEARANCE);
+            });
+            if (blocked) continue;
+
+            const object = this.createLogLOD();
+            object.name = `scattered-log-${placed}`;
+            object.rotation.set(0, rotation, 0, 'YXZ');
+            object.scale.setScalar(scale);
+            this.placeScatteredLog(object, x, z);
+            object.add(this.createMushroomLOD(this.logMushroomLayout(random)));
+
+            this.logPlacements.push({ object, x, z, scattered: true });
+            this.lodObjects.push(object);
+            this.forestFloorGroup.add(object);
+            placed++;
+        }
+    }
+
+    /**
+     * puts a log on the ground, leaning with the slope between its two ends
+     */
+    placeScatteredLog(object, x, z) {
+        const reach = LOG_CONSTANTS.LENGTH / 2 * object.scale.x;
+        const dx = Math.cos(object.rotation.y) * reach;
+        const dz = -Math.sin(object.rotation.y) * reach;
+        const start = this.terrain.getHeightAt(x - dx, z - dz);
+        const end = this.terrain.getHeightAt(x + dx, z + dz);
+        object.position.set(x, (start + end) / 2 - LOG_CONSTANTS.RADIUS * object.scale.x * 0.2, z);
+        object.rotation.z = Math.atan2(end - start, reach * 2);
+    }
+
+    logMushroomLayout(random) {
+        const top = LOG_CONSTANTS.RADIUS * 2 - 0.04;
+        return Array.from({ length: 2 + Math.floor(random() * 3) }, () => [
+            (random() - 0.5) * LOG_CONSTANTS.LENGTH * 0.8, top, (random() - 0.5) * 0.08,
+            random() * Math.PI * 2, (random() - 0.5) * 0.3, 0.45 + random() * 0.4
+        ]);
+    }
+
+    createScatteredMushrooms(random) {
+        const { MUSHROOM_CLUSTERS, SAFE_ZONE_RADIUS, CLUSTER_SPACING } = FOREST_FLOOR_DISTRIBUTION;
+        let placed = 0;
+
+        for (let attempts = 0; placed < MUSHROOM_CLUSTERS && attempts < MUSHROOM_CLUSTERS * 50; attempts++) {
+            const tree = this.treePositions[Math.floor(random() * this.treePositions.length)];
+            const angle = random() * Math.PI * 2;
+            const x = tree.x + Math.cos(angle) * 0.9;
+            const z = tree.z + Math.sin(angle) * 0.9;
+            if (Math.hypot(x, z) < SAFE_ZONE_RADIUS || this.isNearWater(x, z)) continue;
+            if (this.mushroomPlacements.some((other) => Math.hypot(x - other.x, z - other.z) < CLUSTER_SPACING)) continue;
+
+            const count = 2 + Math.floor(random() * 4);
+            const layout = Array.from({ length: count }, (_, i) => {
+                const direction = (i + random() * 0.6) / count * Math.PI * 2;
+                const distance = 0.15 + random() * 0.25;
+                return [
+                    Math.cos(direction) * distance, -0.05, Math.sin(direction) * distance,
+                    random() * Math.PI * 2, (random() - 0.5) * 0.4, 0.6 + random()
+                ];
+            });
+            const object = this.createMushroomLOD(layout);
+            this.terrain.placeObject(object, x, z);
+            this.mushroomPlacements.push({ object, x, z });
+            this.forestFloorGroup.add(object);
+            placed++;
+        }
+    }
+
+    createMushroomLOD(layout) {
+        const cluster = this.createMushroomCluster(layout);
+        const lod = new THREE.LOD();
+        lod.addLevel(cluster, 0);
+        lod.addLevel(new THREE.Group(), FOREST_FLOOR_DISTRIBUTION.MUSHROOM_DISTANCE);
+        this.scatteredMushrooms.push(cluster);
+        this.lodObjects.push(lod);
+        return lod;
+    }
+
     createScatteredRocks(random) {
         const rockChunks = new Map();
         this.scatteredRockGroup = new THREE.Group();
@@ -1164,7 +1285,7 @@ class MyContents  {
             attempts++;
             const x = (random() * 2 - 1) * halfSize;
             const z = (random() * 2 - 1) * halfSize;
-            if (Math.hypot(x, z) < ROCK_DISTRIBUTION.SAFE_ZONE_RADIUS) continue;
+            if (Math.hypot(x, z) < ROCK_DISTRIBUTION.SAFE_ZONE_RADIUS || this.isNearWater(x, z)) continue;
 
             const nearTree = this.treePositions.some(({ x: treeX, z: treeZ }) =>
                 Math.hypot(x - treeX, z - treeZ) < ROCK_DISTRIBUTION.MIN_TREE_DISTANCE
@@ -1284,28 +1405,29 @@ class MyContents  {
     }
 
     /**
-     * stream and puddle, both with the same video texture (running water)
+     * two streams that come from the edges of the map and meet in a lake, all with the same video texture (running water)
      */
     createWater() {
         this.waterTexture = createWaterVideoTexture();
         const material = createWaterMaterial(this.waterTexture);
 
-        const stream = new Stream({
-            // [x, z] from the source to the end (between the trees, around the clearing)
-            points: [[11.5, -7.0], [7.8, -6.0], [4.8, -3.9], [1.2, -4.3], [-2.6, -3.2], [-6.9, -2.4], [-11.5, -3.0]],
-            material
-        });
-        const puddle = new Puddle({ radius: 1.5, material });
-        puddle.position.set(-3.6, 0, 4.3);
+        const { STREAMS, STREAM_WIDTH, LAKE_X, LAKE_Z, LAKE_RADIUS } = WATER_CONSTANTS;
+        const streams = STREAMS.map((points) => new Stream({ points, width: STREAM_WIDTH, material }));
+        const lake = new Puddle({ radius: LAKE_RADIUS, material });
+        lake.position.set(LAKE_X, 0, LAKE_Z);
 
         this.waterGroup = new THREE.Group();
-        this.waterGroup.add(stream, puddle);
+        this.waterGroup.add(...streams, lake);
         for (const water of this.waterGroup.children) water.placeOnTerrain(this.terrain);
         this.app.scene.add(this.waterGroup);
 
-        this.fireflies = new FireflyParticles(puddle.position);
-        this.terrain.placeObject(this.fireflies, puddle.position.x, puddle.position.z);
+        this.fireflies = new FireflyParticles(lake.position, { count: 260, radius: 7, lodDistance: 32 });
+        this.terrain.placeObject(this.fireflies, LAKE_X, LAKE_Z);
         this.app.scene.add(this.fireflies);
+    }
+
+    isNearWater(x, z) {
+        return this.waterGroup.children.some((water) => water.distanceTo(x, z) < WATER_CONSTANTS.CLEARANCE);
     }
 
     setWaterVideoPlaying(playing) {
@@ -1468,7 +1590,8 @@ class MyContents  {
         if (this.particles) {
             this.particles.update(animationDelta, camera);
         }
-        for (const cluster of [this.mushroomCluster, this.treeMushroomCluster]) {
+        for (const cluster of [this.mushroomCluster, this.treeMushroomCluster, ...this.scatteredMushrooms]) {
+            if (!cluster.visible) continue;
             for (const mushroom of cluster.children) mushroom.spores.update(animationDelta, camera);
         }
         this.fireflies.update(animationDelta, camera);
@@ -1608,7 +1731,7 @@ function loadTreeTexture(path, repeatX, repeatY) {
 
 function disposeObject(root) {
     root.traverse((object) => {
-        if (!object.isMesh) return;
+        if (!object.isMesh && !object.isPoints) return;
         object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         for (const material of materials) material.dispose();
