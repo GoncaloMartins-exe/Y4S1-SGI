@@ -2,6 +2,7 @@ import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 import { MyApp } from './MyApp.js';
 import { MyContents } from './MyContents.js';
 import { addShadowGui } from './lighting/ShadowConfig.js';
+import { addDistanceFadeGui } from './lighting/DistanceFade.js';
 
 /**
     This class customizes the gui interface for the app
@@ -64,6 +65,7 @@ class MyGuiInterface  {
         this.contents.lighting.addGui(this.datgui)
         this.contents.glowLights.addGui(this.datgui)
         addShadowGui(this.datgui, this.contents.lighting.moonLight)
+        addDistanceFadeGui(this.datgui, this.app, this.contents)
         this.app.postProcessing.addGui(this.datgui)
 
         const textureFolder = this.datgui.addFolder('Textures');

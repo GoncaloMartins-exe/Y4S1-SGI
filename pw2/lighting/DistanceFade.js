@@ -77,4 +77,20 @@ function applyDistanceFade(app, contents) {
     if (contents.particles) contents.particles.maxDistance = fadeSettings.objectsDistance;
 }
 
-export { fadeSettings, fadeUniforms, objectFade, applyDistanceFade };
+/**
+ * folder 'Distance Fade': where the fog starts and ends, and where the small objects dissolve
+ * @param {GUI} gui
+ * @param {MyApp} app
+ * @param {MyContents} contents
+ */
+function addDistanceFadeGui(gui, app, contents) {
+    const apply = () => applyDistanceFade(app, contents);
+    const folder = gui.addFolder('Distance Fade');
+    folder.add(fadeSettings, 'fogStart', 0, 200, 1).name('Fog Start').listen().onChange(apply);
+    folder.add(fadeSettings, 'fogEnd', 10, 250, 1).name('Fog End (all faded)').onChange(apply);
+    folder.add(fadeSettings, 'objectsDistance', 10, 100, 1).name('Small Objects Distance').onChange(apply);
+    folder.add(fadeSettings, 'objectsFade', 1, 40, 1).name('Small Objects Fade Length').onChange(apply);
+    folder.close();
+}
+
+export { fadeSettings, fadeUniforms, objectFade, applyDistanceFade, addDistanceFadeGui };
