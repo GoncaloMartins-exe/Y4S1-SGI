@@ -161,25 +161,25 @@ export const BUSH_CONSTANTS = Object.freeze({
 
 export const BAT_CONSTANTS = Object.freeze({
     SCALE: 0.8,
-    COLOR: "#222222",
-    MEMBRANE_COLOR: "#3b2b2b"
+    COLOR: "#54433a",
+    MEMBRANE_COLOR: "#3a2c2a"
 });
 
 // bat types used in the colony
 export const BAT_VARIANTS = Object.freeze([
     {},                                                 // default
     {                                                   // big
-        bodyLength: 0.6, wingSpan: 2.4, tipSweep: 0.65,
-        membraneColor: "#4a3426"
+        bodyLength: 0.46, bodyWidth: 0.23, bodyHeight: 0.22, wingSpan: 2.4, tipSweep: 0.65,
+        membraneColor: "#45342b"
     },
     {                                                   // small, long ears
-        bodyLength: 0.4, bodyWidth: 0.26, bodyHeight: 0.22,
-        earLength: 0.2, wingSpan: 1.3, wristRatio: 0.4, tipSweep: 0.35,
-        color: "#2b2420", membraneColor: "#2a2a35"
+        bodyLength: 0.3, bodyWidth: 0.18, bodyHeight: 0.17,
+        earLength: 0.17, wingSpan: 1.4, wristRatio: 0.4, tipSweep: 0.35,
+        color: "#6b625b", membraneColor: "#35323a"
     },
     {                                                   // raised wrists, short tail
-        wristLift: 0.32, wristRatio: 0.22, tailLength: 0.2, footSpread: 0.08,
-        membraneColor: "#352a3a"
+        wristLift: 0.18, wristRatio: 0.32, tailLength: 0.1, footSpread: 0.09,
+        membraneColor: "#3b2f35"
     }
 ]);
 
@@ -188,7 +188,7 @@ export const BAT_FLIGHT_CONSTANTS = Object.freeze({
     FLOCKS: [3, 2, 1],          // bats in each flock
     SEED: 7,
     KEYFRAMES: 7,
-    CENTER_SPREAD: 6,
+    CENTER_SPREAD: 40,
     MIN_RADIUS: 3,
     MAX_RADIUS: 8,
     MIN_ALTITUDE: 7.5,          // above the terrain
@@ -203,7 +203,7 @@ export const BAT_FLIGHT_CONSTANTS = Object.freeze({
 
 // bat colony with flocking (boids)
 export const FLOCKING_CONSTANTS = Object.freeze({
-    COUNT: 50,
+    COUNT: 120,
     // rule weights
     SEPARATION: 3,
     ALIGNMENT: 1,
@@ -214,16 +214,16 @@ export const FLOCKING_CONSTANTS = Object.freeze({
     MIN_SPEED: 2,               // bats cannot hover
     MAX_SPEED: 4.5,
     MAX_ACCELERATION: 4,
-    // area where the colony flies
-    AREA_RADIUS: 10,
+    // area where each group flies, around its roost
+    AREA_RADIUS: 15,
     MIN_ALTITUDE: 4,            // above the terrain
     MAX_ALTITUDE: 10,
     BOUNDS_STRENGTH: 2,
-    // crepuscular emergence: the bats leave a hollow in the big willow, one at a time
-    ROOST_X: -6.5,
-    ROOST_Z: 4.5,
+    // crepuscular emergence: the bats leave hollows in trees around the center of the forest, one at a time
+    ROOSTS: 6,
+    ROOST_SPREAD: 40,           // distance from the center to the furthest roost
     ROOST_HEIGHT: 1.5,          // above the terrain
-    EMERGENCE_INTERVAL: 0.2     // average time between two bats (seconds)
+    EMERGENCE_INTERVAL: 0.08     // average time between two bats (seconds)
 });
 
 // avoidance rule: the bats flee abruptly from dangerous entities (the drone)

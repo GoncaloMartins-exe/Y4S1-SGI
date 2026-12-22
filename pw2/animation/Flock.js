@@ -30,8 +30,7 @@ class Flock {
      * @param {number} params.maxSpeed
      * @param {number} params.maxAcceleration
      * @param {Object} bounds                   area where the flock flies
-     * @param {THREE.Vector3} bounds.center
-     * @param {number} bounds.radius            horizontal radius around the center
+     * @param {number} bounds.radius            horizontal radius around the roost
      * @param {number} bounds.minAltitude       above the ground
      * @param {number} bounds.maxAltitude       above the ground
      * @param {number} bounds.strength          how hard the boids are pushed back inside
@@ -42,7 +41,7 @@ class Flock {
         this.bounds = bounds;
 
         this.time = 0;
-        this.roost = null;
+        this.roosts = [];
         this.random = Math.random;
 
         // only the active boids fly (the others are still in the roost)
@@ -52,7 +51,8 @@ class Flock {
             velocity: new THREE.Vector3(),
             acceleration: new THREE.Vector3(),
             active: false,
-            releaseTime: 0
+            releaseTime: 0,
+            roost: null
         }));
 
         this.spatialIndex = null;
@@ -90,28 +90,31 @@ class Flock {
     }
 
     /**
-     * crepuscular emergence: the boids leave the roost one at a time
-     * and join the others, until the whole colony flies together
-     * @param {Object} roost
-     * @param {THREE.Vector3} roost.position    exit of the roost
-     * @param {THREE.Vector3} roost.direction   direction in which the boids leave (normalized)
-     * @param {number} roost.interval           average time between two boids (seconds)
-     * @param {Function} random                 returns numbers in [0, 1)
+     * crepuscular emergence: the boids are shared by the roosts and leave them one at a time
+     * each group flies around its own roost
+     * @param {Object[]} roosts
+     * @param {THREE.Vector3} roosts[].position   exit of the roost
+     * @param {THREE.Vector3} roosts[].direction  direction in which the boids leave (normalized)
+     * @param {number} interval                   average time between two boids of the colony (seconds)
+     * @param {Function} random                   returns numbers in [0, 1)
      */
-    emerge(roost, random = Math.random) {
-        this.roost = roost;
+    emerge(roosts, interval, random = Math.random) {
+        this.roosts = roosts;
         this.random = random;
         this.time = 0;
 
-        let releaseTime = 0;
-        for (const boid of this.boids) {
+        const roostInterval = interval * roosts.length;
+        const releaseTimes = roosts.map(() => roostInterval * random());
+        this.boids.forEach((boid, i) => {
+            const index = Math.floor(i * roosts.length / this.boids.length);
+            boid.roost = roosts[index];
             boid.active = false;
-            boid.releaseTime = releaseTime;
+            boid.releaseTime = releaseTimes[index];
             boid.object.visible = false;
 
             // irregular gaps between the boids
-            releaseTime += roost.interval * (0.5 + random());
-        }
+            releaseTimes[index] += roostInterval * (0.5 + random());
+        });
     }
 
     /**
@@ -122,7 +125,7 @@ class Flock {
 
         this.time += delta;
         for (const boid of this.boids) {
-            if (!boid.active && this.roost && this.time >= boid.releaseTime) this.release(boid);
+            if (!boid.active && boid.roost && this.time >= boid.releaseTime) this.release(boid);
         }
 
         // first every boid decides where to go, then they all move
@@ -139,7 +142,7 @@ class Flock {
      * @param {Object} boid
      */
     release(boid) {
-        const { position, direction } = this.roost;
+        const { position, direction } = boid.roost;
         const { minSpeed, maxSpeed } = this.params;
         const random = this.random;
 
@@ -223,11 +226,12 @@ class Flock {
      * @param {Object} boid
      */
     addBoundsAcceleration(boid) {
-        const { center, radius, minAltitude, maxAltitude, strength, groundHeight } = this.bounds;
+        const { radius, minAltitude, maxAltitude, strength, groundHeight } = this.bounds;
         const { position, velocity, acceleration } = boid;
+        const center = boid.roost.position;
         const damping = 2 * Math.sqrt(strength);    // critical damping
 
-        // horizontal: back towards the center
+        // horizontal: back towards the roost
         _steer.set(center.x - position.x, 0, center.z - position.z);
         const distance = _steer.length();
         if (distance > radius) {

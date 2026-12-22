@@ -293,7 +293,6 @@ class MyContents  {
         }
 
         this.batFlock = new AvoidingFlock(this.flockBats, this.flockParams, {
-            center: new THREE.Vector3(0, 0, 0),
             radius: FLOCKING_CONSTANTS.AREA_RADIUS * Math.sqrt(Math.max(1, count / FLOCKING_CONSTANTS.COUNT)),
             minAltitude: FLOCKING_CONSTANTS.MIN_ALTITUDE,
             maxAltitude: FLOCKING_CONSTANTS.MAX_ALTITUDE,
@@ -396,19 +395,34 @@ class MyContents  {
     }
 
     /**
-     * crepuscular emergence: the flocking bats leave the roost one at a time
-     * (the roost depends on the terrain height, so it starts again when the terrain is ready)
+     * crepuscular emergence: the flocking bats leave the roosts one at a time
+     * (the roosts depend on the terrain height, so it starts again when the terrain is ready)
      */
     startBatEmergence() {
-        const { ROOST_X: x, ROOST_Z: z } = FLOCKING_CONSTANTS;
-        const position = new THREE.Vector3(x, this.terrain.getHeightAt(x, z) + FLOCKING_CONSTANTS.ROOST_HEIGHT, z);
-
-        // up and towards the center of the area (origin)
-        const direction = new THREE.Vector3(-x, 0, -z).normalize().setY(1).normalize();
-
         const interval = FLOCKING_CONSTANTS.EMERGENCE_INTERVAL * FLOCKING_CONSTANTS.COUNT / Math.max(this.flockBats.length, 1);
+        this.batFlock.emerge(this.createBatRoosts(), interval);
+    }
 
-        this.batFlock.emerge({ position, direction, interval });
+    /**
+     * roosts in trees spread around the center of the forest (golden angle spiral)
+     */
+    createBatRoosts() {
+        const { ROOSTS, ROOST_SPREAD, ROOST_HEIGHT } = FLOCKING_CONSTANTS;
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+        return Array.from({ length: ROOSTS }, (_, i) => {
+            const radius = ROOST_SPREAD * Math.sqrt(i / (ROOSTS - 1));
+            const target = { x: Math.cos(i * goldenAngle) * radius, z: Math.sin(i * goldenAngle) * radius };
+            const distanceTo = (tree) => Math.hypot(tree.x - target.x, tree.z - target.z);
+            const { x, z } = this.treePositions.reduce((nearest, tree) =>
+                distanceTo(tree) < distanceTo(nearest) ? tree : nearest);
+
+            const angle = Math.random() * Math.PI * 2;
+            return {
+                position: new THREE.Vector3(x, this.terrain.getHeightAt(x, z) + ROOST_HEIGHT, z),
+                direction: new THREE.Vector3(Math.cos(angle), 1, Math.sin(angle)).normalize()
+            };
+        });
     }
 
     /**
@@ -1059,7 +1073,7 @@ class MyContents  {
         this.updateShrubTerrainPositions();
         this.updateBatPathHelpers();
 
-        // the flocking bats emerge again from the roost on the real terrain
+        // the flocking bats emerge again from the roosts on the real terrain
         if (this.batFlock) this.startBatEmergence();
 
         if (this.dronePlacement) {
