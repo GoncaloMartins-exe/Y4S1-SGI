@@ -1446,7 +1446,7 @@ class MyContents  {
                 this.drone.scale
             );
 
-            if (collision === 'trunk' || collision === 'branch') {
+            if (collision === 'trunk' || collision === 'branch' || collision === 'rock') {
                 this.drone.position.copy(previousPosition);
                 this.drone.quaternion.copy(previousQuaternion);
                 if (!this.dronePatrolEnabled) {

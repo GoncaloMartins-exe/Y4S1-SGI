@@ -45,7 +45,7 @@ class TreeHitboxCollision {
      * @param {THREE.Quaternion} startQuaternion drone orientation at the start
      * @param {THREE.Quaternion} endQuaternion drone orientation at the end
      * @param {THREE.Vector3} scale drone scale
-      * @returns {'trunk'|'branch'|'soft'|null} trunk and branch hits stop the drone
+    * @returns {'trunk'|'branch'|'rock'|'soft'|null} solid hits stop the drone
      */
     intersectsMotion(start, end, startQuaternion, endQuaternion, scale) {
         this.midpoint.addVectors(start, end).multiplyScalar(0.5);
@@ -62,7 +62,7 @@ class TreeHitboxCollision {
         const steps = Math.max(1, Math.ceil(Math.max(travel, rotationTravel) / SAMPLE_SPACING));
         this.prepareDroneSamples(start, end, startQuaternion, endQuaternion, scale, steps);
 
-        // Trunks, branches and logs take priority over foliage or other soft obstacles.
+        // Trunks, branches and rocks stop the drone before soft obstacles are checked.
         for (const entity of this.candidates) {
             const parts = entity.hitboxParts;
             if (!parts) continue;
@@ -73,6 +73,11 @@ class TreeHitboxCollision {
 
             if (parts.trunk && !parts.trunk.isEmpty() && this.intersectsLocalBox(steps, parts.trunk, obstacleMatrix)) {
                 return 'trunk';
+            }
+
+            if (entity.type === 'rock' && parts.box && !parts.box.isEmpty()
+                && this.intersectsLocalBox(steps, parts.box, obstacleMatrix)) {
+                return 'rock';
             }
 
             for (const branchMatrix of parts.branches ?? []) {
