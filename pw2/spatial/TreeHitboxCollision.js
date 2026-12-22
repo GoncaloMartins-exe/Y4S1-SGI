@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DRONE_HITBOX } from '../MyConstants.js';
 
-const OBSTACLE_QUERY = { types: ['tree', 'shrub', 'rock'] };
+const OBSTACLE_QUERY = { types: ['tree', 'shrub', 'rock', 'log'] };
 const LOCAL_AXES = [
     new THREE.Vector3(1, 0, 0),
     new THREE.Vector3(0, 1, 0),
@@ -14,7 +14,7 @@ const UNIT_BOX = new THREE.Box3(
 );
 
 /**
- * Swept oriented-box collision checks against tree, shrub and rock hitboxes.
+ * Swept oriented-box collision checks against tree, shrub, rock and log hitboxes.
  */
 class TreeHitboxCollision {
     constructor(spatialIndex) {
@@ -39,7 +39,7 @@ class TreeHitboxCollision {
     }
 
     /**
-      * Tests the drone's swept hitbox against nearby vegetation and rock hitboxes.
+    * Tests the drone's swept hitbox against nearby vegetation, rocks and logs.
      * @param {THREE.Vector3} start world-space start position
      * @param {THREE.Vector3} end world-space end position
      * @param {THREE.Quaternion} startQuaternion drone orientation at the start
@@ -62,7 +62,7 @@ class TreeHitboxCollision {
         const steps = Math.max(1, Math.ceil(Math.max(travel, rotationTravel) / SAMPLE_SPACING));
         this.prepareDroneSamples(start, end, startQuaternion, endQuaternion, scale, steps);
 
-        // Trunks and branches take priority over foliage or other soft obstacles.
+        // Trunks, branches and logs take priority over foliage or other soft obstacles.
         for (const entity of this.candidates) {
             const parts = entity.hitboxParts;
             if (!parts) continue;

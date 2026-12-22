@@ -237,6 +237,7 @@ class MyContents  {
             [ 0.7, 0, LOG_CONSTANTS.RADIUS + 0.5, 2.8, 0.20, 0.9],
             [ 0.2, 0, LOG_CONSTANTS.RADIUS + 0.6, 4.0, -0.15, 0.6]
         ]);
+        this.mushroomCluster.userData.excludeFromHitbox = true;
         highLog.add(this.mushroomCluster);
 
         this.groundGroup.add(rock1, rock2, rock3, logLOD);
@@ -383,7 +384,10 @@ class MyContents  {
         for (const { object } of this.rockPlacements) {
             index.addStatic(object, 'rock', { hitboxParts: { box: computeLocalBox(object) } });
         }
-        for (const { object } of this.logPlacements) index.addStatic(object.levels[0].object, 'log');
+        for (const { object } of this.logPlacements) {
+            const log = object.levels[0].object;
+            index.addStatic(log, 'log', { hitboxParts: { trunk: computeLocalBox(log) } });
+        }
 
         // mushrooms are inside other objects (log and a tree), each one is an entity of its own
         for (const root of [this.forestGroup, this.groundGroup]) {
