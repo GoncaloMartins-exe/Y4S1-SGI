@@ -11,11 +11,11 @@ const DUSK = {
 };
 
 const NIGHT = {
-    sky: new THREE.Color(0x020308),
-    moonColor: new THREE.Color(0x6f86d6),
-    moonIntensity: 0.25,
-    ambientColor: new THREE.Color(0x0b1226),
-    ambientIntensity: 0.4
+    sky: new THREE.Color(0x04060d),
+    moonColor: new THREE.Color(0x7f96e0),
+    moonIntensity: 0.3,
+    ambientColor: new THREE.Color(0x18233f),
+    ambientIntensity: 0.6
 };
 
 class SceneLighting {
@@ -25,7 +25,7 @@ class SceneLighting {
      */
     constructor(scene) {
         this.scene = scene;
-        this.timeOfDay = 0;
+        this.timeOfDay = 0.75;
 
         this.ambientLight = new THREE.AmbientLight();
         scene.add(this.ambientLight);

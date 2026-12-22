@@ -80,7 +80,7 @@ class Bat extends THREE.Object3D {
         this.hipZ = -this.bodyLength / 2;
 
         // materials (a bit of emissive light, so they are not black against the night sky)
-        const emissiveIntensity = 0.25;
+        const emissiveIntensity = 0.08;
         this.bodyMaterial = new THREE.MeshPhongMaterial({
             color: this.color,
             emissive: this.color,

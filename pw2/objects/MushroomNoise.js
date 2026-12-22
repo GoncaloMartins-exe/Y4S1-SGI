@@ -153,10 +153,10 @@ function applyMushroomNoise(material, cap = true) {
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
                 if (uNoiseEnabled > 0.5) {
                     #ifdef MUSHROOM_CAP
-                        totalEmissiveRadiance += noiseColor * (0.15 + 0.5 * noisePulse);
+                        totalEmissiveRadiance += noiseColor * (0.35 + 0.8 * noisePulse);
                         totalEmissiveRadiance += vec3(0.5, 1.0, 0.9) * noiseSpots * (0.3 + 1.2 * noisePulse);
                     #else
-                        totalEmissiveRadiance += noiseColor * 0.3 * noisePulse;
+                        totalEmissiveRadiance += noiseColor * (0.15 + 0.45 * noisePulse);
                     #endif
                 }`);
     };

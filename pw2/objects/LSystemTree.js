@@ -34,6 +34,9 @@ class LSystemTree extends THREE.Object3D {
         * @param {number} options.vineLength       hanging vine length
         * @param {number} options.vineRadius       vine radius
         * @param {string|number} options.vineColor vine color
+     * @param {THREE.Texture} options.foliageMap  foliage texture
+     * @param {number} options.foliageGain      brightness of the foliage (the photo textures are dark)
+     * @param {THREE.Texture} options.vineMap     leafy strand, used instead of plain vines
      * @param {Function} options.random         random generator (default Math.random)
      */
     constructor({
@@ -63,6 +66,8 @@ class LSystemTree extends THREE.Object3D {
         barkMap = null,
         bumpMapEnabled = false,
         foliageMap = null,
+        foliageGain = 1,
+        vineMap = null,
         detail = 1,
         random = Math.random
     } = {}) {
@@ -96,7 +101,7 @@ class LSystemTree extends THREE.Object3D {
 
         const interpreted = this.interpret();
         const vineData = vines
-            ? this.createVineMatrices(interpreted.leaves, interpreted.leafLimbIds, vineCount, vineLength ?? length * 6, vineRadius)
+            ? this.createVineMatrices(interpreted.leaves, interpreted.leafLimbIds, vineCount, vineLength ?? length * 6, vineRadius, vineMap !== null)
             : { matrices: [], limbIds: [] };
         const data = this.reduce(interpreted, this.detail);
 
@@ -120,14 +125,23 @@ class LSystemTree extends THREE.Object3D {
             : new THREE.TetrahedronGeometry(1);
         const leafMaterial = wind
             ? createWindMaterial()
-            : new THREE.MeshPhongMaterial({ flatShading: true, map: foliageMap, shininess: 0, specular: 0x000000 });
+            : new THREE.MeshPhongMaterial({
+                color: new THREE.Color().setScalar(foliageGain),
+                flatShading: true,
+                map: foliageMap,
+                shininess: 0,
+                specular: 0x000000
+            });
         this.leaves = this.createInstances(leafGeometry, leafMaterial, data.leaves, data.leafColors);
 
         if (vineData.matrices.length > 0) {
-            const vineGeometry = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, segments));
+            const vineGeometry = vineMap
+                ? createStrandGeometry()
+                : new THREE.CylinderGeometry(1, 1, 1, Math.max(4, segments));
             const vineMaterial = createWindMaterial({
-                color: foliageMap ? colorLeaf : vineColor,
-                map: foliageMap,
+                color: foliageMap && !vineMap ? new THREE.Color(colorLeaf).multiplyScalar(foliageGain) : vineColor,
+                map: vineMap ?? foliageMap,
+                side: vineMap ? THREE.DoubleSide : THREE.FrontSide,
                 strength: 0.5,
                 continuous: true
             });
@@ -252,7 +266,7 @@ class LSystemTree extends THREE.Object3D {
         return new THREE.Matrix4().compose(turtle.position, turtle.quaternion, new THREE.Vector3(x, y, z));
     }
 
-    createVineMatrices(leafMatrices, leafLimbIds, count, length, radius) {
+    createVineMatrices(leafMatrices, leafLimbIds, count, length, radius, leafy = false) {
         if (count <= 0 || length <= 0 || radius <= 0 || leafMatrices.length === 0) {
             return { matrices: [], limbIds: [], anchors: [] };
         }
@@ -266,8 +280,7 @@ class LSystemTree extends THREE.Object3D {
         const crownAnchors = anchors.filter(({ point }) => point.y >= topY * 0.55);
         if (crownAnchors.length === 0) return { matrices: [], limbIds: [], anchors: [] };
 
-        const segmentLength = 0.22;
-        const segmentsPerVine = Math.max(1, Math.ceil(length / segmentLength));
+        const segmentLength = leafy ? 0.5 : 0.22;
         const matrices = [];
         const limbIds = [];
         const windAnchors = [];
@@ -294,15 +307,26 @@ class LSystemTree extends THREE.Object3D {
                 }
             }
 
+            if (leafy) chosen = crownAnchors[Math.floor(this.random() * crownAnchors.length)];
+
             const start = chosen.point.clone();
-            start.x *= 0.8;
-            start.z *= 0.8;
+            let vineLength = length;
+            if (leafy) {
+                start.x += this.vary(0.25);
+                start.z += this.vary(0.25);
+                vineLength = Math.min(length * (1 + this.vary(0.35)), start.y - 0.3);
+                if (vineLength < segmentLength) continue;
+            } else {
+                start.x *= 0.8;
+                start.z *= 0.8;
+            }
+            const segmentsPerVine = Math.max(1, Math.ceil(vineLength / segmentLength));
 
             for (let segment = 0; segment < segmentsPerVine; segment++) {
                 const t0 = segment / segmentsPerVine;
                 const t1 = (segment + 1) / segmentsPerVine;
-                segmentStart.set(start.x, start.y - length * t0, start.z);
-                segmentEnd.set(start.x, start.y - length * t1, start.z);
+                segmentStart.set(start.x, start.y - vineLength * t0, start.z);
+                segmentEnd.set(start.x, start.y - vineLength * t1, start.z);
                 axis.subVectors(segmentEnd, segmentStart);
                 const segmentSize = axis.length();
                 midpoint.addVectors(segmentStart, segmentEnd).multiplyScalar(0.5);
@@ -411,6 +435,30 @@ class LSystemTree extends THREE.Object3D {
 
         return { trunk, branches, foliage };
     }
+}
+
+// two crossed planes, lit from above like the foliage (the strands hang, so their y axis points down)
+function createStrandGeometry() {
+    const positions = [];
+    const normals = [];
+    const uvs = [];
+    const indices = [];
+    for (const [x, z] of [[1, 0], [0, 1]]) {
+        const first = positions.length / 3;
+        for (const [side, y] of [[-1, -0.5], [1, -0.5], [1, 0.5], [-1, 0.5]]) {
+            positions.push(side * x, y, side * z);
+            normals.push(0, -1, 0);
+            uvs.push((side + 1) / 2, y + 0.5);
+        }
+        indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    return geometry;
 }
 
 export { LSystemTree };

@@ -256,23 +256,23 @@ class Drone extends THREE.Object3D {
         this.beaconMaterial = new THREE.MeshStandardMaterial({ color: 0x661010, emissive: 0xff2020, emissiveIntensity: 0 });
         addPart(new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), this.beaconMaterial), mastX, mastTopY, 0);
 
-        this.beaconIntensity = 8;
+        this.beaconIntensity = 3;
         this.beaconFrequency = 1;
         this.beacon = new THREE.PointLight(0xff2020, 0, 12, 2.2);
         this.beacon.position.set(mastX, mastTopY + 0.06, 0);
         this.add(this.beacon);
 
         // Forward-facing warm spotlight, angled to the forest floor.
-        this.frontSpotLight = new THREE.SpotLight(0xffeeaa, 0, 18, Math.PI / 5, 0.5, 2.2);
+        this.frontSpotLight = new THREE.SpotLight(0xffeeaa, 0, 30, Math.PI / 5, 0.5, 1.8);
         this.frontSpotLight.position.set(dimensions.body.width / 2, bodyBottomY, 0);
         this.frontSpotLight.target.position.set(dimensions.body.width / 2 + 8, bodyBottomY - 2, 0);
         this.frontSpotLight.castShadow = true;
         this.frontSpotLight.shadow.mapSize.set(1024, 1024);
         this.frontSpotLight.shadow.camera.near = 0.1;
-        this.frontSpotLight.shadow.camera.far = 18;
+        this.frontSpotLight.shadow.camera.far = 30;
         this.frontSpotLight.shadow.camera.updateProjectionMatrix();
         this.frontSpotLight.shadow.bias = -0.0002;
-        this.frontSpotLightIntensity = 80;
+        this.frontSpotLightIntensity = 150;
         this.add(this.frontSpotLight);
         this.add(this.frontSpotLight.target);
 

@@ -11,6 +11,7 @@ import { FireflyParticles } from './objects/FireflyParticles.js';
 import { Drone } from './objects/Drone.js';
 import { Owl } from './objects/Owl.js';
 import { Mushroom } from './objects/Mushroom.js';
+import { getWillowTextures } from './objects/WillowTextures.js';
 import { setMushroomNoiseTime, setMushroomNoiseEnabled } from './objects/MushroomNoise.js';
 import { Stream, Puddle, createWaterVideoTexture, createWaterMaterial } from './objects/Water.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
@@ -24,6 +25,7 @@ import { TreeHitboxCollision } from './spatial/TreeHitboxCollision.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
 import { Hitbox, computeLocalBox } from './spatial/Hitbox.js';
 import { SceneLighting } from './lighting/SceneLighting.js';
+import { GlowLights } from './lighting/GlowLights.js';
 import { setMoonShadowFocus, castsVisibleShadow } from './lighting/ShadowConfig.js';
 
 import {
@@ -1385,6 +1387,7 @@ class MyContents  {
     treeTextures(species) {
         if (species === TREE_SPECIES.OAK) return { ...this.loadOakTextures(), bumpMapEnabled: this.oakBumpMapEnabled };
         if (species === TREE_SPECIES.PINE) return this.loadPineTextures();
+        if (species === TREE_SPECIES.WILLOW) return getWillowTextures();
         return {};
     }
 
@@ -1424,6 +1427,13 @@ class MyContents  {
         this.fireflies = new FireflyParticles(lake.position, { count: 260, radius: 7, lodDistance: 32 });
         this.terrain.placeObject(this.fireflies, LAKE_X, LAKE_Z);
         this.app.scene.add(this.fireflies);
+
+        const fireflyLight = new THREE.PointLight(0xc8ff70, 16, 18, 1.5);
+        fireflyLight.position.y = 3.5;
+        this.fireflies.add(fireflyLight);
+
+        this.glowLights = new GlowLights();
+        this.app.scene.add(this.glowLights);
     }
 
     isNearWater(x, z) {
@@ -1440,6 +1450,7 @@ class MyContents  {
     setMushroomNoiseEnabled(enabled) {
         this.mushroomNoiseEnabled = enabled;
         setMushroomNoiseEnabled(enabled);
+        this.glowLights.enabled = enabled;
     }
 
     setTerrainDisplacementEnabled(enabled) {
@@ -1590,7 +1601,9 @@ class MyContents  {
         if (this.particles) {
             this.particles.update(animationDelta, camera);
         }
-        for (const cluster of [this.mushroomCluster, this.treeMushroomCluster, ...this.scatteredMushrooms]) {
+        const mushroomClusters = [this.mushroomCluster, this.treeMushroomCluster, ...this.scatteredMushrooms];
+        this.glowLights.update(mushroomClusters, camera, delta, animationDelta);
+        for (const cluster of mushroomClusters) {
             if (!cluster.visible) continue;
             for (const mushroom of cluster.children) mushroom.spores.update(animationDelta, camera);
         }

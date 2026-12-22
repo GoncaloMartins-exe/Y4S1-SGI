@@ -8,6 +8,7 @@ const WIND_VERTEX_SHADER = `
     varying vec3 vColor;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    varying vec3 vViewPosition;
     varying vec2 vUv;
     #include <fog_pars_vertex>
 
@@ -57,12 +58,16 @@ const WIND_VERTEX_SHADER = `
         vWorldPosition = worldPosition.xyz;
         vUv = uv;
         vec4 mvPosition = viewMatrix * worldPosition;
+        vViewPosition = mvPosition.xyz;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
     }
 `;
 
 const WIND_FRAGMENT_SHADER = `
+    #include <common>
+    #include <lights_pars_begin>
+
     uniform vec3 uAmbientColor;
     uniform float uAmbientIntensity;
     uniform vec3 uLightColor;
@@ -75,16 +80,42 @@ const WIND_FRAGMENT_SHADER = `
     varying vec3 vColor;
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
+    varying vec3 vViewPosition;
     varying vec2 vUv;
     #include <fog_pars_fragment>
+
+    // leaves let light through, so they are also lit from the side
+    vec3 leafIrradiance(IncidentLight light, vec3 normal) {
+        return light.color * (dot(normal, light.direction) * 0.5 + 0.5);
+    }
 
     void main() {
         vec3 normal = normalize(vNormal);
         float diffuse = max(dot(normal, uLightDirection), 0.0);
         vec3 irradiance = uAmbientColor * uAmbientIntensity + uLightColor * uLightIntensity * diffuse;
 
+        // drone, mushrooms and fireflies
+        vec3 viewNormal = normalize((viewMatrix * vec4(normal, 0.0)).xyz);
+        IncidentLight localLight;
+        #if NUM_POINT_LIGHTS > 0
+        for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+            getPointLightInfo(pointLights[i], vViewPosition, localLight);
+            irradiance += leafIrradiance(localLight, viewNormal);
+        }
+        #endif
+        #if NUM_SPOT_LIGHTS > 0
+        for (int i = 0; i < NUM_SPOT_LIGHTS; i++) {
+            getSpotLightInfo(spotLights[i], vViewPosition, localLight);
+            irradiance += leafIrradiance(localLight, viewNormal);
+        }
+        #endif
+
         vec3 textureColor = vec3(1.0);
-        if (uHasMap > 0.5) textureColor = texture2D(uMap, vUv).rgb;
+        if (uHasMap > 0.5) {
+            vec4 texel = texture2D(uMap, vUv);
+            if (texel.a < 0.4) discard;
+            textureColor = texel.rgb;
+        }
         vec3 color = vColor * uBaseColor * textureColor * irradiance / 3.14159265;
         gl_FragColor = vec4(color, 1.0);
 
@@ -109,18 +140,21 @@ const windLighting = {
  * @param {string|number|THREE.Color} options.color Base material color
  * @param {number} options.strength Wind displacement multiplier
  * @param {boolean} options.continuous Apply a continuous vertex-based wave across connected instances
- * @param {THREE.Texture|null} options.map Optional color texture
+ * @param {THREE.Texture|null} options.map Optional color texture (its transparent parts are not drawn)
+ * @param {number} options.side Faces that are drawn
  * @returns {THREE.ShaderMaterial}
  */
 function createWindMaterial({
     color = 0xffffff,
     strength = 1,
     continuous = false,
-    map = null
+    map = null,
+    side = THREE.FrontSide
 } = {}) {
     return new THREE.ShaderMaterial({
         uniforms: {
             ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+            ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
             ...windLighting,
             uTime: { value: 0 },
             uWindStrength: { value: strength },
@@ -132,7 +166,9 @@ function createWindMaterial({
         vertexShader: WIND_VERTEX_SHADER,
         fragmentShader: WIND_FRAGMENT_SHADER,
         vertexColors: true,
+        side,
         fog: true,
+        lights: true,
         toneMapped: true
     });
 }

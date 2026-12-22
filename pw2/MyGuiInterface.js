@@ -62,6 +62,7 @@ class MyGuiInterface  {
         sceneFolder.close();
 
         this.contents.lighting.addGui(this.datgui)
+        this.contents.glowLights.addGui(this.datgui)
         addShadowGui(this.datgui, this.contents.lighting.moonLight)
         this.app.postProcessing.addGui(this.datgui)
 
