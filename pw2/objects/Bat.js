@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Low poly bat made with BufferGeometry, all in a single skinned mesh (25 vertices)
-// body: 12, each wing: 5, tail: 3
+// Low poly bat made with BufferGeometry, all in a single skinned mesh
+// body and head: rings of 8 vertices, wings: curved membranes stretched between the arm and three fingers
 // head points to +Z, wings along X
 // skeleton: torso, two wing bones, and a wrist joint on each wing
 // to move the wings, rotate leftWingBone / rightWingBone around Z (the body's long axis)
@@ -30,20 +30,20 @@ class Bat extends THREE.Object3D {
      */
     constructor({
         scale = 1,
-        color = "#222222",
-        membraneColor = "#3b2b2b",
+        color = "#54433a",
+        membraneColor = "#3a2c2a",
         texturePath = null,
-        bodyLength = 0.5,
-        bodyWidth = 0.22,
-        bodyHeight = 0.18,
-        headLength = 0.2,
-        earLength = 0.12,
+        bodyLength = 0.38,
+        bodyWidth = 0.2,
+        bodyHeight = 0.19,
+        headLength = 0.17,
+        earLength = 0.11,
         wingSpan = 1.8,
-        wristRatio = 0.3,
-        wristLift = 0.2,
+        wristRatio = 0.36,
+        wristLift = 0.12,
         tipSweep = 0.5,
-        tailLength = 0.35,
-        footSpread = 0.12,
+        tailLength = 0.16,
+        footSpread = 0.11,
         flapPhase = 0,
         flapSpeed = 5
     } = {}) {
@@ -68,29 +68,32 @@ class Bat extends THREE.Object3D {
             frequency: flapSpeed,
             delay: 0.75,
             amplitudes: [
-                THREE.MathUtils.degToRad(25),
-                THREE.MathUtils.degToRad(40),
-                THREE.MathUtils.degToRad(60)
+                THREE.MathUtils.degToRad(28),
+                THREE.MathUtils.degToRad(16),
+                THREE.MathUtils.degToRad(26)
             ],
-            tipBendAmplitude: THREE.MathUtils.degToRad(12)
+            foldAmplitude: THREE.MathUtils.degToRad(38),
+            dihedral: THREE.MathUtils.degToRad(8)
         };
 
-        this.hipRatio = 0.7;    // hips are narrower than the shoulders
-        this.shoulderZ = this.bodyLength / 2;
+        this.shoulderZ = this.bodyLength * 0.3;
         this.hipZ = -this.bodyLength / 2;
 
-        // materials
+        // materials (a bit of emissive light, so they are not black against the night sky)
+        const emissiveIntensity = 0.25;
         this.bodyMaterial = new THREE.MeshPhongMaterial({
             color: this.color,
-            shininess: 20,
-            flatShading: true,
+            emissive: this.color,
+            emissiveIntensity,
+            shininess: 5,
             side: THREE.DoubleSide   // for the ears
         });
 
         this.membraneMaterial = new THREE.MeshPhongMaterial({
             color: this.membraneColor,
-            shininess: 10,
-            flatShading: true,
+            emissive: this.membraneColor,
+            emissiveIntensity,
+            shininess: 15,
             side: THREE.DoubleSide
         });
 
@@ -112,46 +115,21 @@ class Bat extends THREE.Object3D {
      * creates the articulated wing bones and binds them to the mesh
      */
     buildSkeleton() {
-        const w = this.bodyWidth / 2;
-        const length = this.wingSpan / 2 - w;
-        const wristZ = this.shoulderZ + (this.shoulderZ - this.hipZ) * 0.05;
-        const elbowRatio = this.wristRatio / 2;
+        const { shoulder, elbow, wrist } = this.wingPoints(1);
+        const joint = (side, point, parent = new THREE.Vector3()) => {
+            const bone = new THREE.Bone();
+            bone.position.subVectors(point, parent);
+            bone.position.x *= side;
+            return bone;
+        };
 
         this.torsoBone = new THREE.Bone();
-
-        this.leftWingBone = new THREE.Bone();
-        this.leftWingBone.position.set(-w, 0, 0);
-
-        this.rightWingBone = new THREE.Bone();
-        this.rightWingBone.position.set(w, 0, 0);
-
-        this.leftElbowBone = new THREE.Bone();
-        this.leftElbowBone.position.set(
-            -length * elbowRatio,
-            this.wristLift * 0.5,
-            (wristZ - this.shoulderZ) * 0.5
-        );
-
-        this.rightElbowBone = new THREE.Bone();
-        this.rightElbowBone.position.set(
-            length * elbowRatio,
-            this.wristLift * 0.5,
-            (wristZ - this.shoulderZ) * 0.5
-        );
-
-        this.leftTipBone = new THREE.Bone();
-        this.leftTipBone.position.set(
-            -length * (this.wristRatio - elbowRatio),
-            this.wristLift * 0.5,
-            (wristZ - this.shoulderZ) * 0.5
-        );
-
-        this.rightTipBone = new THREE.Bone();
-        this.rightTipBone.position.set(
-            length * (this.wristRatio - elbowRatio),
-            this.wristLift * 0.5,
-            (wristZ - this.shoulderZ) * 0.5
-        );
+        this.leftWingBone = joint(-1, shoulder);
+        this.rightWingBone = joint(1, shoulder);
+        this.leftElbowBone = joint(-1, elbow, shoulder);
+        this.rightElbowBone = joint(1, elbow, shoulder);
+        this.leftTipBone = joint(-1, wrist, elbow);
+        this.rightTipBone = joint(1, wrist, elbow);
 
         this.leftWingBone.add(this.leftElbowBone);
         this.leftElbowBone.add(this.leftTipBone);
@@ -176,27 +154,28 @@ class Bat extends THREE.Object3D {
         this.mesh.bind(this.skeleton);
     }
 
+    /**
+     * wingbeat: the wings go down open, and the hands fold back while they go up
+     */
     update(time) {
-        const { frequency, delay, amplitudes, tipBendAmplitude } = this.flapConfig;
-        const sideSign = [-1, 1];
-        const bones = [
-            [this.leftWingBone, this.leftElbowBone, this.leftTipBone],
-            [this.rightWingBone, this.rightElbowBone, this.rightTipBone]
+        const { frequency, delay, amplitudes, foldAmplitude, dihedral } = this.flapConfig;
+        const wings = [
+            [-1, this.leftWingBone, this.leftElbowBone, this.leftTipBone],
+            [1, this.rightWingBone, this.rightElbowBone, this.rightTipBone]
         ];
+        const phase = time * frequency + this.flapPhase;
+        const fold = (0.5 + 0.5 * Math.cos(phase - delay)) ** 2 * foldAmplitude;
 
-        for (let side = 0; side < bones.length; side++) {
-            for (let index = 0; index < bones[side].length; index++) {
-                const phase = time * frequency + this.flapPhase - index * delay;
-                const wave = Math.sin(phase) + 0.3 * Math.sin(2 * phase);
-                bones[side][index].rotation.z = sideSign[side] * wave * amplitudes[index];
-
-                if (index === 2) {
-                    const flapVelocity = Math.cos(phase) + 0.6 * Math.cos(2 * phase);
-                    bones[side][index].rotation.y =
-                        -sideSign[side] * flapVelocity * tipBendAmplitude;
-                }
-            }
+        for (const [side, ...bones] of wings) {
+            bones.forEach((bone, index) => {
+                bone.rotation.z = side * Math.sin(phase - index * delay) * amplitudes[index];
+            });
+            const [shoulder, elbow, tip] = bones;
+            shoulder.rotation.z += side * dihedral;
+            elbow.rotation.y = -side * fold * 0.5;
+            tip.rotation.y = side * fold;
         }
+        this.mesh.position.y = -Math.sin(phase) * this.bodyHeight * 0.25;
     }
 
     /**
@@ -226,100 +205,222 @@ class Bat extends THREE.Object3D {
     }
 
     /**
-     * body: prism with pointed head and rear, plus two ears (vertices 0-11)
+     * body, neck, head and snout: rings of 8 vertices along Z, closed by the rump and the nose, plus two ears
      */
     addBody(data) {
         const w = this.bodyWidth / 2;
         const h = this.bodyHeight / 2;
-        const k = this.hipRatio;
-        const zS = this.shoulderZ;
+        const length = this.bodyLength;
         const zH = this.hipZ;
-        const zNose = zS + this.headLength;
-        const zRear = zH - this.bodyLength * 0.2;
+        const zS = this.shoulderZ;
+        const zHead = this.hipZ + length;
+        const head = this.headLength;
+        const sides = 8;
 
-        const positions = [
-            0, h, zS,       w, 0, zS,       0, -h, zS,       -w, 0, zS,         // 0-3 shoulders
-            0, h * k, zH,   w * k, 0, zH,   0, -h * k, zH,   -w * k, 0, zH,     // 4-7 hips
-            0, h * 0.2, zNose,                                                  // 8 nose
-            0, 0, zRear,                                                        // 9 rear
-            -w * 0.6, h + this.earLength, zS - this.bodyLength * 0.05,          // 10 left ear
-             w * 0.6, h + this.earLength, zS - this.bodyLength * 0.05           // 11 right ear
+        // [z, width, height, y]
+        const rings = [
+            [zH, w * 0.4, h * 0.4, 0],
+            [zH + length * 0.2, w * 0.75, h * 0.75, 0],
+            [zH + length * 0.5, w * 0.95, h * 0.98, h * 0.02],
+            [zS, w, h, h * 0.1],
+            [zHead - length * 0.04, w * 0.7, h * 0.72, h * 0.25],
+            [zHead + head * 0.25, w * 0.78, h * 0.82, h * 0.35],
+            [zHead + head * 0.55, w * 0.6, h * 0.62, h * 0.28],
+            [zHead + head * 0.85, w * 0.3, h * 0.3, h * 0.12]
         ];
+        const zRear = zH - length * 0.06;
+        const zNose = zHead + head;
+        const add = (x, y, z) => addVertex(data, x, y, z, (x / w + 1) / 2, (z - zRear) / (zNose - zRear),
+            Math.abs(x) < 1e-6 ? boneWeights(0, 0.05) : boneWeights(Math.sign(x), 0.1));
 
-        // weights: middle vertices follow the torso and a bit of both wings,
-        // side vertices follow the torso and a bit of the wing on that side
-        for (let i = 0; i < positions.length; i += 3) {
-            const [x, y, z] = positions.slice(i, i + 3);
-            const weights = x === 0 ? boneWeights(0, 0.1) : boneWeights(Math.sign(x), 0.2);
-            addVertex(data, x, y, z, (x / w + 1) / 2, (z - zRear) / (zNose - zRear), weights);
-        }
+        const loops = rings.map(([z, width, height, y]) => Array.from({ length: sides }, (_, i) => {
+            const angle = i / sides * Math.PI * 2;
+            return add(Math.cos(angle) * width, y + Math.sin(angle) * height, z);
+        }));
+        const rump = add(0, 0, zRear);
+        const nose = add(0, h * 0.1, zNose);
 
         const indices = data.bodyIndices;
-        for (let i = 0; i < 4; i++) {
-            const next = (i + 1) % 4;
-
-            // sides
-            addOutwardTriangle(indices, data.positions, i, next, 4 + i);
-            addOutwardTriangle(indices, data.positions, next, 4 + next, 4 + i);
-
-            // head and rear
-            addOutwardTriangle(indices, data.positions, i, next, 8);
-            addOutwardTriangle(indices, data.positions, 4 + i, 4 + next, 9);
+        const snout = loops[loops.length - 1];
+        for (let i = 0; i < sides; i++) {
+            const next = (i + 1) % sides;
+            indices.push(loops[0][next], loops[0][i], rump);
+            for (let r = 0; r < loops.length - 1; r++) {
+                indices.push(loops[r][i], loops[r][next], loops[r + 1][i]);
+                indices.push(loops[r][next], loops[r + 1][next], loops[r + 1][i]);
+            }
+            indices.push(snout[i], snout[next], nose);
         }
 
-        // ears
-        indices.push(0, 3, 10);
-        indices.push(1, 0, 11);
+        // ears: round leaves, hollow in front
+        const earZ = zHead + head * 0.28;
+        const earY = h * 0.85;
+        const ear = this.earLength;
+        for (const side of [-1, 1]) {
+            const leaf = (across, up, forward) =>
+                add(side * (w * 0.5 + across * w * 0.36 + up * ear * 0.35), earY + up * ear, earZ + forward * head * 0.2);
+            const outline = [leaf(-0.8, 0, 0), leaf(-1, 0.45, 0), leaf(-0.45, 0.85, 0), leaf(0, 1, 0),
+                leaf(0.5, 0.8, 0), leaf(1, 0.4, 0), leaf(0.9, -0.25, 0)];
+            const center = leaf(0, 0.3, -1);
+            for (let i = 0; i < outline.length - 1; i++) indices.push(center, outline[i], outline[i + 1]);
+        }
     }
 
     /**
-     * wing: shoulder, hip, wrist, trailing edge and tip, in three triangles
-     * short raised arm up to the wrist, then the wing drops to the tip,
-     * and the trailing edge is pulled in towards the wrist (curved bat membrane)
+     * joints and fingertips of a wing
+     * @param {number} side 1 = right, -1 = left
+     */
+    wingPoints(side) {
+        const w = this.bodyWidth / 2;
+        const h = this.bodyHeight;
+        const length = this.wingSpan / 2 - w;
+        const chord = length * 0.55;
+        const zS = this.shoulderZ;
+        const r = this.wristRatio;
+        const lift = this.wristLift;
+        const point = (along, y, z) => new THREE.Vector3(side * (w * 0.75 + length * along), y, z);
+
+        return {
+            shoulder: point(0, h * 0.2, zS),
+            elbow: point(r * 0.55, h * 0.2 + lift * 0.4, zS - chord * 0.3),
+            wrist: point(r, h * 0.2 + lift, zS + chord * 0.2),
+            thumb: point(r + 0.02, h * 0.2 + lift * 1.2, zS + chord * 0.36),
+            wingtip: point(1, lift * 0.4, zS - this.tipSweep * length * 0.7),
+            ringTip: point(r + (1 - r) * 0.58, lift * 0.1, zS - chord * 1.02),
+            littleTip: point(r + (1 - r) * 0.1, 0, zS - chord * 1.15),
+            hip: new THREE.Vector3(side * w * 0.5, 0, this.hipZ + this.bodyLength * 0.12),
+            foot: new THREE.Vector3(side * this.footSpread, -h * 0.15, this.hipZ - this.tailLength * 0.45)
+        };
+    }
+
+    /**
+     * wing: grid of columns that go from the arm to the trailing edge, one column on each finger
+     * and three more between two fingers, pulled in to make the curved edge
      * @param {number} side 1 = right, -1 = left
      */
     addWing(data, side) {
-        const w = this.bodyWidth / 2;
-        const length = this.wingSpan / 2 - w;
-        const zS = this.shoulderZ;
-        const zH = this.hipZ;
-        const chord = zS - zH;
+        const points = this.wingPoints(side);
+        const { shoulder, elbow, wrist, thumb, wingtip, ringTip, littleTip, hip, foot } = points;
+        const length = this.wingSpan / 2 - this.bodyWidth / 2;
+        const rows = [0, 0.35, 0.7, 1];
+        const between = 4;
 
-        const wristZ = zS + chord * 0.15;   // the wrist is a bit ahead of the shoulder
-        const tipZ = zS - this.tipSweep * length;
-        const trailZ = (zH + tipZ) / 2 + chord * 0.45;   // deep curve in the membrane
+        // weights: how much each point follows the shoulder, elbow and tip bones
+        const hand = [0, 0.15, 0.85];
+        const fingers = [
+            { root: wrist, tip: wingtip, rootWeights: hand, tipWeights: [0, 0, 1], bow: 0.07 },
+            { root: wrist, tip: ringTip, rootWeights: hand, tipWeights: [0, 0.1, 0.9], bow: 0.05 },
+            { root: wrist, tip: littleTip, rootWeights: hand, tipWeights: [0.05, 0.4, 0.55], bow: 0.03 },
+            { root: hip, tip: foot, rootWeights: [0.1, 0, 0], tipWeights: [0.05, 0, 0], bow: 0 }
+        ];
+        // the last membrane goes along the arm, from the wrist to the hip
+        const arm = [[wrist, [0, 0.9, 0.1]], [elbow, [0.9, 0.1, 0]], [shoulder, [0.4, 0, 0]]];
+        const scallops = [0.16, 0.2, 0.3];
 
-        const uv = (x, z) => [(Math.abs(x) - w) / length, (z - zH) / chord];
-        const add = (x, y, z, shoulder, elbow = 0, tip = 0) =>
-            addVertex(data, x, y, z, ...uv(x, z), boneWeights(side, shoulder, elbow, tip));
+        const fingerPoint = ({ root, tip, bow }, v) => {
+            const position = new THREE.Vector3().lerpVectors(root, tip, v);
+            const outwards = new THREE.Vector3(side * (root.z - tip.z), 0, side * (tip.x - root.x)).normalize();
+            return position.addScaledVector(outwards, bow * length * 4 * v * (1 - v));
+        };
+        const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+        const uv = ({ x, z }) => [Math.abs(x) / (length + this.bodyWidth), (z - this.hipZ) / length];
+        const addPoint = (position, weights) =>
+            addVertex(data, position.x, position.y, position.z, ...uv(position), boneWeights(side, ...weights));
 
-        // The wrist and membrane trailing edge follow the elbow joint.
-        const shoulder = add(side * w, 0, zS, 0.2);
-        const hip = add(side * w * this.hipRatio, 0, zH, 0.2);
-        const wrist = add(side * (w + length * this.wristRatio), this.wristLift, wristZ, 0, 0.6);
-        const trail = add(side * (w + length * 0.45), this.wristLift * 0.1, trailZ, 0, 0.25);
-        const tip = add(side * (w + length), this.wristLift * 0.2, tipZ, 0, 0.05, 0.9);
+        const columns = [];
+        for (let f = 0; f < fingers.length; f++) {
+            const a = fingers[f];
+            columns.push(rows.map((v) => addPoint(fingerPoint(a, v), mix(a.rootWeights, a.tipWeights, v))));
+            if (f === fingers.length - 1) break;
 
-        data.membraneIndices.push(
-            shoulder, wrist, trail,
-            shoulder, trail, hip,
-            wrist, tip, trail
-        );
+            const b = fingers[f + 1];
+            for (let c = 1; c < between; c++) {
+                const t = c / between;
+                const curve = 4 * t * (1 - t);
+                const armJoint = f === 2 ? arm[c - 1] : null;
+                columns.push(rows.map((v) => {
+                    const position = fingerPoint(a, v).lerp(fingerPoint(b, v), t);
+                    const root = armJoint ? armJoint[0] : fingerPoint(a, 0);
+                    if (armJoint) position.lerp(root, 1 - v);
+                    position.lerp(root, scallops[f] * curve * v);
+                    position.y += Math.sin(v * Math.PI * 0.8) * curve * length * 0.035;
+
+                    const rootWeights = armJoint ? armJoint[1] : mix(a.rootWeights, b.rootWeights, t);
+                    return addPoint(position, mix(rootWeights, mix(a.tipWeights, b.tipWeights, t), v));
+                }));
+            }
+        }
+
+        const membrane = data.membraneIndices;
+        const quad = (a, b, c, d) => {
+            if (side > 0) membrane.push(a, b, d, b, c, d);
+            else membrane.push(a, d, b, b, d, c);
+        };
+        for (let c = 0; c < columns.length - 1; c++) {
+            for (let r = 0; r < rows.length - 1; r++) {
+                quad(columns[c][r], columns[c][r + 1], columns[c + 1][r + 1], columns[c + 1][r]);
+            }
+        }
+
+        // membrane in front of the arm
+        const front = new THREE.Vector3().lerpVectors(shoulder, wrist, 0.5).lerp(elbow, 0.15);
+        const [s, e, w, m] = [[shoulder, [0.4, 0, 0]], [elbow, [0.9, 0.1, 0]], [wrist, [0, 0.9, 0.1]], [front, [0.5, 0.4, 0]]]
+            .map(([position, weights]) => addPoint(position, weights));
+        if (side > 0) membrane.push(s, m, e, m, w, e);
+        else membrane.push(s, e, m, m, e, w);
+
+        const thickness = length * 0.016;
+        const bone = (path, weights, size) => this.addWingBone(data, side, path, weights, thickness * size);
+        bone([shoulder, elbow], [[0.4, 0, 0], [0.9, 0.1, 0]], 1.8);
+        bone([elbow, wrist], [[0.9, 0.1, 0], [0, 0.9, 0.1]], 1.5);
+        bone([wrist, thumb], [hand, hand], 1);
+        for (const finger of fingers.slice(0, 3)) {
+            bone(rows.map((v) => fingerPoint(finger, v)), rows.map((v) => mix(finger.rootWeights, finger.tipWeights, v)), 1);
+        }
     }
 
     /**
-     * tail: triangle between the feet and the tail tip
+     * bone of the arm or of a finger: tube with 3 sides along the path, thinner at the end
+     */
+    addWingBone(data, side, path, weights, thickness) {
+        const rings = path.map((point, i) => {
+            const direction = new THREE.Vector3().subVectors(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)]);
+            const across = new THREE.Vector3(direction.z, 0, -direction.x).normalize();
+            const radius = thickness * (1 - 0.7 * i / (path.length - 1));
+            return [[-1, -0.5], [1, -0.5], [0, 1]].map(([a, up]) => addVertex(data,
+                point.x + across.x * a * radius, point.y + up * radius, point.z + across.z * a * radius,
+                0, 0, boneWeights(side, ...weights[i])));
+        });
+        for (let r = 0; r < rings.length - 1; r++) {
+            for (let i = 0; i < 3; i++) {
+                const next = (i + 1) % 3;
+                data.bodyIndices.push(rings[r][i], rings[r][next], rings[r + 1][i]);
+                data.bodyIndices.push(rings[r][next], rings[r + 1][next], rings[r + 1][i]);
+            }
+        }
+    }
+
+    /**
+     * tail: membrane between the legs and the tail tip, curved in on both sides
      */
     addTail(data) {
-        const footY = -this.bodyHeight * 0.3;
-        const zH = this.hipZ;   // feet at the hips so the tail is attached to the body
+        const { hip, foot } = this.wingPoints(1);
+        const zTip = this.hipZ - this.tailLength;
+        const add = (x, y, z) => addVertex(data, x, y, z, (x / this.footSpread + 1) / 2, (z - zTip) / this.tailLength,
+            boneWeights(Math.sign(x), 0.05));
 
-        // the tail mostly follows the torso
-        const leftFoot = addVertex(data, -this.footSpread, footY, zH, 0, 1, boneWeights(-1, 0.1));
-        const rightFoot = addVertex(data, this.footSpread, footY, zH, 1, 1, boneWeights(1, 0.1));
-        const tip = addVertex(data, 0, 0, zH - this.tailLength, 0.5, 0, boneWeights(0, 0.1));
-
-        data.membraneIndices.push(leftFoot, rightFoot, tip);
+        const center = add(0, 0, hip.z);
+        const tip = add(0, 0, zTip);
+        for (const side of [-1, 1]) {
+            const hipVertex = add(side * hip.x, hip.y, hip.z);
+            const footVertex = add(side * foot.x, foot.y, foot.z);
+            const edge = add(side * foot.x * 0.45, foot.y * 0.5, (foot.z + zTip) / 2 + this.tailLength * 0.1);
+            const fan = [hipVertex, footVertex, edge, tip];
+            for (let i = 0; i < fan.length - 1; i++) {
+                if (side > 0) data.membraneIndices.push(center, fan[i], fan[i + 1]);
+                else data.membraneIndices.push(center, fan[i + 1], fan[i]);
+            }
+        }
     }
 }
 
@@ -361,30 +462,6 @@ function boneWeights(side, shoulder, elbow = 0, tip = 0) {
         indices: [0, 1, 3, 5],
         values: [1 - shoulder - elbow - tip, shoulder, elbow, tip]
     };
-}
-
-/**
- * adds a triangle facing outwards (away from the body axis)
- */
-function addOutwardTriangle(indices, positions, a, b, c) {
-    const pa = new THREE.Vector3().fromArray(positions, a * 3);
-    const pb = new THREE.Vector3().fromArray(positions, b * 3);
-    const pc = new THREE.Vector3().fromArray(positions, c * 3);
-
-    const normal = new THREE.Vector3().crossVectors(
-        new THREE.Vector3().subVectors(pb, pa),
-        new THREE.Vector3().subVectors(pc, pa)
-    );
-
-    const center = new THREE.Vector3().add(pa).add(pb).add(pc).divideScalar(3);
-    const outward = new THREE.Vector3(center.x, center.y, 0);
-    if (outward.lengthSq() === 0) outward.z = center.z;
-
-    if (normal.dot(outward) < 0) {
-        indices.push(a, c, b);
-    } else {
-        indices.push(a, b, c);
-    }
 }
 
 export { Bat };
