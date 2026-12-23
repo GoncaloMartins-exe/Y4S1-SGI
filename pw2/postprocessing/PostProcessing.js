@@ -62,7 +62,7 @@ class PostProcessing {
         // thermal camera or night vision, not both
         if (this.thermal.enabled) this.nightVision.enabled = false;
         this.thermal.setView(this.scene, camera, [owl, batColonyGroup, flockColonyGroup]);
-        this.hud.update(drone, terrain);
+        this.hud.update(drone, terrain, this.thermal.enabled);
 
         if (!this.effects.some((effect) => effect.enabled)) {
             this.renderer.render(this.scene, camera);

@@ -179,8 +179,9 @@ class HudPass extends ShaderPass {
      * writes the state of the drone on the hud (called every frame)
      * @param {THREE.Object3D} drone
      * @param {Terrain} terrain
+     * @param {boolean} thermal true while the thermal camera is on
      */
-    update(drone, terrain) {
+    update(drone, terrain, thermal = false) {
         // the old html hud has the same information, so it is hidden while this one is on the screen
         const oldHud = document.getElementById('hud');
         if (oldHud) oldHud.style.display = this.enabled && this.active ? 'none' : '';
@@ -217,7 +218,7 @@ class HudPass extends ShaderPass {
             ground: `AGL ${(_position.y - _ground.y).toFixed(1)}m`,
             speed: `SPD ${Math.abs(drone.speed ?? 0).toFixed(1)} m/s`,
             vertical: `VS ${vertical.toFixed(1)} m/s`,
-            lights: drone.lightsOn ? 'IR AUX ON' : 'IR AUX OFF'
+            lights: (thermal ? 'THERMAL  ' : '') + (drone.lightsOn ? 'IR AUX ON' : 'IR AUX OFF')
         });
     }
 
