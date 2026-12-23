@@ -88,6 +88,7 @@
 | Thermal Camera of the Drone FPS: Hot Animals and Cold Forest, T Key (GUI) | Guilherme Oliveira | 202304717 |
 | Thermal Mode on the HUD | Guilherme Oliveira | 202304717 |
 | Falling Pollen Colour Different from the Fireflies | Guilherme Oliveira | 202304717 |
+| Fire Lookout Watchtower with Canvas Textures and Lit Cabin (GUI) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
