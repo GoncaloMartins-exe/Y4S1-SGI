@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DRONE_HITBOX } from '../MyConstants.js';
 
-const OBSTACLE_QUERY = { types: ['tree', 'shrub', 'rock', 'log'] };
+const OBSTACLE_QUERY = { types: ['tree', 'shrub', 'rock', 'log', 'tower'] };
 const LOCAL_AXES = [
     new THREE.Vector3(1, 0, 0),
     new THREE.Vector3(0, 1, 0),
@@ -14,7 +14,7 @@ const UNIT_BOX = new THREE.Box3(
 );
 
 /**
- * Swept oriented-box collision checks against tree, shrub, rock and log hitboxes.
+ * Swept oriented-box collision checks against tree, shrub, rock, log and tower hitboxes.
  */
 class TreeHitboxCollision {
     constructor(spatialIndex) {
@@ -68,6 +68,7 @@ class TreeHitboxCollision {
             if (!parts) continue;
 
             const obstacle = entity.object;
+            if (entity.type === 'tower' && !obstacle.visible) continue;
             obstacle.updateWorldMatrix(true, false);
             const obstacleMatrix = obstacle.matrixWorld;
 

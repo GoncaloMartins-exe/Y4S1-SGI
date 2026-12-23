@@ -178,7 +178,7 @@ The other options are in the panel, where the `Instructions` section also lists 
 - **One scene, several ways to look at it.** Each camera has its own chain of effects: depth of field in Perspective, vision and HUD in Drone FPS, eyepieces in Telescope.
 - **Dark night with local lights.** The moon is weak, so the drone, the mushrooms and the lake are what lights the forest. The time of day can be changed in the panel.
 - **Bats with flocking.** They follow the rules of Reynolds and also run away from the drone and the owl. The keyframe flights of phase 3 can still be chosen in `bat mode`.
-- **Soft and solid collisions.** Trunks, branches and rocks stop the drone, foliage only slows it down.
+- **Soft and solid collisions.** Trunks, branches, rocks and the watchtower stop the drone, foliage only slows it down.
 - **Constants in one file.** The main values of the scene are in [MyConstants.js](MyConstants.js).
 
 ## Optimisations
@@ -218,6 +218,5 @@ On the same computer a whole frame (1024 x 768, pixel ratio 1.5) takes between 1
 
 Known limitations:
 
-- The drone goes through the watchtower.
 - The owl and the bats in `keyframes` mode follow fixed paths, without collisions.
 - The project needs a web server, it does not open directly from the file.
