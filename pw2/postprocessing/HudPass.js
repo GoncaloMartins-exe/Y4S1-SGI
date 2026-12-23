@@ -28,12 +28,15 @@ const FONT_CELL_HEIGHT = 64;
 const CHARACTER_ASPECT = FONT_CELL_WIDTH / FONT_CELL_HEIGHT;
 
 // size of the texture with the text
-const MAX_LINES = 8;
+const MAX_LINES = 11;
+// the last lines (species survey) have a dark background, because they are over the middle of the image
+const SURVEY_LINES = 3;
 const MAX_LINE_LENGTH = 24;
 
 /**
  * lines of text in hud units (the height of the screen is 1), y is the bottom of the line
  * x is measured from the side given by align (left, right or the centre of the screen)
+ * middle puts the centre of the text there
  */
 const TEXT_LINES = [
     { name: 'latitude', align: 'left', x: 0.25, y: 0.9, size: 0.032 },
@@ -43,7 +46,10 @@ const TEXT_LINES = [
     { name: 'ground', align: 'centre', x: 0.32, y: 0.53, size: 0.026 },
     { name: 'speed', align: 'right', x: 0.08, y: 0.3, size: 0.03 },
     { name: 'vertical', align: 'right', x: 0.08, y: 0.26, size: 0.03 },
-    { name: 'lights', align: 'right', x: 0.08, y: 0.07, size: 0.026 }
+    { name: 'lights', align: 'right', x: 0.08, y: 0.07, size: 0.026 },
+    { name: 'target', align: 'middle', x: 0, y: 0.355, size: 0.03 },
+    { name: 'scan', align: 'middle', x: 0, y: 0.315, size: 0.026 },
+    { name: 'survey', align: 'middle', x: 0, y: 0.07, size: 0.03 }
 ];
 
 // seconds to follow a change of the vertical speed (it is noisy from one frame to the next)
@@ -63,6 +69,7 @@ const HudShader = {
 
     defines: {
         MAX_LINES,
+        SURVEY_LINES,
         FONT_COLUMNS: FONT_COLUMNS.toFixed(1),
         FONT_ROWS: FONT_ROWS.toFixed(1),
         CHARACTER_ASPECT: CHARACTER_ASPECT.toFixed(4)
@@ -77,7 +84,8 @@ const HudShader = {
         uLines: { value: Array.from({ length: MAX_LINES }, () => new THREE.Vector4()) },
         uAspect: { value: 1 },
         uColor: { value: new THREE.Color(0x9dffb0) },
-        uOpacity: { value: 0.85 }
+        uOpacity: { value: 0.85 },
+        uScan: { value: 0 }
     },
 
     vertexShader: `
@@ -98,6 +106,7 @@ const HudShader = {
         uniform float uAspect;
         uniform vec3 uColor;
         uniform float uOpacity;
+        uniform float uScan;
 
         varying vec2 vUv;
 
@@ -120,6 +129,22 @@ const HudShader = {
             return alpha;
         }
 
+        float textBackground(vec2 p) {
+            for (int i = MAX_LINES - SURVEY_LINES; i < MAX_LINES; i++) {
+                vec4 line = uLines[i];
+                vec2 size = vec2(line.w * CHARACTER_ASPECT, 1.0) * line.z;
+                vec2 border = vec2(0.012, 0.004);
+                if (line.w > 0.0 && all(greaterThan(p, line.xy - border)) && all(lessThan(p, line.xy + size + border))) return 1.0;
+            }
+            return 0.0;
+        }
+
+        // ring around the crosshair that closes while a species is scanned
+        float scanRing(vec2 p) {
+            float turn = atan(-p.x, -p.y) / 6.28318531 + 0.5;
+            return step(turn, uScan) * step(0.0001, uScan) * smoothstep(0.003, 0.0015, abs(length(p) - 0.085));
+        }
+
         // distance to a rectangle with round corners (negative inside)
         float roundBox(vec2 p, vec2 halfSize, float radius) {
             vec2 q = abs(p) - halfSize + radius;
@@ -136,7 +161,10 @@ const HudShader = {
             float border = roundBox(p - vec2(uAspect, 1.0) * 0.5, vec2(uAspect, 1.0) * 0.5 - 0.015, 0.07);
             color *= mix(1.0, 0.12, smoothstep(-0.02, 0.0, border));
 
-            float marks = max(texture2D(tHud, vUv).a, text(p)) * uOpacity;
+            color *= 1.0 - 0.65 * textBackground(p);
+
+            float marks = max(texture2D(tHud, vUv).a, text(p));
+            marks = max(marks, scanRing(p - vec2(uAspect, 1.0) * 0.5)) * uOpacity;
             color = mix(color, uColor, marks);
 
             gl_FragColor = vec4(color, 1.0);
@@ -179,8 +207,9 @@ class HudPass extends ShaderPass {
      * writes the state of the drone on the hud (called every frame)
      * @param {THREE.Object3D} drone
      * @param {Terrain} terrain
+     * @param {SpeciesSurvey} survey
      */
-    update(drone, terrain) {
+    update(drone, terrain, survey) {
         // the old html hud has the same information, so it is hidden while this one is on the screen
         const oldHud = document.getElementById('hud');
         if (oldHud) oldHud.style.display = this.enabled && this.active ? 'none' : '';
@@ -209,6 +238,9 @@ class HudPass extends ShaderPass {
         const compass = THREE.MathUtils.euclideanModulo(90 - THREE.MathUtils.radToDeg(drone.heading ?? 0), 360);
         const vertical = Math.abs(this.verticalSpeed) < 0.05 ? 0 : this.verticalSpeed;
 
+        const { target, status, total, progress } = survey.getHudState();
+        this.uniforms.uScan.value = progress;
+
         this.setLines({
             latitude: formatCoordinate(latitude, 2, 'N', 'S'),
             longitude: formatCoordinate(longitude, 3, 'E', 'W'),
@@ -217,7 +249,10 @@ class HudPass extends ShaderPass {
             ground: `AGL ${(_position.y - _ground.y).toFixed(1)}m`,
             speed: `SPD ${Math.abs(drone.speed ?? 0).toFixed(1)} m/s`,
             vertical: `VS ${vertical.toFixed(1)} m/s`,
-            lights: drone.lightsOn ? 'IR AUX ON' : 'IR AUX OFF'
+            lights: drone.lightsOn ? 'IR AUX ON' : 'IR AUX OFF',
+            target,
+            scan: status,
+            survey: total
         });
     }
 
@@ -255,6 +290,7 @@ class HudPass extends ShaderPass {
             let x = line.x;
             if (line.align === 'right') x = aspect - line.x - width;
             else if (line.align === 'centre') x = aspect / 2 + line.x;
+            else if (line.align === 'middle') x = (aspect - width) / 2 + line.x;
             this.uniforms.uLines.value[i].set(x, line.y, line.size, length);
         });
     }

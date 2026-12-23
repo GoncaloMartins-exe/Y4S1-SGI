@@ -4,8 +4,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { DepthOfFieldPass } from './DepthOfFieldPass.js';
 import { NightVisionPass } from './NightVisionPass.js';
+import { ThermalVisionPass } from './ThermalVisionPass.js';
 import { LensDirtPass } from './LensDirtPass.js';
 import { HudPass } from './HudPass.js';
+import { DRONE_FPS, isTyping } from '../MyCameras.js';
 
 const MAX_PIXEL_RATIO = 1.5;
 
@@ -25,13 +27,23 @@ class PostProcessing {
 
         this.depthOfField = new DepthOfFieldPass();
         this.nightVision = new NightVisionPass();
+        this.thermalVision = new ThermalVisionPass();
         this.lensDirt = new LensDirtPass();
         this.hud = new HudPass();
 
-        this.effects = [this.depthOfField, this.nightVision, this.lensDirt, this.hud];
+        // what the camera of the drone shows, only one at a time (null: the scene without changes)
+        this.visionModes = {
+            'normal': null,
+            'night vision': this.nightVision,
+            'thermal': this.thermalVision
+        };
+        this.visionMode = 'night vision';
+        this.attachVisionKey();
+
+        this.effects = [this.depthOfField, this.nightVision, this.thermalVision, this.lensDirt, this.hud];
         this.effectsByCamera = {
             'Perspective': [this.depthOfField],
-            'Drone FPS': this.effects
+            [DRONE_FPS]: this.effects
         };
 
         const target = new THREE.WebGLRenderTarget(1, 1, {
@@ -45,11 +57,27 @@ class PostProcessing {
         this.composer.addPass(new OutputPass());
     }
 
-    render(delta, { drone, terrain }) {
+    /**
+     * V: goes to the next vision mode of the drone camera
+     */
+    attachVisionKey() {
+        window.addEventListener('keydown', (event) => {
+            if (event.code !== 'KeyV' || event.repeat || isTyping(event)) return;
+            if (this.cameraManager.activeCameraName !== DRONE_FPS) return;
+
+            const names = Object.keys(this.visionModes);
+            this.visionMode = names[(names.indexOf(this.visionMode) + 1) % names.length];
+        });
+    }
+
+    render(delta, { drone, terrain, survey }) {
         const camera = this.cameraManager.activeCamera;
         const available = this.effectsByCamera[this.cameraManager.activeCameraName] ?? [];
         for (const effect of this.effects) effect.enabled = effect.active && available.includes(effect);
-        this.hud.update(drone, terrain);
+        for (const [name, effect] of Object.entries(this.visionModes)) {
+            if (effect && name !== this.visionMode) effect.enabled = false;
+        }
+        this.hud.update(drone, terrain, survey);
 
         if (!this.effects.some((effect) => effect.enabled)) {
             this.renderer.render(this.scene, camera);

@@ -135,6 +135,7 @@ function scatteredTrees(treeBatches, terrain) {
             object.scale.setScalar(tree.scale);
             object.updateMatrixWorld();
             object.userData.tree = tree;
+            object.userData.species = tree.species;
 
             _matrix.copy(object.matrixWorld);
             trees.push({ object, box: localBox.clone().applyMatrix4(_matrix), collider });

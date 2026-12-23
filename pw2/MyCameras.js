@@ -235,4 +235,4 @@ function isTyping(event) {
     return target.tagName === 'INPUT' && !NON_TEXT_INPUTS.has(target.type);
 }
 
-export { MyCameras };
+export { MyCameras, DRONE_FPS, isTyping };

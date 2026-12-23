@@ -24,6 +24,8 @@ import { scatteredTrees } from './spatial/TreeCollider.js';
 import { TreeHitboxCollision } from './spatial/TreeHitboxCollision.js';
 import { SpatialDebug } from './spatial/SpatialDebug.js';
 import { Hitbox, computeLocalBox } from './spatial/Hitbox.js';
+import { DRONE_FPS } from './MyCameras.js';
+import { SpeciesSurvey } from './controls/SpeciesSurvey.js';
 import { SceneLighting } from './lighting/SceneLighting.js';
 import { GlowLights } from './lighting/GlowLights.js';
 import { setMoonShadowFocus, castsVisibleShadow } from './lighting/ShadowConfig.js';
@@ -262,6 +264,7 @@ class MyContents  {
         this.createSpatialIndex();
         this.hitbox = new Hitbox(this);
         this.picker = new Picker(this.app, this.spatialIndex, PICKING_CONSTANTS.HIGHLIGHT_COLOR);
+        this.survey = new SpeciesSurvey(this.spatialIndex, () => this.surveySubjects());
 
         // fog and fading with the distance (the gui can change the distances)
         applyDistanceFade(this.app, this);
@@ -332,6 +335,15 @@ class MyContents  {
             index.addDynamic(bat, 'bat');
         }
         index.buildDynamic();
+    }
+
+    // species that move, the plants and the mushrooms are in the spatial index
+    surveySubjects() {
+        const bats = this.batMode === 'keyframes' ? this.bats : this.flockBats;
+        const subjects = bats.filter((bat) => bat.visible).map((object) => ({ species: 'BAT', object, radius: 0.5 }));
+        if (this.owl.visible) subjects.push({ species: 'OWL', object: this.owl, radius: 0.6 });
+        if (this.fireflies.visible) subjects.push({ species: 'FIREFLY', object: this.fireflies.points, radius: 3 });
+        return subjects;
     }
 
     updateQueryMode() {
@@ -688,6 +700,7 @@ class MyContents  {
                 treeLOD.rotation.y = rotY;
                 treeLOD.scale.setScalar(scale);
 
+                treeLOD.levels[0].object.userData.species = species;
                 this.trees.push(treeLOD.levels[0].object);
                 this.treePlacements.push({ object: treeLOD, x, z });
                 this.treePositions.push({ x, z });
@@ -774,6 +787,7 @@ class MyContents  {
             const rotY = random() * Math.PI * 2;
             const scale = 0.8 + random() * 0.6;
             const shrubLOD = this.createPlantLOD(SHRUB_SPECIES[species], random);
+            shrubLOD.levels[0].object.userData.species = species;
             this.terrain.placeObject(shrubLOD, x, z);
             shrubLOD.rotation.y = rotY;
             shrubLOD.scale.setScalar(scale);
@@ -820,6 +834,7 @@ class MyContents  {
             z,
             rotation,
             scale,
+            species,
             hitboxParts: batch.hitboxParts
         });
     }
@@ -1652,6 +1667,8 @@ class MyContents  {
             if (this.spatialIndex.useBVH || this.spatialDebug.showDynamicBVH) this.spatialIndex.update();
             this.spatialDebug.update();
         }
+
+        this.survey.update(camera, delta, this.app.cameraManager.activeCameraName === DRONE_FPS);
 
         for (const material of this.windMaterials) {
             if (material.uniforms?.uTime) material.uniforms.uTime.value = this.time;

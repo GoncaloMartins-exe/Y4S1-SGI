@@ -272,6 +272,27 @@ export const PICKING_CONSTANTS = Object.freeze({
     HIGHLIGHT_COLOR: "#ffb347"
 });
 
+// monitoring mission of the drone: species to register with the drone camera
+export const SURVEY_CONSTANTS = Object.freeze({
+    SPECIES: {
+        BAT: 'BAT',
+        OWL: 'OWL',
+        FIREFLY: 'FIREFLIES',
+        MUSHROOM: 'GLOWING MUSHROOM',
+        OAK: 'OAK',
+        PINE: 'PINE',
+        WILLOW: 'WILLOW',
+        BUSH: 'BUSH',
+        FERN: 'FERN'
+    },
+    RANGE: 20,
+    SCAN_TIME: 2,               // seconds with the species in the crosshair
+    MIN_ANIMAL_DISTANCE: 4,     // the bats flee from a drone closer than this
+    AIM_ANGLE: 0.09,            // tolerance of the crosshair for the small species (radians)
+    SEARCH_INTERVAL: 0.1,
+    LOST_TIME: 0.6              // seconds to find the species again before the scan starts over
+});
+
 // test patrol of the drone through the area of the bat colony
 // (only to test the avoidance, the user will control the drone later)
 export const DRONE_PATROL_CONSTANTS = Object.freeze({

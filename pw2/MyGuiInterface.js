@@ -39,6 +39,9 @@ class MyGuiInterface  {
             .name("active camera")
             .listen()
             .onChange((cameraName) => this.app.cameraManager.setActiveCamera(cameraName));
+        cameraFolder.add(this.app.postProcessing, 'visionMode', Object.keys(this.app.postProcessing.visionModes))
+            .name("drone fps vision")
+            .listen();
         cameraFolder.open()
 
         // adds a folder with the base speeds of the drone piloted by the user
@@ -62,6 +65,7 @@ class MyGuiInterface  {
             .onChange((value) => this.contents.hitbox.setVisible(value));
         sceneFolder.close();
 
+        this.contents.survey.addGui(this.datgui)
         this.contents.lighting.addGui(this.datgui)
         this.contents.glowLights.addGui(this.datgui)
         addShadowGui(this.datgui, this.contents.lighting.moonLight)
