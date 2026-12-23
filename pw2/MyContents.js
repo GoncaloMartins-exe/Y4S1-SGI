@@ -444,7 +444,8 @@ class MyContents  {
             avoidance: AVOIDANCE_CONSTANTS.WEIGHT,
             avoidanceRadius: AVOIDANCE_CONSTANTS.RADIUS,
             treeAvoidance: AVOIDANCE_CONSTANTS.TREE_WEIGHT,
-            treeAvoidanceRadius: AVOIDANCE_CONSTANTS.TREE_RADIUS
+            treeAvoidanceRadius: AVOIDANCE_CONSTANTS.TREE_RADIUS,
+            bodyRadius: AVOIDANCE_CONSTANTS.BODY_RADIUS
         });
     }
 

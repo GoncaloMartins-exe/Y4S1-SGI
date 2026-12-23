@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Flock } from './Flock.js';
+import { closestHitbox } from '../spatial/HitboxDistance.js';
 
 const _danger = new THREE.Vector3();
 const _away = new THREE.Vector3();
@@ -7,8 +8,12 @@ const _local = new THREE.Vector3();
 const _branch = new THREE.Vector3();
 const _inverse = new THREE.Matrix4();
 const _hit = {};
+const _previous = new THREE.Vector3();
+const _normal = new THREE.Vector3();
 const NEIGHBOUR_TYPES = ['bat', 'drone', 'owl'];
 const TREE_TYPES = ['tree'];
+const OBSTACLE_TYPES = ['tree', 'shrub', 'rock', 'log'];
+const COLLISION_STEPS = 4;
 
 // flock with a fourth rule: avoidance
 // the boids move away abruptly from the dangers (drone, owl)
@@ -31,9 +36,11 @@ class AvoidingFlock extends Flock {
         this.escape = escape;
         this.dangers = [];
         this.trees = [];
+        this.obstacles = [];
         this.neighbourTypes = NEIGHBOUR_TYPES;
         this._nearDangers = [];
         this._treeEntities = [];
+        this._obstacleEntities = [];
 
         // 0 calm, 1 escaping at full speed
         for (const boid of this.boids) boid.panic = 0;
@@ -41,7 +48,8 @@ class AvoidingFlock extends Flock {
 
     update(delta) {
         if (this.spatialIndex && !this.spatialIndex.useBVH) {
-            this.trees = this.spatialIndex.staticEntities.filter((entity) => entity.type === 'tree');
+            this.obstacles = this.spatialIndex.staticEntities.filter((entity) => OBSTACLE_TYPES.includes(entity.type));
+            this.trees = this.obstacles.filter((entity) => entity.type === 'tree');
         }
         super.update(delta);
     }
@@ -104,6 +112,9 @@ class AvoidingFlock extends Flock {
             boid.position, treeAvoidanceRadius, { types: TREE_TYPES }, this._treeEntities
         );
         for (const tree of trees) {
+            const leaves = closestHitbox(tree, boid.position, treeAvoidanceRadius, _away, true);
+            if (leaves < treeAvoidanceRadius) this.pushAway(boid, Math.max(leaves, 0), treeAvoidanceRadius, strength);
+
             const matrix = tree.object.matrixWorld;
             _local.copy(boid.position).applyMatrix4(_inverse.copy(matrix).invert());
             const reach = treeAvoidanceRadius / matrix.getMaxScaleOnAxis();
@@ -118,8 +129,61 @@ class AvoidingFlock extends Flock {
     }
 
     pushAway(boid, distance, reach, strength) {
-        if (distance === 0) _away.copy(boid.velocity);
+        if (_away.lengthSq() === 0) _away.copy(boid.velocity);
         boid.acceleration.addScaledVector(_away.normalize(), strength * (1 - distance / reach));
+    }
+
+    nearbyObstacles(position, radius) {
+        if (this.usesBVH()) {
+            return this.spatialIndex.queryNeighbours(position, radius, { types: OBSTACLE_TYPES }, this._obstacleEntities);
+        }
+        this._obstacleEntities.length = 0;
+        for (const entity of this.obstacles) {
+            const reach = entity.radius + radius;
+            if (entity.center.distanceToSquared(position) < reach * reach) this._obstacleEntities.push(entity);
+        }
+        return this._obstacleEntities;
+    }
+
+    /**
+     * the boid can not enter the trees: it is moved out of the hitboxes and slides along them
+     * @param {Object} boid
+     */
+    collide(boid) {
+        const radius = this.params.bodyRadius;
+        if (!this.spatialIndex || radius <= 0) return;
+
+        const { position, velocity } = boid;
+        const obstacles = this.nearbyObstacles(position, radius * 2);
+        let hit = false;
+
+        for (let step = 0; step < COLLISION_STEPS; step++) {
+            const distance = this.closestObstacle(obstacles, position, radius, _normal);
+            if (distance >= radius) break;
+
+            hit = true;
+            position.addScaledVector(_normal, radius - distance + 1e-3);
+            velocity.addScaledVector(_normal, Math.max(-velocity.dot(_normal), 0));
+        }
+        if (!hit) return;
+
+        // no way out (corner between branches): goes back to where it came from
+        if (this.closestObstacle(obstacles, position, radius, _normal) < 0) {
+            position.copy(_previous);
+            velocity.addScaledVector(_normal, this.params.minSpeed);
+        }
+        if (velocity.length() < this.params.minSpeed) {
+            velocity.addScaledVector(_normal, 0.1).setLength(this.params.minSpeed);
+        }
+        this.lookForward(boid);
+    }
+
+    closestObstacle(obstacles, position, radius, normal) {
+        let closest = radius;
+        for (const entity of obstacles) {
+            closest = Math.min(closest, closestHitbox(entity, position, closest, normal));
+        }
+        return closest;
     }
 
     /**
@@ -157,6 +221,12 @@ class AvoidingFlock extends Flock {
      * @param {number} delta
      */
     move(boid, delta) {
+        _previous.copy(boid.position);
+        this.fly(boid, delta);
+        this.collide(boid);
+    }
+
+    fly(boid, delta) {
         if (boid.panic <= 0) {
             super.move(boid, delta);
             return;

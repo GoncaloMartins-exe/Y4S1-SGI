@@ -264,8 +264,9 @@ export const AVOIDANCE_CONSTANTS = Object.freeze({
     ESCAPE_ACCELERATION: 6,     // multiples of the max acceleration (abrupt)
     ESCAPE_SPEED: 1.6,          // multiples of the max speed
     PANIC_TIME: 1,              // seconds escaping after the danger is gone
-    TREE_WEIGHT: 1,
-    TREE_RADIUS: 1
+    TREE_WEIGHT: 3,
+    TREE_RADIUS: 2,
+    BODY_RADIUS: 0.5            // the bats never get closer than this to a tree
 });
 
 export const PICKING_CONSTANTS = Object.freeze({

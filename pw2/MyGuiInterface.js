@@ -154,6 +154,7 @@ class MyGuiInterface  {
         perceptionFolder.add(params, 'fieldOfView', 30, 360, 1).name("field of view (°)")
         perceptionFolder.add(params, 'avoidanceRadius', 0, 10, 0.1).name("danger radius")
         perceptionFolder.add(params, 'treeAvoidanceRadius', 0, 5, 0.1).name("tree radius")
+        perceptionFolder.add(params, 'bodyRadius', 0, 1.5, 0.05).name("collision radius")
 
         // the min speed is never above the max speed
         const movementFolder = flockingFolder.addFolder('Movement')
