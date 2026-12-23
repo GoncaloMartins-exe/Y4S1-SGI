@@ -3,6 +3,7 @@ import { MyApp } from './MyApp.js';
 import { MyContents } from './MyContents.js';
 import { addShadowGui } from './lighting/ShadowConfig.js';
 import { addDistanceFadeGui } from './lighting/DistanceFade.js';
+import { addInstructionsGui } from './controls/Instructions.js';
 
 /**
     This class customizes the gui interface for the app
@@ -31,6 +32,9 @@ class MyGuiInterface  {
      * Initialize the gui interface
      */
     init() {
+
+        // what each key does (first folder, so it is easy to find)
+        addInstructionsGui(this.datgui)
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')

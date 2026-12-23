@@ -89,6 +89,7 @@
 | Thermal Mode on the HUD | Guilherme Oliveira | 202304717 |
 | Falling Pollen Colour Different from the Fireflies | Guilherme Oliveira | 202304717 |
 | Fire Lookout Watchtower with Canvas Textures and Lit Cabin (GUI) | Guilherme Oliveira | 202304717 |
+| Instructions Folder: What Each Key and the Mouse Do (GUI) | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
