@@ -81,6 +81,13 @@
 | Mushroom Spore Particles | Gonçalo Martins | 202306967 |
 | Fireflies around the Puddle (Particles Animated in the Vertex Shader) | Guilherme Oliveira | 202304717 |
 | Particle LOD: Fewer Fireflies Far from the Camera, with ON/OFF Label and Distance (GUI) | Guilherme Oliveira | 202304717 |
+| Realistic Owl: Feather Textures, Facial Disc, Ear Tufts and Separate Wing Feathers | Guilherme Oliveira | 202304717 |
+| Radial Fog: Distance to the Camera instead of the Depth | Guilherme Oliveira | 202304717 |
+| Distance Fade: Mushrooms, Spores and Pollen Dissolve Far from the Camera | Guilherme Oliveira | 202304717 |
+| Distance Fade Controls: Fog Start and End, Small Objects Distance and Fade Length (GUI) | Guilherme Oliveira | 202304717 |
+| Thermal Camera of the Drone FPS: Hot Animals and Cold Forest, T Key (GUI) | Guilherme Oliveira | 202304717 |
+| Thermal Mode on the HUD | Guilherme Oliveira | 202304717 |
+| Falling Pollen Colour Different from the Fireflies | Guilherme Oliveira | 202304717 |
 
 
 ## Issues/Problems
