@@ -82,7 +82,7 @@ export const TREE_SPECIES = Object.freeze({
         length: 0.55, lengthVariance: 0.2, lengthDecay: 0.8,
         radius: 0.15, radiusDecay: 0.6, trunkTaper: 0.99, trunkCurve: 0.05, droop: 0.22,
         leafSize: 0.35, leafVariance: 0.3,
-        colorLog: "#d8d0c4", colorLeaf: "#dcdcc8", colorVariance: 0.06,
+        colorLog: "#d8d0c4", colorLeaf: "#dcdcc8", colorVariance: 0.06, foliageGain: 1.5,
         vineCount: 26, vineLength: 2.2, vineRadius: 0.11, vineColor: "#c4ccac"
     }
 });
@@ -103,7 +103,7 @@ export const SHRUB_SPECIES = Object.freeze({
         length: 0.2, lengthVariance: 0.3, lengthDecay: 0.85,
         radius: 0.035, radiusDecay: 0.75, droop: 0.05,
         leafSize: 0.16, leafVariance: 0.35,
-        colorLog: "#4a3a22", colorLeaf: "#2f4f1f", colorVariance: 0.05
+        colorLog: "#4a3a22", colorLeaf: "#c8dcc0", colorVariance: 0.05, foliageGain: 1.2
     },
     FERN: {
         axiom: "S",
@@ -122,7 +122,7 @@ export const SHRUB_SPECIES = Object.freeze({
         length: 0.2, lengthVariance: 0.2, lengthDecay: 0.7,
         radius: 0.02, radiusDecay: 0.8, droop: 0.12,
         leafSize: 0.08, leafVariance: 0.3,
-        colorLog: "#3d5a24", colorLeaf: "#3d6b2a", colorVariance: 0.06
+        colorLog: "#3d5a24", colorLeaf: "#d0e6b8", colorVariance: 0.06, foliageGain: 1.5
     }
 });
 

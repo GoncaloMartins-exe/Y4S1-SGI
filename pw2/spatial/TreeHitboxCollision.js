@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DRONE_HITBOX } from '../MyConstants.js';
 
-const OBSTACLE_QUERY = { types: ['tree', 'shrub', 'rock'] };
+const OBSTACLE_QUERY = { types: ['tree', 'shrub', 'rock', 'log'] };
 const LOCAL_AXES = [
     new THREE.Vector3(1, 0, 0),
     new THREE.Vector3(0, 1, 0),
@@ -14,7 +14,7 @@ const UNIT_BOX = new THREE.Box3(
 );
 
 /**
- * Swept oriented-box collision checks against tree, shrub and rock hitboxes.
+ * Swept oriented-box collision checks against tree, shrub, rock and log hitboxes.
  */
 class TreeHitboxCollision {
     constructor(spatialIndex) {
@@ -39,13 +39,13 @@ class TreeHitboxCollision {
     }
 
     /**
-      * Tests the drone's swept hitbox against nearby vegetation and rock hitboxes.
+    * Tests the drone's swept hitbox against nearby vegetation, rocks and logs.
      * @param {THREE.Vector3} start world-space start position
      * @param {THREE.Vector3} end world-space end position
      * @param {THREE.Quaternion} startQuaternion drone orientation at the start
      * @param {THREE.Quaternion} endQuaternion drone orientation at the end
      * @param {THREE.Vector3} scale drone scale
-      * @returns {'trunk'|'branch'|'soft'|null} trunk and branch hits stop the drone
+    * @returns {'trunk'|'branch'|'rock'|'soft'|null} solid hits stop the drone
      */
     intersectsMotion(start, end, startQuaternion, endQuaternion, scale) {
         this.midpoint.addVectors(start, end).multiplyScalar(0.5);
@@ -62,7 +62,7 @@ class TreeHitboxCollision {
         const steps = Math.max(1, Math.ceil(Math.max(travel, rotationTravel) / SAMPLE_SPACING));
         this.prepareDroneSamples(start, end, startQuaternion, endQuaternion, scale, steps);
 
-        // Trunks and branches take priority over foliage or other soft obstacles.
+        // Trunks, branches and rocks stop the drone before soft obstacles are checked.
         for (const entity of this.candidates) {
             const parts = entity.hitboxParts;
             if (!parts) continue;
@@ -73,6 +73,11 @@ class TreeHitboxCollision {
 
             if (parts.trunk && !parts.trunk.isEmpty() && this.intersectsLocalBox(steps, parts.trunk, obstacleMatrix)) {
                 return 'trunk';
+            }
+
+            if (entity.type === 'rock' && parts.box && !parts.box.isEmpty()
+                && this.intersectsLocalBox(steps, parts.box, obstacleMatrix)) {
+                return 'rock';
             }
 
             for (const branchMatrix of parts.branches ?? []) {

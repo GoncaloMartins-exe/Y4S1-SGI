@@ -11,7 +11,7 @@ import { FireflyParticles } from './objects/FireflyParticles.js';
 import { Drone } from './objects/Drone.js';
 import { Owl } from './objects/Owl.js';
 import { Mushroom } from './objects/Mushroom.js';
-import { getWillowTextures } from './objects/WillowTextures.js';
+import { getWillowVineMap } from './objects/WillowTextures.js';
 import { setMushroomNoiseTime, setMushroomNoiseEnabled } from './objects/MushroomNoise.js';
 import { Stream, Puddle, createWaterVideoTexture, createWaterMaterial } from './objects/Water.js';
 import { KeyframeAnimation } from './animation/KeyframeAnimation.js';
@@ -219,6 +219,7 @@ class MyContents  {
             [ 0.7, 0, LOG_CONSTANTS.RADIUS + 0.5, 2.8, 0.20, 0.9],
             [ 0.2, 0, LOG_CONSTANTS.RADIUS + 0.6, 4.0, -0.15, 0.6]
         ]);
+        this.mushroomCluster.userData.excludeFromHitbox = true;
         logLOD.levels[0].object.add(this.mushroomCluster);
 
         this.groundGroup.add(rock1, rock2, rock3, logLOD);
@@ -367,7 +368,10 @@ class MyContents  {
         for (const { object } of this.rockPlacements) {
             index.addStatic(object, 'rock', { hitboxParts: { box: computeLocalBox(object) } });
         }
-        for (const { object } of this.logPlacements) index.addStatic(object.levels[0].object, 'log');
+        for (const { object } of this.logPlacements) {
+            const log = object.levels[0].object;
+            index.addStatic(log, 'log', { hitboxParts: { trunk: computeLocalBox(log) } });
+        }
 
         // mushrooms are inside other objects (log and a tree), each one is an entity of its own
         for (const root of [this.forestGroup, this.groundGroup]) {
@@ -1388,10 +1392,25 @@ class MyContents  {
         return this.pineTextures;
     }
 
+    loadWillowTextures() {
+        if (this.willowTextures) return this.willowTextures;
+
+        this.willowTextures = {
+            barkMap: loadTreeTexture('assets/willow-log.jpg', 4, 1),
+            foliageMap: loadTreeTexture('assets/willow-leaves.jpeg', 2, 2),
+            vineMap: getWillowVineMap()
+        };
+        return this.willowTextures;
+    }
+
     treeTextures(species) {
         if (species === TREE_SPECIES.OAK) return { ...this.loadOakTextures(), bumpMapEnabled: this.oakBumpMapEnabled };
         if (species === TREE_SPECIES.PINE) return this.loadPineTextures();
-        if (species === TREE_SPECIES.WILLOW) return getWillowTextures();
+        if (species === TREE_SPECIES.WILLOW) return this.loadWillowTextures();
+        if (Object.values(SHRUB_SPECIES).includes(species)) {
+            this.shrubTextures ??= { foliageMap: loadTreeTexture('assets/bush.jpg', 2, 2) };
+            return this.shrubTextures;
+        }
         return {};
     }
 
@@ -1578,7 +1597,7 @@ class MyContents  {
                 this.drone.scale
             );
 
-            if (collision === 'trunk' || collision === 'branch') {
+            if (collision === 'trunk' || collision === 'branch' || collision === 'rock') {
                 this.drone.position.copy(previousPosition);
                 this.drone.quaternion.copy(previousQuaternion);
                 if (!this.dronePatrolEnabled) {

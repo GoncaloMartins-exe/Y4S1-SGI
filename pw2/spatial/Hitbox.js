@@ -338,23 +338,28 @@ function computeLocalBox(object) {
     const matrix = new THREE.Matrix4();
     const geometryBox = new THREE.Box3();
 
-    target.traverse((child) => {
+    const visit = (child) => {
         if (child.userData?.excludeFromHitbox) return;
-        if (!child.isMesh || !child.geometry) return;
-        child.geometry.computeBoundingBox();
-        geometryBox.copy(child.geometry.boundingBox);
-        base.multiplyMatrices(inverse, child.matrixWorld);
 
-        if (child.isInstancedMesh) {
-            for (let i = 0; i < child.count; i++) {
-                child.getMatrixAt(i, instance);
-                matrix.multiplyMatrices(base, instance);
-                box.union(geometryBox.clone().applyMatrix4(matrix));
+        if (child.isMesh && child.geometry) {
+            child.geometry.computeBoundingBox();
+            geometryBox.copy(child.geometry.boundingBox);
+            base.multiplyMatrices(inverse, child.matrixWorld);
+
+            if (child.isInstancedMesh) {
+                for (let i = 0; i < child.count; i++) {
+                    child.getMatrixAt(i, instance);
+                    matrix.multiplyMatrices(base, instance);
+                    box.union(geometryBox.clone().applyMatrix4(matrix));
+                }
+            } else {
+                box.union(geometryBox.clone().applyMatrix4(base));
             }
-        } else {
-            box.union(geometryBox.clone().applyMatrix4(base));
         }
-    });
+
+        for (const descendant of child.children) visit(descendant);
+    };
+    visit(target);
 
     return box;
 }
