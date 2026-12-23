@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { DepthOfFieldPass } from './DepthOfFieldPass.js';
 import { NightVisionPass } from './NightVisionPass.js';
+import { ThermalPass } from './ThermalPass.js';
 import { LensDirtPass } from './LensDirtPass.js';
 import { HudPass } from './HudPass.js';
 
@@ -25,10 +26,12 @@ class PostProcessing {
 
         this.depthOfField = new DepthOfFieldPass();
         this.nightVision = new NightVisionPass();
+        this.thermal = new ThermalPass();
         this.lensDirt = new LensDirtPass();
         this.hud = new HudPass();
 
-        this.effects = [this.depthOfField, this.nightVision, this.lensDirt, this.hud];
+        // the thermal camera is the first one, it needs the depth of the scene
+        this.effects = [this.thermal, this.depthOfField, this.nightVision, this.lensDirt, this.hud];
         this.effectsByCamera = {
             'Perspective': [this.depthOfField],
             'Drone FPS': this.effects
@@ -43,12 +46,22 @@ class PostProcessing {
         this.composer.addPass(this.renderPass);
         for (const effect of this.effects) this.composer.addPass(effect);
         this.composer.addPass(new OutputPass());
+
+        // T switches the thermal camera of the drone fps
+        window.addEventListener('keydown', (event) => {
+            if (event.code !== 'KeyT' || event.repeat) return;
+            if (['INPUT', 'TEXTAREA'].includes(event.target?.tagName) && event.target.type !== 'checkbox') return;
+            this.thermal.toggle();
+        });
     }
 
-    render(delta, { drone, terrain }) {
+    render(delta, { drone, terrain, owl, batColonyGroup, flockColonyGroup }) {
         const camera = this.cameraManager.activeCamera;
         const available = this.effectsByCamera[this.cameraManager.activeCameraName] ?? [];
         for (const effect of this.effects) effect.enabled = effect.active && available.includes(effect);
+        // thermal camera or night vision, not both
+        if (this.thermal.enabled) this.nightVision.enabled = false;
+        this.thermal.setView(this.scene, camera, [owl, batColonyGroup, flockColonyGroup]);
         this.hud.update(drone, terrain);
 
         if (!this.effects.some((effect) => effect.enabled)) {
