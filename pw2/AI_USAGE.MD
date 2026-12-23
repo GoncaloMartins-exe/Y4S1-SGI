@@ -9,6 +9,10 @@
 | Code: `Drone.js` | Front light and beacon fix | Claude | b) assisted debugging |
 | Code: `Drone.js`, `Picker.js` | Protective field fix | Claude | b) assisted debugging |
 | Code: `LensDirtPass.js` | Lens scratches fix | Claude | b) assisted debugging |
+| Code: `MyContents.js` | Texture log rings fix | Claude | b) assisted debugging |
+| Code: `SporeParticles.js` | Colors and movement fix | Claude | b) assisted debugging |
+| Code: `Drone.js` | Rounded edges | Claude | b) assisted debugging |
+| Code: `WindMaterial.js` | Smooth movement fix | Claude | b) assisted debugging |
 | Code: branch merges | Conflict solving | Claude | b) assisted debugging |
 | Code: `LSystem.js` | `seededRandom()` | Claude | c) utility function |
 | Code: `DroneController.js` | `isTyping()` | Claude | c) utility function |
