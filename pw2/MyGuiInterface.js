@@ -32,12 +32,12 @@ class MyGuiInterface  {
      * Initialize the gui interface
      */
     init() {
-
-        // what each key does (first folder, so it is easy to find)
-        addInstructionsGui(this.datgui)
+        const quickAccess = this.datgui.addFolder('Quick Access')
+        const settings = this.datgui.addFolder('All Settings')
+        addInstructionsGui(this.datgui).close()
 
         // adds a folder to the gui interface for the camera
-        const cameraFolder = this.datgui.addFolder('Camera')
+        const cameraFolder = settings.addFolder('Camera')
         // listen(): the camera can also change from the keyboard
         cameraFolder.add(this.app.cameraManager, 'activeCameraName', Object.keys(this.app.cameraManager.cameras))
             .name("active camera")
@@ -49,7 +49,7 @@ class MyGuiInterface  {
         cameraFolder.open()
 
         // adds a folder with the base speeds of the drone piloted by the user
-        const droneFolder = this.datgui.addFolder('Drone')
+        const droneFolder = settings.addFolder('Drone')
         droneFolder.add(this.contents.droneControlParams, 'moveSpeed', 0.5, 20, 0.1).name("move speed")
         droneFolder.add(this.contents.droneControlParams, 'rotationSpeed', 10, 360, 1).name("rotation speed (°/s)")
         
@@ -59,7 +59,7 @@ class MyGuiInterface  {
         droneFolder.close()
 
         // adds a folder to switch between fill and wireframe
-        const sceneFolder = this.datgui.addFolder('Scene');
+        const sceneFolder = settings.addFolder('Scene');
         sceneFolder.add(this.contents, 'wireframe')
             .name("wireframe")
             .onChange((value) => this.contents.setWireframe(value));
@@ -69,15 +69,15 @@ class MyGuiInterface  {
             .onChange((value) => this.contents.hitbox.setVisible(value));
         sceneFolder.close();
 
-        this.contents.survey.addGui(this.datgui)
-        this.contents.lighting.addGui(this.datgui)
-        this.contents.glowLights.addGui(this.datgui)
-        addShadowGui(this.datgui, this.contents.lighting.moonLight)
-        addDistanceFadeGui(this.datgui, this.app, this.contents)
-        this.contents.watchTower.addGui(this.datgui)
-        this.app.postProcessing.addGui(this.datgui)
+        this.contents.survey.addGui(settings)
+        this.contents.lighting.addGui(settings)
+        this.contents.glowLights.addGui(settings)
+        addShadowGui(settings, this.contents.lighting.moonLight)
+        addDistanceFadeGui(settings, this.app, this.contents)
+        this.contents.watchTower.addGui(settings)
+        this.app.postProcessing.addGui(settings)
 
-        const textureFolder = this.datgui.addFolder('Textures');
+        const textureFolder = settings.addFolder('Textures');
         textureFolder.add(this.contents, 'oakBumpMapEnabled')
             .name('Bump Map (Trunk of Oak Trees)')
             .onChange((enabled) => this.contents.setOakBumpMapEnabled(enabled));
@@ -99,7 +99,7 @@ class MyGuiInterface  {
         textureFolder.close();
 
         // adds a folder to generate the trees and shrubs again
-        const vegetationFolder = this.datgui.addFolder('Vegetation')
+        const vegetationFolder = settings.addFolder('Vegetation')
         const seedController = vegetationFolder.add(this.contents, 'seed').step(1)
             .onFinishChange(() => this.contents.regenerateVegetation());
         const actions = {
@@ -112,13 +112,13 @@ class MyGuiInterface  {
         vegetationFolder.add(actions, 'regenerate');
         vegetationFolder.close()
 
-        const particlesFolder = this.datgui.addFolder('Particles')
+        const particlesFolder = settings.addFolder('Particles')
         this.contents.particles.addGui(particlesFolder)
         this.contents.fireflies.addGui(particlesFolder)
         particlesFolder.close()
 
         // adds a folder to control the animations
-        const animationFolder = this.datgui.addFolder('Animation')
+        const animationFolder = settings.addFolder('Animation')
         animationFolder.add(this.contents, 'animationPaused').name("pause")
         animationFolder.add(this.contents, 'animationSpeed', 0, 3, 0.1).name("speed")
         animationFolder.add(this.contents, 'batMode', ['keyframes', 'flocking'])
@@ -144,7 +144,7 @@ class MyGuiInterface  {
 
         // adds a folder to control the flocking (the flock reads the parameters every frame)
         const params = this.contents.flockParams;
-        const flockingFolder = this.datgui.addFolder('Flocking')
+        const flockingFolder = settings.addFolder('Flocking')
 
         const weightsFolder = flockingFolder.addFolder('Rule weights')
         weightsFolder.add(params, 'separation', 0, 10, 0.1)
@@ -197,7 +197,7 @@ class MyGuiInterface  {
         flockingFolder.close()
 
         // adds a folder to see the boxes of the spatial index (bvh)
-        const spatialFolder = this.datgui.addFolder('Spatial Index')
+        const spatialFolder = settings.addFolder('Spatial Index')
         const spatialDebug = this.contents.spatialDebug
         spatialFolder.add(spatialDebug, 'showStaticBVH').name("static entities bvh")
         spatialFolder.add(spatialDebug, 'showDynamicBVH').name("dynamic entities bvh")
@@ -206,7 +206,7 @@ class MyGuiInterface  {
         spatialFolder.close()
 
         const index = this.contents.spatialIndex
-        const queriesFolder = this.datgui.addFolder('Spatial Queries')
+        const queriesFolder = settings.addFolder('Spatial Queries')
         queriesFolder.add(index, 'useBVH').name("BVH acceleration")
             .onChange(() => this.contents.updateQueryMode())
         queriesFolder.add(this.contents, 'flockingBatCount', 10, 1000, 10).name("flocking bats")
@@ -218,6 +218,36 @@ class MyGuiInterface  {
         this.addQueryTimes('flocking', "flocking")
         this.addQueryTimes('picking', "last pick")
         queriesFolder.close()
+
+        this.addQuickAccess(quickAccess, settings)
+        settings.close()
+    }
+
+    /**
+     * the most used settings, each one is linked to its controller in 'All Settings'
+     */
+    addQuickAccess(folder, settings) {
+        const { cameraManager, postProcessing } = this.app
+        const { lighting, droneControlParams, hitbox, spatialIndex } = this.contents
+        const controllers = settings.controllersRecursive()
+
+        const link = (name, object, property, ...options) => {
+            const original = controllers.find((c) => c.object === object && c.property === property)
+            const value = {
+                get value() { return original.getValue() },
+                set value(newValue) { original.setValue(newValue) }
+            }
+            folder.add(value, 'value', ...options).name(name).listen()
+        }
+
+        link("camera", cameraManager, 'activeCameraName', Object.keys(cameraManager.cameras))
+        link("drone fps vision", postProcessing, 'visionMode', Object.keys(postProcessing.visionModes))
+        link("dusk → night", lighting, 'timeOfDay', 0, 1, 0.01)
+        link("drone speed", droneControlParams, 'moveSpeed', 0.5, 20, 0.1)
+        link("bat mode", this.contents, 'batMode', ['keyframes', 'flocking'])
+        link("pause animation", this.contents, 'animationPaused')
+        link("hitboxes", hitbox, 'visible')
+        link("BVH acceleration", spatialIndex, 'useBVH')
     }
 
     addQueryTimes(name, label) {
