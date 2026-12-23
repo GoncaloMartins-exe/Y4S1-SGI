@@ -69,6 +69,7 @@ class MyGuiInterface  {
             .onChange((value) => this.contents.hitbox.setVisible(value));
         sceneFolder.close();
 
+        this.app.adaptiveResolution.addGui(settings)
         this.contents.survey.addGui(settings)
         this.contents.lighting.addGui(settings)
         this.contents.glowLights.addGui(settings)

@@ -1,4 +1,4 @@
-# SGI 2025/2026
+# SGI 2026/2027
 
 ## Group T06G06
 
@@ -21,6 +21,9 @@
 
 ---
 
-### [PW2 - ...](pw2)
+### [PW2 - Night Forest](pw2)
 
-- (items briefly describing main strong points)
+- Interactive forest at night, with flocks of bats, an owl and a drone to fly.
+- Four cameras, with night vision and thermal vision in the drone.
+- Spatial index (BVH), instancing and levels of detail to keep the framerate.
+- Scene: [pw2/index.html](pw2/index.html)

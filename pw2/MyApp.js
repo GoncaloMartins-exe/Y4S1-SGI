@@ -6,6 +6,7 @@ import { MyCameras } from './MyCameras.js';
 import Stats from 'three/addons/libs/stats.module.js'
 import { FOG_CONSTANTS } from './MyConstants.js';
 import { PostProcessing } from './postprocessing/PostProcessing.js';
+import { AdaptiveResolution } from './postprocessing/AdaptiveResolution.js';
 
 /**
  * This class contains the application object
@@ -47,7 +48,7 @@ class MyApp  {
         this.renderer = new THREE.WebGLRenderer({antialias:true});
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        this.renderer.setPixelRatio( window.devicePixelRatio );
+        this.adaptiveResolution = new AdaptiveResolution(this.renderer);
         this.renderer.setClearColor("#000000");
 
         // Configure renderer size
@@ -82,6 +83,7 @@ class MyApp  {
     render () {
         this.stats.begin()
         const frameStart = performance.now()
+        this.adaptiveResolution.update(frameStart)
 
         const delta = Math.min(this.clock.getDelta(), 0.1)
 

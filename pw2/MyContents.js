@@ -1711,6 +1711,7 @@ class MyContents  {
     updateLODs(camera) {
         if (!camera) return;
         camera.updateMatrixWorld(true);
+        if (!this.alternateShadows(camera)) return;
         for (const lod of this.lodObjects) lod.update(camera);
 
         // the shadow of the moon follows the camera, so it is placed before choosing what casts shadows
@@ -1755,6 +1756,24 @@ class MyContents  {
                 });
             }
         }
+    }
+
+    /**
+     * only one of the shadow maps is drawn in each frame: the moon (and the LODs) or the light of the drone
+     * @returns {boolean} true when it is the turn of the moon
+     */
+    alternateShadows(camera) {
+        const moonShadow = this.lighting.moonLight.shadow;
+        const droneShadow = this.drone.frontSpotLight.shadow;
+        moonShadow.autoUpdate = false;
+        droneShadow.autoUpdate = false;
+
+        const cameraChanged = camera !== this.shadowCamera;
+        this.shadowCamera = camera;
+        this.moonTurn = cameraChanged || !this.moonTurn;
+        moonShadow.needsUpdate = this.moonTurn;
+        droneShadow.needsUpdate = cameraChanged || !this.moonTurn;
+        return this.moonTurn;
     }
 
     /**

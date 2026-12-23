@@ -102,10 +102,13 @@ class PostProcessing {
 
     updateSize() {
         this.renderer.getSize(this.size);
-        if (this.size.equals(this.composerSize)) return;
+        const pixelRatio = this.renderer.getPixelRatio();
+        if (this.size.equals(this.composerSize) && pixelRatio === this.composerPixelRatio) return;
+
+        this.composerPixelRatio = pixelRatio;
 
         this.composerSize.copy(this.size);
-        this.composer.setPixelRatio(Math.min(this.renderer.getPixelRatio(), MAX_PIXEL_RATIO));
+        this.composer.setPixelRatio(Math.min(pixelRatio, MAX_PIXEL_RATIO));
         this.composer.setSize(this.size.x, this.size.y);
     }
 
