@@ -136,13 +136,6 @@ const windLighting = {
 /**
  * Creates a reusable wind-animated material for InstancedMesh vegetation.
  * The lighting uniforms are shared by every wind material and driven by SceneLighting.
- * @param {Object} options
- * @param {string|number|THREE.Color} options.color Base material color
- * @param {number} options.strength Wind displacement multiplier
- * @param {boolean} options.continuous Apply a continuous vertex-based wave across connected instances
- * @param {THREE.Texture|null} options.map Optional color texture (its transparent parts are not drawn)
- * @param {number} options.side Faces that are drawn
- * @returns {THREE.ShaderMaterial}
  */
 function createWindMaterial({
     color = 0xffffff,

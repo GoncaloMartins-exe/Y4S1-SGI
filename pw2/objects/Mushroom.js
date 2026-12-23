@@ -6,12 +6,6 @@ class Mushroom extends THREE.Object3D {
 
     /**
      * constructs the mushroom
-     * @param {Object} options
-     * @param {number} options.stemRadius       stem radius
-     * @param {number} options.stemHeight       stem height
-     * @param {number} options.capRadius        cap radius
-     * @param {string|number} options.colorStem stem color
-     * @param {string|number} options.colorCap  cap color
      */
     constructor({ stemRadius = 0.05, stemHeight = 0.3, capRadius = 0.15, colorStem = "#e8dcc0", colorCap = "#a0522d" } = {}) {
         super();

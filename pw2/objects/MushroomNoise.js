@@ -1,16 +1,9 @@
 import { fadeUniforms } from '../lighting/DistanceFade.js';
 
 /**
- * perlin noise in the shader of the mushrooms (bioluminescent fungi)
- *
- * the noise is 3D (position + time), so each mushroom has its own pattern and it never repeats:
- *   color       violet, blue and teal patches that change very slowly
- *   spots       light spots on the cap (only the highest values of a fine noise)
- *   glow        slow pulse of the color and of the spots, different in each part of the cluster
- *   distortion  the surface of the cap moves in and out a little
- *
- * the material is still a MeshPhongMaterial (lights, shadows and fog), only the position
- * (vertex shader) and the color and emissive light (fragment shader) are changed (onBeforeCompile)
+ * perlin noise in the shader of the mushrooms (bioluminescent fungi): color, spots, glow and distortion
+ * the noise is 3D (position + time), so each mushroom has its own pattern and it never repeats
+ * the material is still a MeshPhongMaterial, changed with onBeforeCompile
  */
 
 // shared by every mushroom, so the time and the toggle are set once per frame

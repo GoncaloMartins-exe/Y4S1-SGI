@@ -491,10 +491,7 @@ class MyContents  {
     /**
      * keyframe loop at constant speed above the terrain (drone and owl)
      * the animation moves an invisible target and the object follows it
-     * @param {number[][]} keyframes        [x, altitude above the terrain, z]
-     * @param {number} speed
-     * @param {number} groundSmoothing      seconds to follow a change of the terrain height
-     * @param {THREE.Quaternion} frontRotation from +Z to the front of the object
+     * keyframes: [x, altitude above the terrain, z]
      */
     createKeyframeFlight(keyframes, speed, groundSmoothing, frontRotation = new THREE.Quaternion()) {
         const positions = keyframes.map(([x, altitude, z]) => new THREE.Vector3(x, altitude, z));
@@ -519,9 +516,6 @@ class MyContents  {
 
     /**
      * moves the object along its keyframe flight (smoothed terrain height, like the bats)
-     * @param {Object} flight   created by createKeyframeFlight
-     * @param {THREE.Object3D} object
-     * @param {number} delta
      */
     updateKeyframeFlight(flight, object, delta) {
         flight.animation.update(delta);
@@ -1364,8 +1358,6 @@ class MyContents  {
     /**
      * creates a plant with three levels of detail
      * high and mid use the same seed so they are the same plant
-     * @param {Object} species an entry of TREE_SPECIES or SHRUB_SPECIES
-     * @param {Function} random generator used to pick the plant's seed
      */
     createPlantLOD(species, random, distances = LOD_DISTANCES) {
         const seed = Math.floor(random() * 1e9);

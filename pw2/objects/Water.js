@@ -13,12 +13,8 @@ const EDGE_WIDTH = 4;
 const TERRAIN_SEGMENTS = 8 * 32;
 
 /**
- * texture with the video of running water (512x512, loop)
- * the same texture is used by the stream and the puddle
- *
- * the browsers only start a video by themselves if it has no sound, so it is muted
- * @param {string} path
- * @returns {THREE.VideoTexture}
+ * texture with the video of running water, used by the stream and the puddle
+ * it is muted, because the browsers only start a video by themselves without sound
  */
 function createWaterVideoTexture(path = 'assets/water.mp4') {
     const video = document.createElement('video');
@@ -131,11 +127,8 @@ function getEdgeTexture() {
 
 /**
  * strip of quads along the curve
- *   uv   u across and v along the curve (the video runs in the direction of the curve)
- *   uv1  edge mask (u across, v along the border)
- * in the last capLength units of each end the strip gets narrower and the edge mask closes in,
- * so the ends are round and fade into the ground (the stream does not look cut)
- * the start stays open, because it is at the edge of the map
+ * uv: u across and v along the curve, uv1: edge mask
+ * the ends are round and fade into the ground (the start stays open, at the edge of the map)
  */
 function stripGeometry(curve, width, widthSegments = 8, capLength = width) {
     const length = curve.getLength();
@@ -240,10 +233,7 @@ function extendEnd(points, amount) {
 class Stream extends THREE.Group {
 
     /**
-     * @param {Object} options
-     * @param {number[][]} options.points [x, z] of the curve, from the source to the end
-     * @param {number} options.width width of the water
-     * @param {THREE.Material} options.material material of the water
+     * points: [x, z] of the curve, from the source to the end
      */
     constructor({ points, width = STREAM_WIDTH, material }) {
         super();
@@ -313,10 +303,7 @@ class Puddle extends THREE.Group {
 
 /**
  * height of the terrain mesh at (x, z)
- *
- * the terrain is drawn with a grid of triangles, so between its vertices the ground is flat and
- * not the same as getHeightAt (that interpolates the heightmap). here the height is interpolated
- * in the same triangle that is drawn, so the ground does not come through the water
+ * interpolated in the same triangle that is drawn, so the ground does not come through the water
  */
 function meshHeightAt(terrain, x, z) {
     const half = terrain.terrainWidth / 2;

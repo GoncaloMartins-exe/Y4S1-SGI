@@ -2,14 +2,8 @@ import * as THREE from 'three';
 
 /**
  * fireflies flying low around the puddle
- *
- * the positions are not changed in javascript: each firefly has a base position and random values
- * (phase, speed, blinking) and the vertex shader moves it with the time. so the cpu only sends the
- * time each frame, which matters because the falling particles are already updated in every frame
- *
- * particle lod: far from the camera only a part of the fireflies is drawn (geometry.setDrawRange).
- * the base positions are random, so the first ones are spread over the whole area and the cloud
- * keeps its shape with fewer points
+ * the vertex shader moves them, so the cpu only sends the time each frame
+ * particle lod: far from the camera only a part of the fireflies is drawn
  */
 
 const FireflyShader = {
@@ -77,15 +71,8 @@ const FireflyShader = {
 class FireflyParticles extends THREE.Object3D {
 
     /**
-     * @param {THREE.Vector3} sourcePosition    centre of the puddle (the fireflies fly around it)
-     * @param {Object} options
-     * @param {number} options.count            number of fireflies
-     * @param {number} options.radius           horizontal radius of the area around the source
-     * @param {number} options.height           how high above the source they go
-     * @param {number} options.size             size of each firefly (world units)
-     * @param {string|number} options.color     light of the fireflies
-     * @param {number} options.lodDistance      distance to the camera from which fewer fireflies are drawn
-     * @param {number} options.lodRatio         part of the fireflies drawn when the lod is on
+     * sourcePosition: centre of the puddle (the fireflies fly around it)
+     * lodDistance and lodRatio: from where fewer fireflies are drawn, and how many
      */
     constructor(sourcePosition, {
         count = 160,

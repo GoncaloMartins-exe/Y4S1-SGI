@@ -18,23 +18,9 @@ const BAT_TYPES = ['bat'];
 class Flock {
 
     /**
-     * @param {THREE.Object3D[]} objects objects moved by the flock (they look along +Z)
-     * @param {Object} params                   rule parameters, read every frame (the gui can change them)
-     * @param {number} params.separation        weight of the separation rule
-     * @param {number} params.alignment         weight of the alignment rule
-     * @param {number} params.cohesion          weight of the cohesion rule
-     * @param {number} params.perceptionRadius  distance at which a boid sees its neighbours
-     * @param {number} params.separationRadius  distance at which a boid moves away from a neighbour
-     * @param {number} params.fieldOfView       field of view in degrees
-     * @param {number} params.minSpeed
-     * @param {number} params.maxSpeed
-     * @param {number} params.maxAcceleration
-     * @param {Object} bounds                   area where the flock flies
-     * @param {number} bounds.radius            horizontal radius around the roost
-     * @param {number} bounds.minAltitude       above the ground
-     * @param {number} bounds.maxAltitude       above the ground
-     * @param {number} bounds.strength          how hard the boids are pushed back inside
-     * @param {Function} bounds.groundHeight    (x, z) => ground height
+     * objects: moved by the flock, they look along +Z
+     * params: weights, radius and speeds of the rules, read every frame (the gui can change them)
+     * bounds: area where the flock flies, altitudes are above the ground
      */
     constructor(objects, params, bounds) {
         this.params = params;
@@ -92,11 +78,7 @@ class Flock {
     /**
      * crepuscular emergence: the boids are shared by the roosts and leave them one at a time
      * each group flies around its own roost
-     * @param {Object[]} roosts
-     * @param {THREE.Vector3} roosts[].position   exit of the roost
-     * @param {THREE.Vector3} roosts[].direction  direction in which the boids leave (normalized)
-     * @param {number} interval                   average time between two boids of the colony (seconds)
-     * @param {Function} random                   returns numbers in [0, 1)
+     * interval: average time between two boids of the colony (seconds)
      */
     emerge(roosts, interval, random = Math.random) {
         this.roosts = roosts;
@@ -221,9 +203,7 @@ class Flock {
 
     /**
      * pushes the boid back inside the area and between the min and max altitude
-     * it works like a damped spring: the further outside, the stronger the push,
-     * and the speed going outwards is braked so the boid does not go too far
-     * @param {Object} boid
+     * it works like a damped spring: the further outside, the stronger the push
      */
     addBoundsAcceleration(boid) {
         const { radius, minAltitude, maxAltitude, strength, groundHeight } = this.bounds;

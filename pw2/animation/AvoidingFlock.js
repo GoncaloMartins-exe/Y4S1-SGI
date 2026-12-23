@@ -21,15 +21,8 @@ const COLLISION_STEPS = 4;
 class AvoidingFlock extends Flock {
 
     /**
-     * @param {THREE.Object3D[]} objects
-     * @param {Object} params                   same as Flock, and:
-     * @param {number} params.avoidance         weight of the avoidance rule
-     * @param {number} params.avoidanceRadius   distance at which a boid flees from a danger
-     * @param {Object} bounds                   same as Flock
-     * @param {Object} escape
-     * @param {number} escape.acceleration      escape acceleration, in multiples of the max acceleration
-     * @param {number} escape.speed             max speed while escaping, in multiples of the max speed
-     * @param {number} escape.panicTime         seconds the boid keeps escaping after the danger is gone
+     * params: same as Flock, plus the weight and the radius of the avoidance
+     * escape: acceleration and speed are multiples of the max values, panicTime in seconds
      */
     constructor(objects, params, bounds, escape) {
         super(objects, params, bounds);
@@ -219,8 +212,6 @@ class AvoidingFlock extends Flock {
     /**
      * while escaping the boid can fly faster than the max speed
      * the panic fades after the danger is gone, and the boid slows down again
-     * @param {Object} boid
-     * @param {number} delta
      */
     move(boid, delta) {
         _previous.copy(boid.position);

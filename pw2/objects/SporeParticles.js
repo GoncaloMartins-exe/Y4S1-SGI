@@ -8,10 +8,7 @@ const SPORE_OPACITY = 0.95;
 /** A small, camera-culled cloud of spores emitted by one mushroom. */
 class SporeParticles extends THREE.Object3D {
     /**
-     * @param {THREE.Vector3} sourcePosition Local position above the mushroom cap.
-     * @param {Object} options
-     * @param {number} options.count Number of spores in this emitter.
-     * @param {number} options.maxDistance Maximum visible distance from the camera.
+     * sourcePosition: local position above the mushroom cap
      */
     constructor(sourcePosition, { count = 15, maxDistance = 48, maxHeight = 3, fadeStart = 2.3 } = {}) {
         super();

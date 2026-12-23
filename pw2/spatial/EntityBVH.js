@@ -8,15 +8,9 @@ const _point = new THREE.Vector3();
 
 /**
  * bvh of the bounding volumes of a list of entities (trees, drone, owl, bats, ...)
- *
- * three-mesh-bvh builds a bvh over the triangles of a geometry, so each entity becomes one triangle
- * whose bounding box is the box of the entity (two corners of the box are vertices of the triangle).
+ * each entity is one triangle with the same bounding box, because three-mesh-bvh works with triangles
  * the bvh is built once and, when the entities move, it is only refitted
- * (the tree stays the same, the boxes of its nodes follow the entities)
- *
- * entity: { object, type, center, radius, box, dynamic }
- *   dynamic entities use a sphere around their position (it does not change when they rotate),
- *   static ones use their world bounding box
+ * dynamic entities use a sphere, static ones use their world bounding box
  */
 class EntityBVH {
     /**
@@ -168,11 +162,8 @@ function updateDynamicEntity(entity) {
 }
 
 /**
- * creates the entity of an object
- * @param {THREE.Object3D} object
- * @param {string} type 'tree', 'drone', 'owl', 'bat', ...
- * @param {boolean} dynamic true if it moves (its sphere follows its position)
- * @param {THREE.Box3} box world box, when it can not be computed from the meshes of the object
+ * creates the entity of an object (dynamic: true if it moves)
+ * box: world box, when it can not be computed from the meshes of the object
  */
 function createEntity(object, type, dynamic, box = null) {
     object.updateWorldMatrix(true, true);

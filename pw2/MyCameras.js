@@ -172,9 +172,8 @@ class MyCameras {
 
     /**
      * third person view: the camera goes smoothly to a place behind and above the drone and looks at it
-     * (it uses only the horizontal front of the drone, so the lean of the drone does not shake the camera)
-     * @param {number} delta seconds since the previous frame
-     * @param {boolean} snap true to go straight to that place (when the camera becomes active)
+     * (only the horizontal front of the drone is used, so its lean does not shake the camera)
+     * snap: goes straight to that place, when the camera becomes active
      */
     followDrone(delta, snap = false) {
         if (!this.drone) return;

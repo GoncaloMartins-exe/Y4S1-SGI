@@ -7,11 +7,7 @@ const _box = new THREE.Box3();
 
 /**
  * trunk and branches of a tree in a single BufferGeometry, indexed by a bvh
- *
- * the branches are instances of one cylinder, so every instance is copied with its matrix into one geometry
- * (in the local space of the tree, the leaves are not included).
  * the trees of the same batch have the same model, so they share the same collider
- * and each tree only has its own matrix (entity.object.matrixWorld).
  * the geometry is only built the first time it is needed
  */
 class TreeCollider {
@@ -87,12 +83,8 @@ class TreeCollider {
 }
 
 /**
- * the scattered trees are drawn by batches (one InstancedMesh per species, cell and level of detail),
- * so there is no object for each tree. here each tree gets an object (not added to the scene)
- * with its place on the terrain, its world box and the collider of its batch
- * @param {Object[]} treeBatches batches of MyContents (mesh, entries, lod)
- * @param {Terrain} terrain
- * @returns {Object[]} { object, box, collider } for each tree
+ * the scattered trees are drawn by batches, so there is no object for each tree
+ * here each tree gets an object (not added to the scene), its world box and the collider of its batch
  */
 function scatteredTrees(treeBatches, terrain) {
     // meshes of the high detail level of each batch (branches, leaves and vines)

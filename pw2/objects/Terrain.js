@@ -5,10 +5,6 @@ class Terrain extends THREE.Object3D {
 
     /**
      * constructs the terrain segment
-     * @param {Object} options
-     * @param {number} options.width            size along the X axis
-     * @param {number} options.depth            size along the Z axis
-     * @param {string|number} options.color     diffuse color
      */
     constructor({width = 500, depth = 500, color = "#3f5a32"} = {}) {
         super();
@@ -143,10 +139,7 @@ class Terrain extends THREE.Object3D {
     }
 
     /**
-     * @param {THREE.Object3D} object object to place
-     * @param {number} x terrain-space x coordinate
-     * @param {number} z terrain-space z coordinate
-     * @param {number} offset optional clearance above the terrain
+     * places the object on the terrain, with an optional offset above it
      */
     placeObject(object, x, z, offset = 0) {
         object.position.set(x, this.getHeightAt(x, z) + offset, z);

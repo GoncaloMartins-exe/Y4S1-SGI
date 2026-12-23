@@ -10,34 +10,8 @@ class LSystemTree extends THREE.Object3D {
 
     /**
      * constructs the tree by interpreting an l-system string with a turtle
-     * @param {Object} options
-     * @param {string} options.string           l-system string
-     * @param {number} options.angle            rotation angle in degrees
-     * @param {number} options.angleVariance    random angle offset in degrees
-     * @param {number} options.length           internode length
-     * @param {number} options.lengthVariance   random length factor (0.2 = ±20%)
-     * @param {number} options.lengthDecay      length factor for each new branch
-     * @param {number} options.radius           trunk radius
-     * @param {number} options.radiusDecay      radius factor for each new branch
-     * @param {number} options.trunkTaper        per-segment trunk radius factor
-     * @param {number} options.trunkCurve        per-segment trunk bend in radians
-     * @param {number} options.droop            how much branches bend down (negative bends up)
-     * @param {number} options.leafSize        foliage size
-     * @param {number} options.leafVariance     random foliage size factor
-     * @param {string|number} options.colorLog  branch color
-     * @param {string|number} options.colorLeaf foliage color
-     * @param {number} options.colorVariance    random foliage lightness offset
-     * @param {number} options.radialSegments   branch radial segments
-     * @param {boolean} options.wind            animate branches and foliage in the wind
-        * @param {boolean} options.vines           add hanging vines to the canopy
-        * @param {number} options.vineCount        number of vines per tree
-        * @param {number} options.vineLength       hanging vine length
-        * @param {number} options.vineRadius       vine radius
-        * @param {string|number} options.vineColor vine color
-     * @param {THREE.Texture} options.foliageMap  foliage texture
-     * @param {number} options.foliageGain      brightness of the foliage (the photo textures are dark)
-     * @param {THREE.Texture} options.vineMap     leafy strand, used instead of plain vines
-     * @param {Function} options.random         random generator (default Math.random)
+     * angles in degrees, decay values are the factor for each new branch
+     * droop: how much branches bend down (negative bends up)
      */
     constructor({
         string = "F",

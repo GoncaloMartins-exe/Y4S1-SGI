@@ -7,18 +7,7 @@ class AirborneParticles extends THREE.Object3D {
 
     /**
      * luminous pollen that falls slowly from the canopy to the forest floor
-     * @param {Object} options
-     * @param {number} options.count        number of particles
-     * @param {number} options.width        horizontal area width (X axis)
-     * @param {number} options.depth        horizontal area depth (Z axis)
-     * @param {number} options.height       height above the ground where the particles start to fall
-     * @param {Terrain} options.terrain     terrain used as the forest floor
-     * @param {number} options.size         particle size
-     * @param {string|number} options.color particle color
-     * @param {number} options.opacity      particle transparency
-     * @param {number} options.minSpeed     slowest fall, in units per second
-     * @param {number} options.maxSpeed     fastest fall, in units per second
-     * @param {number} options.maxDistance  maximum camera distance at which a particle is visible
+     * height is where the particles start to fall, speeds are in units per second
      */
     constructor({
         count = 800,

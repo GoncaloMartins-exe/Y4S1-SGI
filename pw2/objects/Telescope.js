@@ -7,11 +7,7 @@ const PIVOT_HEIGHT = 1.35;
 class Telescope extends THREE.Object3D {
 
     /**
-     * @param {Object} options
-     * @param {string|number} options.color   paint of the head and the column
-     * @param {number} options.maxYaw         how much it turns to each side (radians)
-     * @param {number} options.minPitch       looking down (radians)
-     * @param {number} options.maxPitch       looking up (radians)
+     * yaw and pitch limits in radians
      */
     constructor({ color = '#5fa396', maxYaw = 1.4, minPitch = -0.7, maxPitch = 0.5 } = {}) {
         super();

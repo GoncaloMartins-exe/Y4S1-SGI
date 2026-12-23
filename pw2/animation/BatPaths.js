@@ -47,10 +47,6 @@ function generateFlightPath(random, {
 
 /**
  * same path moved by an offset, with some noise
- * @param {Object} path
- * @param {Function} random
- * @param {THREE.Vector3} offset
- * @param {number} noise
  */
 function followFlightPath(path, random, offset, noise = 0.3) {
     const positions = path.positions.map((position) => position.clone().add(offset).add(
@@ -62,10 +58,7 @@ function followFlightPath(path, random, offset, noise = 0.3) {
 
 /**
  * paths for a flock: a leader and similar paths around it
- * @param {Function} random
- * @param {number} size     number of bats
- * @param {number} spacing  distance to the leader
- * @param {Object} options  options for generateFlightPath
+ * spacing is the distance to the leader
  */
 function generateFlockPaths(random, size, spacing, options) {
     const leader = generateFlightPath(random, options);

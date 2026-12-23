@@ -53,11 +53,7 @@ function getRockMaterial(texturePath) {
 class Rock extends THREE.Object3D {
 
     /**
-     * constructs the rock
-     * @param {Object} options
-     * @param {number} options.radius           approximate rock radius
-     * @param {string} options.texturePath      path to the rock texture
-     * @param {number} options.detail           icosahedron subdivision level
+     * constructs the rock (detail: icosahedron subdivision level)
      */
     constructor({ radius = 0.5, texturePath = "textures/rock.jpg", detail = 2 } = {}) {
         super();

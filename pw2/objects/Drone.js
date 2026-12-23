@@ -3,11 +3,7 @@ import { DroneShield } from './DroneShield.js';
 
 class Drone extends THREE.Object3D {
     /**
-     * @param {Object} options
-     * @param {number} options.scale                    overall scale factor
-     * @param {string|number} options.color             body and arm color
-     * @param {string|number} options.propellerColor    propeller color
-        * @param {number} options.propellerSpeed        propeller speed in radians per second
+     * propellerSpeed in radians per second
      */
     constructor({
         scale = 1,

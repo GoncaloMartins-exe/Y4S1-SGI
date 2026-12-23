@@ -3,14 +3,8 @@ import { FOG_CONSTANTS } from '../MyConstants.js';
 
 /**
  * fading of the scene with the distance to the camera
- *
- * fog: three.js uses the depth of each point along the view direction, so when the camera turns the objects
- * at the sides of the screen get more or less fog (they seem to appear and disappear while turning).
- * here it is the real distance to the camera, so turning the camera does not change the fog of anything.
- * the chunk is changed once, before any material is compiled, so it works for all of them
- *
- * small objects that are not drawn far away (mushrooms, their spores and the falling pollen) do not
- * disappear at once: they dissolve in the last units before that distance, and only then they are removed
+ * the fog of three.js uses the depth, so it changes when the camera turns. here it uses the real distance
+ * small objects (mushrooms, spores and pollen) dissolve before they are removed
  */
 THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace(
     'vFogDepth = - mvPosition.z;',
@@ -79,9 +73,6 @@ function applyDistanceFade(app, contents) {
 
 /**
  * folder 'Distance Fade': where the fog starts and ends, and where the small objects dissolve
- * @param {GUI} gui
- * @param {MyApp} app
- * @param {MyContents} contents
  */
 function addDistanceFadeGui(gui, app, contents) {
     const apply = () => applyDistanceFade(app, contents);

@@ -3,17 +3,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 /**
  * night vision hud of the drone camera (last effect, after the tint and the lens dirt)
- *
- * the frame, the crosshair and the fixed marks are drawn once in a texture with the size of the screen,
- * so the circles stay round in any window. the shader puts that texture over the image of the previous
- * pass and darkens the corners, like the border of the screen of the camera
- *
- * the text is not html: the font is a spritesheet (one cell per character) and a small texture keeps
- * the code of each character of each line. for each pixel inside a line the shader finds the character
- * and reads its cell of the spritesheet. the lines are written again when the drone moves (update)
- *
- * coordinates: the centre of the terrain is at the reference below, one unit is one metre,
- * the north is -Z and the east is +X. the altitude is the height above y = 0
+ * the frame and the fixed marks are drawn once in a texture, and the shader puts it over the image
+ * the text uses a spritesheet: the shader finds the character of each cell and reads it
+ * one unit is one metre, the north is -Z and the east is +X
  */
 
 // the hud texture is not drawn bigger than this (in pixels of height)
@@ -205,10 +197,6 @@ class HudPass extends ShaderPass {
 
     /**
      * writes the state of the drone on the hud (called every frame)
-     * @param {THREE.Object3D} drone
-     * @param {Terrain} terrain
-     * @param {SpeciesSurvey} survey
-     * @param {boolean} thermal true while the thermal camera is on
      */
     update(drone, terrain, survey, thermal = false) {
         // the old html hud has the same information, so it is hidden while this one is on the screen
@@ -333,11 +321,7 @@ class HudPass extends ShaderPass {
 }
 
 /**
- * @param {number} degrees
- * @param {number} digits digits of the degrees (2 for the latitude, 3 for the longitude)
- * @param {string} positive hemisphere when the value is positive
- * @param {string} negative hemisphere when the value is negative
- * @returns {string} degrees and minutes, e.g. 41°10.660'N
+ * degrees and minutes, e.g. 41°10.660'N
  */
 function formatCoordinate(degrees, digits, positive, negative) {
     const absolute = Math.abs(degrees);

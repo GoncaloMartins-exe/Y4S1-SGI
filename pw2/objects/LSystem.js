@@ -2,11 +2,7 @@ class LSystem {
 
     /**
      * constructs the l-system
-     * @param {Object} options
-     * @param {string} options.axiom        initial string
-     * @param {Object} options.rules        symbol -> successor or [{ prob, successor }]
-     * @param {number} options.iterations   number of iterations
-     * @param {Function} options.random     random generator (default Math.random)
+     * rules: symbol -> successor or [{ prob, successor }]
      */
     constructor({ axiom = "F", rules = {}, iterations = 3, random = Math.random } = {}) {
         this.axiom = axiom;

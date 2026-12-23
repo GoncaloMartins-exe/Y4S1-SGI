@@ -18,3 +18,4 @@
 | Code: `LSystemTree.js` | `createStrandGeometry()` | Claude | c) utility function |
 | Code: `Water.js` | `extendEnd()` | Claude | c) utility function |
 | Report: READMEs | Writing and markdown formatting | Claude | writing and formatting |
+| Code: all files | Code comments | Claude | writing and formatting |

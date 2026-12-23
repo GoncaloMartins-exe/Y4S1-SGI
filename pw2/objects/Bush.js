@@ -5,9 +5,6 @@ class Bush extends THREE.Object3D {
 
     /**
      * constructs the bush
-     * @param {Object} options
-     * @param {number} options.radius           bush radius
-     * @param {string|number} options.color     bush color
      */
     constructor({ radius = 0.5, color = "#2f4f1f" } = {}) {
         super();

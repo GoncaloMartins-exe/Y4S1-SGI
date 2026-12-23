@@ -8,14 +8,7 @@ const _tangent = new THREE.Vector3();
 class KeyframeAnimation {
 
     /**
-     * @param {THREE.Object3D} object
-     * @param {Object} options
-     * @param {THREE.Vector3[]} options.positions keyframe positions
-     * @param {number[]} options.times            keyframe times (seconds)
-     * @param {number} options.duration           loop duration
-     * @param {boolean} options.loop
-     * @param {number} options.speed
-     * @param {number} options.startTime
+     * positions and times (seconds) of the keyframes, and duration of the loop
      */
     constructor(object, {
         positions,

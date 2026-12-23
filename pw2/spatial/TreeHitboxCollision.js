@@ -39,13 +39,8 @@ class TreeHitboxCollision {
     }
 
     /**
-    * Tests the drone's swept hitbox against nearby vegetation, rocks and logs.
-     * @param {THREE.Vector3} start world-space start position
-     * @param {THREE.Vector3} end world-space end position
-     * @param {THREE.Quaternion} startQuaternion drone orientation at the start
-     * @param {THREE.Quaternion} endQuaternion drone orientation at the end
-     * @param {THREE.Vector3} scale drone scale
-    * @returns {'trunk'|'branch'|'rock'|'soft'|null} solid hits stop the drone
+     * Tests the drone's swept hitbox against nearby vegetation, rocks and logs.
+     * returns what was hit or null, solid hits stop the drone
      */
     intersectsMotion(start, end, startQuaternion, endQuaternion, scale) {
         this.midpoint.addVectors(start, end).multiplyScalar(0.5);

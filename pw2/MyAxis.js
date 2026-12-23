@@ -7,13 +7,7 @@ import { MyApp } from './MyApp.js';
 class MyAxis extends THREE.Object3D {
 
     /**
-     * 
-     * @param {MyApp} app the application object
-     * @param {number} size the size of each axis 
-     * @param {number} baseRadius the base radius of each axis
-     * @param {number} xxColor the hexadecimal representation of the xx axis color
-     * @param {number} yyColor the hexadecimal representation of the xx axis color
-     * @param {number} zzColor the hexadecimal representation of the zz axis color
+     * size and base radius of each axis, and the color of each one (hexadecimal)
      */
     constructor(app, size, baseRadius, xxColor, yyColor, zzColor) {
         super();

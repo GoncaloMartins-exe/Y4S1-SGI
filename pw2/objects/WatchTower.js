@@ -2,11 +2,8 @@ import * as THREE from 'three';
 import { Telescope } from './Telescope.js';
 
 /**
- * fire lookout tower: wooden legs with cross braces, a ladder, a deck with a railing, a cabin with
- * lit windows and a pyramid roof
- *
- * the pieces with the same material are merged in one mesh (few draw calls). the textures are drawn
- * in canvases and the uvs of the boxes are in metres, so the wood keeps the same scale in every piece
+ * fire lookout tower: wooden legs, a ladder, a deck with a railing and a cabin with a pyramid roof
+ * the pieces with the same material are merged in one mesh (few draw calls)
  */
 
 // metres of the piece for one repetition of the texture
@@ -17,14 +14,7 @@ const _up = new THREE.Vector3(0, 1, 0);
 class WatchTower extends THREE.Object3D {
 
     /**
-     * @param {Object} options
-     * @param {number} options.height           height of the deck
-     * @param {number} options.baseWidth        distance between the legs on the ground
-     * @param {number} options.topWidth         distance between the legs under the deck
-     * @param {number} options.cabinSize        width of the cabin
-     * @param {number} options.cabinHeight      height of the walls of the cabin
-     * @param {string|number} options.lightColor   light inside the cabin
-     * @param {number} options.lightIntensity   intensity of that light
+     * height is the height of the deck, baseWidth and topWidth the distance between the legs
      */
     constructor({
         height = 11,
@@ -101,9 +91,7 @@ class WatchTower extends THREE.Object3D {
 
     /**
      * position of a leg at a height (the legs get closer at the top)
-     * @param {number} sx side in x (-1 or 1)
-     * @param {number} sz side in z (-1 or 1)
-     * @param {number} y height
+     * sx, sz: side in x and z (-1 or 1)
      */
     legPoint(sx, sz, y) {
         const half = THREE.MathUtils.lerp(this.baseWidth, this.topWidth, y / this.height) / 2;

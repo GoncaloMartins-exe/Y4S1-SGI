@@ -4,34 +4,14 @@ import * as THREE from 'three';
 const DRONE_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyI', 'KeyJ']);
 
 /**
- * keyboard control of the drone (user-piloted exploration)
- *   W / S  forward / backward (the front of the drone, where the camera is, is +X)
- *   A / D  turn left / right around the vertical axis
- *   I / J  up / down
- * the drone accelerates and brakes smoothly, stays above the terrain and inside it,
- * and leans while it moves (only visual)
- *
- * the current state is kept in the drone itself, so other parts (ui) can read it:
- *   drone.speed    forward speed in units per second (negative when going backward)
- *   drone.heading  angle around the vertical axis in radians, [0, 2π[ (0 = facing +X)
+ * keyboard control of the drone: W/S forward/backward, A/D turn, I/J up/down
+ * the drone accelerates and brakes smoothly and leans while it moves (only visual)
+ * drone.speed is in units per second, drone.heading in radians (0 = facing +X)
  */
 class DroneController {
     /**
-     * @param {THREE.Object3D} drone
-     * @param {Terrain} terrain
-     * @param {Object} params                       read every frame, so the gui can change them
-     * @param {number} params.moveSpeed             base moving speed in units per second
-     * @param {number} params.rotationSpeed         base rotating speed in degrees per second
-     * @param {Object} options
-     * @param {number} options.verticalSpeedRatio   up / down speed relative to the moving speed
-     * @param {number} options.accelerationTime     seconds to get close (63%) to the target speed
-     * @param {number} options.minAltitude          minimum height above the terrain
-     * @param {number} options.maxAltitude          maximum height above the terrain
-     * @param {number} options.boundsMargin         distance kept from the edges of the terrain
-     * @param {number} options.maxPitch             radians, nose down at full forward speed
-     * @param {number} options.maxRoll              radians, sideways lean when turning at full speed
-     * @param {number} options.tiltTime             seconds to follow a change of the lean
-     * @param {number} options.propellerBoost       extra propeller speed at full effort (0.5 = +50%)
+     * params: moving speed (units per second) and rotating speed (degrees per second), changed by the gui
+     * options: limits of the flight, and the lean of the drone in radians
      */
     constructor(drone, terrain, params, {
         verticalSpeedRatio = 0.6,

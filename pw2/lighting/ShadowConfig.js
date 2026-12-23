@@ -2,11 +2,8 @@ import * as THREE from 'three';
 
 /**
  * shadows of the moon (directional light)
- *
- * the shadow map has a fixed number of texels, so the smaller the area it covers the sharper the shadows.
- * by default the area is a square around the active camera (it follows the camera), so near shadows are
- * sharp and the map is not wasted on parts of the forest that are far away. it can also cover the whole terrain.
- * the frustum is fitted again before each render of the shadow map, so it also works if the moon moves
+ * the shadow map covers a square around the active camera, so the near shadows are sharp
+ * it can also cover the whole terrain
  */
 
 // whole terrain (200 x 200) with the height of the displacement and of the canopy
@@ -102,9 +99,6 @@ function fitMoonShadow(light) {
 
 /**
  * moves the square with shadows to the ground in front of the camera (called once per frame)
- * @param {THREE.DirectionalLight} light
- * @param {THREE.Camera} camera
- * @param {Terrain} terrain
  */
 function setMoonShadowFocus(light, camera, terrain) {
     const focus = light.userData.shadowFocus;
@@ -128,12 +122,8 @@ function setMoonShadowFocus(light, camera, terrain) {
 }
 
 /**
- * checks if an object can cast a shadow that is seen: it has to be inside the shadow frustum,
- * and the object or its shadow on the ground has to be inside the view frustum
+ * checks if an object can cast a shadow that is seen: the object or its shadow has to be in the view
  * (a tree behind the camera can still cast its shadow in front of it)
- * @param {THREE.Box3} box world box of the object
- * @param {THREE.DirectionalLight} light
- * @param {THREE.Frustum} viewFrustum
  */
 function castsVisibleShadow(box, light, viewFrustum) {
     if (!shadowFrustum.intersectsBox(box)) return false;

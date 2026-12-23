@@ -1,21 +1,13 @@
 import * as THREE from 'three';
 
-// Owl (predator of the bats): body and head with a feather texture, a facial disc with big eyes,
-// wings and tail made of separate feathers with dark bars
+// Owl (predator of the bats): body, head with a facial disc, wings and tail made of separate feathers
 // head points to +Z, wings along X
-// the wings flap a few times and then glide; on the way up the hand folds back and the primaries close,
-// the body goes up and down with the wingbeat but the head stays still and looks around
+// the wings flap a few times and then glide
 class Owl extends THREE.Object3D {
 
     /**
-     * @param {Object} options
-     * @param {number} options.scale            overall scale factor
-     * @param {string|number} options.color     body and head color (the back, the chest is lighter)
-     * @param {string|number} options.wingColor wings and tail color
-     * @param {string|number} options.faceColor facial disc color
-     * @param {string|number} options.eyeColor
-     * @param {number} options.flapSpeed        wingbeat speed in radians per second
-     * @param {number} options.glideSpeed       how fast it changes between flapping and gliding
+     * colors of each part, flapSpeed in radians per second
+     * glideSpeed: how fast it changes between flapping and gliding
      */
     constructor({
         scale = 1,
@@ -325,13 +317,8 @@ class Owl extends THREE.Object3D {
 }
 
 /**
- * one feather in the XZ plane, from the base (x = 0) to the round tip (x = length), width along Z
- * the shaft is a bit higher than the vanes and the tip bends down; uvs: u across, v from the base to the tip
- * @param {number} length
- * @param {number} width
- * @param {number} segments segments along the length
- * @param {number} ridge    height of the shaft, relative to the width
- * @param {number} bend     how much the tip goes down, relative to the length
+ * one feather in the XZ plane, from the base (x = 0) to the round tip (x = length)
+ * ridge: height of the shaft, bend: how much the tip goes down
  */
 function featherGeometry(length, width, segments = 6, ridge = 0.12, bend = 0.03) {
     const positions = [];
@@ -361,10 +348,8 @@ function featherGeometry(length, width, segments = 6, ridge = 0.12, bend = 0.03)
 }
 
 /**
- * flat part of the wing in the XZ plane (x out from the shoulder, +z to the front), a bit above the feathers
- * @param {number[][]} outline [x, forward] points
- * @param {THREE.Material} material
- * @param {number} height
+ * flat part of the wing in the XZ plane, a bit above the feathers
+ * outline: [x, forward] points
  */
 function flatPart(outline, material, height) {
     const shape = new THREE.Shape(outline.map(([x, forward]) => new THREE.Vector2(x, forward)));
@@ -377,12 +362,8 @@ function flatPart(outline, material, height) {
 let owlTextures = null;
 
 /**
- * textures of the owl, in shades of gray (the color comes from the material or the vertices),
- * made once and shared by all the owls
- *   body     small round feathers in rows, with a dark streak in the middle
- *   covert   the same feathers, bigger (uvs of the wing shapes are in world units)
- *   feather  long feather: light shaft and dark bars across
- *   face     feathers going out from the eyes, darker at the border of the disc
+ * textures of the owl, in shades of gray, made once and shared by all the owls
+ * body and covert: rows of small feathers, feather: long feather with dark bars, face: facial disc
  */
 function getOwlTextures() {
     if (owlTextures) return owlTextures;

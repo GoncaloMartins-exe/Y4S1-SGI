@@ -5,13 +5,7 @@ import { HIGH_SEGMENTS, MID_SEGMENTS } from '../MyConstants.js';
 class Tree extends THREE.Object3D {
 
     /**
-     * constructs the tree
-     * @param {Object} options
-     * @param {number} options.width            trunk diameter
-     * @param {number} options.height           trunk height
-     * @param {string|number} options.colorLog  trunk color
-     * @param {string|number} options.colorLeaf canopy color
-     * @param {Object} options.segments         geometry segment counts (defaults to high poly)
+     * constructs the tree (segments: high poly by default)
      */
     constructor({
         width = 1,

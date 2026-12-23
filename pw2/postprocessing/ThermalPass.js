@@ -5,14 +5,9 @@ import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 
 /**
  * thermal camera of the drone (other mode of the drone fps, instead of the night vision)
- *
- * the animals (owl and bats) are drawn again, alone, in a heat mask with its own depth. a pixel of an
- * animal is hot only if its depth is not behind the depth of the scene, so the trees still hide them.
- * the rest of the image is cold: a little of the light of the scene and colder far away.
- * the temperature goes through a palette from dark blue (cold) to orange and yellow (hot)
- *
- * it is the first effect after the render of the scene, because it needs the depth of the scene.
- * the result is copied back to the same buffer, so the next effects (depth of field) still have the depth
+ * the animals are drawn again, alone, in a heat mask. the depth of the scene is used so the trees hide them
+ * the palette goes from dark blue (cold) to orange and yellow (hot)
+ * it is the first effect after the render of the scene, because it needs its depth
  */
 
 // layer only used to draw the animals in the heat mask

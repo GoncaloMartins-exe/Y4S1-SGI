@@ -10,13 +10,9 @@ const DYNAMIC_REBUILD_FRAMES = 10;
 
 /**
  * spatial index of the scene (bvh)
- *
- *   static entities   trees, shrubs, rocks, log and mushrooms (bvh built again only when they change)
- *   dynamic entities  drone, owl and flocking bats (bvh refitted every frame)
- *   terrain           real geometry of the terrain in a bvh (this.terrainCollider.bvh)
- *   trees             trunk and branches in a bvh, local space of the tree (entity.collider.getBVH())
- *
- * entity: { object, type, center, radius, box, dynamic, collider (trees only) }
+ * static entities: trees, shrubs, rocks, log and mushrooms (built again only when they change)
+ * dynamic entities: drone, owl and flocking bats (refitted every frame)
+ * the terrain and the branches of the trees have their own bvh
  */
 class SpatialIndex {
     constructor() {
@@ -47,12 +43,6 @@ class SpatialIndex {
 
     /**
      * adds an object that does not move (call buildStatic() after adding them)
-     * @param {THREE.Object3D} object
-     * @param {string} type 'tree', 'shrub', 'rock', 'log', 'mushroom', ...
-     * @param {Object} options
-     * @param {THREE.Box3} options.box world box, if it can not be computed from the meshes of the object
-     * @param {TreeCollider} options.collider trunk and branches of a tree
-    * @param {Object} options.hitboxParts trunk, branch and foliage hitboxes of a tree
      */
     addStatic(object, type, { box = null, collider = null, hitboxParts = null } = {}) {
         const entity = createEntity(object, type, false, box);
@@ -117,13 +107,7 @@ class SpatialIndex {
 
     /**
      * proximity query: entities whose bounding volume touches the sphere (position, radius)
-     * @param {THREE.Vector3} position
-     * @param {number} radius
-     * @param {Object} options
-     * @param {string[]} options.types only these types (e.g. ['bat', 'tree']), all of them if null
-     * @param {THREE.Object3D} options.exclude object left out (e.g. the bat that asks)
-     * @param {Object[]} target array for the result (it is cleared first)
-     * @returns {Object[]} entities
+     * types: only these types, exclude: object left out (e.g. the bat that asks)
      */
     queryNeighbours(position, radius, { types = null, exclude = null } = {}, target = []) {
         target.length = 0;

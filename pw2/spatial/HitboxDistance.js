@@ -43,13 +43,8 @@ function getBoxes(parts) {
 }
 
 /**
- * closest hitbox of a static entity to a point
- * @param {Object} entity
- * @param {THREE.Vector3} position world space
- * @param {number} radius only the hitboxes closer than this
- * @param {THREE.Vector3} normal result: direction from the hitbox to the point
- * @param {boolean} onlyFoliage
- * @returns {number} distance to the hitbox (negative inside), Infinity if there is none
+ * closest hitbox of a static entity to a point, normal is the direction from the hitbox to the point
+ * returns the distance (negative inside), Infinity if there is none
  */
 function closestHitbox(entity, position, radius, normal, onlyFoliage = false) {
     if (!entity.hitboxParts) return Infinity;

@@ -3,10 +3,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 
 /**
  * geometry of the terrain for the spatial queries, indexed by a bvh
- *
- * the terrain mesh is displaced in the shader (displacementMap), so its BufferGeometry is still flat.
- * here the same plane gets the real heights (terrain.getHeightAt), so the bvh has the real triangles
- * (world space, so no matrix is needed to use it)
+ * the terrain mesh is displaced in the shader, so here the same plane gets the real heights
  */
 class TerrainCollider {
     /**

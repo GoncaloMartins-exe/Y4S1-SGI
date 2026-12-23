@@ -1,32 +1,13 @@
 import * as THREE from 'three';
 
 // Low poly bat made with BufferGeometry, all in a single skinned mesh
-// body and head: rings of 8 vertices, wings: curved membranes stretched between the arm and three fingers
 // head points to +Z, wings along X
 // skeleton: torso, two wing bones, and a wrist joint on each wing
-// to move the wings, rotate leftWingBone / rightWingBone around Z (the body's long axis)
 class Bat extends THREE.Object3D {
 
     /**
-     * constructs the bat
-     * @param {Object} options
-     * @param {number} options.scale                overall scale factor
-     * @param {string|number} options.color         body color
-     * @param {string|number} options.membraneColor wings and tail color
-     * @param {string} options.texturePath          texture for the wings and tail (optional)
-     * @param {number} options.bodyLength           body length
-     * @param {number} options.bodyWidth            body width
-     * @param {number} options.bodyHeight           body height
-     * @param {number} options.headLength           head length
-     * @param {number} options.earLength            ear length
-     * @param {number} options.wingSpan             distance between the wingtips
-     * @param {number} options.wristRatio           wrist position along the wing (0 to 1)
-     * @param {number} options.wristLift            wrist height
-     * @param {number} options.tipSweep             how far back the wingtip goes
-     * @param {number} options.tailLength           tail length
-     * @param {number} options.footSpread           distance between the feet
-     * @param {number} options.flapPhase            starting phase of the wingbeat
-     * @param {number} options.flapSpeed            wingbeat speed in radians per second
+     * constructs the bat (sizes of each part, so there can be different types of bats)
+     * wristRatio is the position of the wrist along the wing (0 to 1), flapSpeed in radians per second
      */
     constructor({
         scale = 1,
@@ -438,10 +419,7 @@ function addVertex(data, x, y, z, u, v, weights) {
 
 /**
  * skin weights for the torso, matching wing, and optional wrist bone
- * @param {number} side 0 = middle of the body, 1 = right, -1 = left
- * @param {number} shoulder how much the vertex follows the shoulder bone
- * @param {number} elbow how much the vertex follows the elbow bone
- * @param {number} tip how much the vertex follows the tip bone
+ * side: 0 = middle of the body, 1 = right, -1 = left
  */
 function boneWeights(side, shoulder, elbow = 0, tip = 0) {
     if (side === 0) {
