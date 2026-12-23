@@ -1171,7 +1171,7 @@ class MyContents  {
     createLogLOD() {
         const options = { radius: LOG_CONSTANTS.RADIUS, length: LOG_CONSTANTS.LENGTH };
         const levels = [new Log(options), new LogMidPoly(options), new LogLowPoly(options)];
-        this.oakRingsMap ??= loadTreeTexture('assets/oak-rings.jpeg', 1, 1);
+        this.oakRingsMap ??= loadTreeTexture('textures/oak-rings.jpeg', 1, 1);
 
         for (const level of levels) {
             level.material.map = this.loadOakTextures().barkMap;
@@ -1393,8 +1393,8 @@ class MyContents  {
         if (this.oakTextures) return this.oakTextures;
 
         this.oakTextures = {
-            barkMap: loadTreeTexture('assets/oak-log.jpeg', 4, 1),
-            foliageMap: loadTreeTexture('assets/oak-leaves.jpeg', 2, 2)
+            barkMap: loadTreeTexture('textures/oak-log.jpeg', 4, 1),
+            foliageMap: loadTreeTexture('textures/oak-leaves.jpeg', 2, 2)
         };
         return this.oakTextures;
     }
@@ -1403,8 +1403,8 @@ class MyContents  {
         if (this.pineTextures) return this.pineTextures;
 
         this.pineTextures = {
-            barkMap: loadTreeTexture('assets/pine-log.jpeg', 4, 1),
-            foliageMap: loadTreeTexture('assets/pine-leaves.jpeg', 2, 2)
+            barkMap: loadTreeTexture('textures/pine-log.jpeg', 4, 1),
+            foliageMap: loadTreeTexture('textures/pine-leaves.jpeg', 2, 2)
         };
         return this.pineTextures;
     }
@@ -1413,8 +1413,8 @@ class MyContents  {
         if (this.willowTextures) return this.willowTextures;
 
         this.willowTextures = {
-            barkMap: loadTreeTexture('assets/willow-log.jpg', 4, 1),
-            foliageMap: loadTreeTexture('assets/willow-leaves.jpeg', 2, 2),
+            barkMap: loadTreeTexture('textures/willow-log.jpg', 4, 1),
+            foliageMap: loadTreeTexture('textures/willow-leaves.jpeg', 2, 2),
             vineMap: getWillowVineMap()
         };
         return this.willowTextures;
@@ -1425,7 +1425,7 @@ class MyContents  {
         if (species === TREE_SPECIES.PINE) return this.loadPineTextures();
         if (species === TREE_SPECIES.WILLOW) return this.loadWillowTextures();
         if (Object.values(SHRUB_SPECIES).includes(species)) {
-            this.shrubTextures ??= { foliageMap: loadTreeTexture('assets/bush.jpg', 2, 2) };
+            this.shrubTextures ??= { foliageMap: loadTreeTexture('textures/bush.jpg', 2, 2) };
             return this.shrubTextures;
         }
         return {};

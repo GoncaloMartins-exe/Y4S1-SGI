@@ -16,7 +16,7 @@ class Terrain extends THREE.Object3D {
         this.heightmap = terrainLoader.load('assets/heightmap.png', (texture) => {
             this.prepareHeightData(texture.image);
         });
-        this.texture = terrainLoader.load('assets/grass.png');
+        this.texture = terrainLoader.load('textures/grass.png');
         this.texture.colorSpace = THREE.SRGBColorSpace;
         this.texture.wrapS = THREE.MirroredRepeatWrapping;
         this.texture.wrapT = THREE.MirroredRepeatWrapping;
