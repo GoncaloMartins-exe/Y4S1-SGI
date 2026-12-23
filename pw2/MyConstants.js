@@ -369,6 +369,15 @@ export const PARTICLES_CONSTANTS = Object.freeze({
     MAX_SPEED: 0.8
 });
 
+// WATCHTOWER ---------------------------------------------------------
+
+export const WATCHTOWER_CONSTANTS = Object.freeze({
+    X: 18,
+    Z: 30,
+    ROTATION: -0.5,
+    CLEARANCE: 6            // no trees, shrubs, rocks or logs closer than this
+});
+
 // LOD ----------------------------------------------------------------
 
 export const LOD_DISTANCES = Object.freeze({

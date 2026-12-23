@@ -30,6 +30,7 @@ import { SceneLighting } from './lighting/SceneLighting.js';
 import { GlowLights } from './lighting/GlowLights.js';
 import { setMoonShadowFocus, castsVisibleShadow } from './lighting/ShadowConfig.js';
 import { applyDistanceFade } from './lighting/DistanceFade.js';
+import { WatchTower } from './objects/WatchTower.js';
 
 import {
     TERRAIN_CONSTANTS,
@@ -49,6 +50,7 @@ import {
     ROCK_CONSTANTS,
     ROCK_DISTRIBUTION,
     WATER_CONSTANTS,
+    WATCHTOWER_CONSTANTS,
     FOREST_FLOOR_DISTRIBUTION,
     ROCK_LOD_DISTANCES,
     LOG_CONSTANTS,
@@ -229,6 +231,7 @@ class MyContents  {
         this.app.scene.add(this.groundGroup);
 
         this.createWater();
+        this.createWatchTower();
 
 
         // Vegetation Group _________________________________________________________
@@ -722,7 +725,7 @@ class MyContents  {
             const z = (random() * 2 - 1) * terrainHalfSize;
 
             // Keep clear of the central scene and maintain spacing from every existing tree.
-            if (Math.hypot(x, z) < 12 || this.isNearWater(x, z)) continue;
+            if (Math.hypot(x, z) < 12 || this.isBlocked(x, z)) continue;
             const tooClose = this.treePositions.some(({ x: otherX, z: otherZ }) =>
                 Math.hypot(x - otherX, z - otherZ) < TREE_DISTRIBUTION.MIN_DISTANCE
             );
@@ -778,7 +781,7 @@ class MyContents  {
             const nearTree = this.treePositions.some(({ x: treeX, z: treeZ }) =>
                 Math.hypot(x - treeX, z - treeZ) < SHRUB_DISTRIBUTION.MIN_TREE_DISTANCE
             );
-            if (nearTree || this.isNearWater(x, z)) continue;
+            if (nearTree || this.isBlocked(x, z)) continue;
             const nearShrub = this.shrubPlacements.some(({ x: shrubX, z: shrubZ }) =>
                 Math.hypot(x - shrubX, z - shrubZ) < SHRUB_DISTRIBUTION.MIN_DISTANCE
             );
@@ -1082,6 +1085,10 @@ class MyContents  {
         // the flocking bats emerge again from the roosts on the real terrain
         if (this.batFlock) this.startBatEmergence();
 
+        if (this.watchTower) {
+            this.terrain.placeObject(this.watchTower, WATCHTOWER_CONSTANTS.X, WATCHTOWER_CONSTANTS.Z);
+        }
+
         if (this.dronePlacement) {
             const { x, z, offset } = this.dronePlacement;
             this.terrain.placeObject(this.drone, x, z, offset);
@@ -1218,7 +1225,7 @@ class MyContents  {
                 const along = t * LOG_CONSTANTS.LENGTH / 2 * scale;
                 const px = x + Math.cos(rotation) * along;
                 const pz = z - Math.sin(rotation) * along;
-                return this.isNearWater(px, pz)
+                return this.isBlocked(px, pz)
                     || obstacles.some((other) => Math.hypot(px - other.x, pz - other.z) < LOG_CLEARANCE);
             });
             if (blocked) continue;
@@ -1267,7 +1274,7 @@ class MyContents  {
             const angle = random() * Math.PI * 2;
             const x = tree.x + Math.cos(angle) * 0.9;
             const z = tree.z + Math.sin(angle) * 0.9;
-            if (Math.hypot(x, z) < SAFE_ZONE_RADIUS || this.isNearWater(x, z)) continue;
+            if (Math.hypot(x, z) < SAFE_ZONE_RADIUS || this.isBlocked(x, z)) continue;
             if (this.mushroomPlacements.some((other) => Math.hypot(x - other.x, z - other.z) < CLUSTER_SPACING)) continue;
 
             const count = 2 + Math.floor(random() * 4);
@@ -1311,7 +1318,7 @@ class MyContents  {
             attempts++;
             const x = (random() * 2 - 1) * halfSize;
             const z = (random() * 2 - 1) * halfSize;
-            if (Math.hypot(x, z) < ROCK_DISTRIBUTION.SAFE_ZONE_RADIUS || this.isNearWater(x, z)) continue;
+            if (Math.hypot(x, z) < ROCK_DISTRIBUTION.SAFE_ZONE_RADIUS || this.isBlocked(x, z)) continue;
 
             const nearTree = this.treePositions.some(({ x: treeX, z: treeZ }) =>
                 Math.hypot(x - treeX, z - treeZ) < ROCK_DISTRIBUTION.MIN_TREE_DISTANCE
@@ -1477,6 +1484,25 @@ class MyContents  {
 
     isNearWater(x, z) {
         return this.waterGroup.children.some((water) => water.distanceTo(x, z) < WATER_CONSTANTS.CLEARANCE);
+    }
+
+    /**
+     * lookout tower on a high and flat place, with a clearing around it
+     */
+    createWatchTower() {
+        const { X, Z, ROTATION } = WATCHTOWER_CONSTANTS;
+        this.watchTower = new WatchTower();
+        this.watchTower.rotation.y = ROTATION;
+        this.terrain.placeObject(this.watchTower, X, Z);
+        this.app.scene.add(this.watchTower);
+    }
+
+    /**
+     * places where the vegetation and the forest floor objects are not put (water and the tower)
+     */
+    isBlocked(x, z) {
+        const { X, Z, CLEARANCE } = WATCHTOWER_CONSTANTS;
+        return this.isNearWater(x, z) || Math.hypot(x - X, z - Z) < CLEARANCE;
     }
 
     setWaterVideoPlaying(playing) {

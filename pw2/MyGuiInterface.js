@@ -70,6 +70,7 @@ class MyGuiInterface  {
         this.contents.glowLights.addGui(this.datgui)
         addShadowGui(this.datgui, this.contents.lighting.moonLight)
         addDistanceFadeGui(this.datgui, this.app, this.contents)
+        this.contents.watchTower.addGui(this.datgui)
         this.app.postProcessing.addGui(this.datgui)
 
         const textureFolder = this.datgui.addFolder('Textures');
