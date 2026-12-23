@@ -4,7 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { DepthOfFieldPass } from './DepthOfFieldPass.js';
 import { NightVisionPass } from './NightVisionPass.js';
-import { ThermalVisionPass } from './ThermalVisionPass.js';
+import { ThermalPass } from './ThermalPass.js';
 import { LensDirtPass } from './LensDirtPass.js';
 import { HudPass } from './HudPass.js';
 import { DRONE_FPS, isTyping } from '../MyCameras.js';
@@ -27,7 +27,7 @@ class PostProcessing {
 
         this.depthOfField = new DepthOfFieldPass();
         this.nightVision = new NightVisionPass();
-        this.thermalVision = new ThermalVisionPass();
+        this.thermal = new ThermalPass();
         this.lensDirt = new LensDirtPass();
         this.hud = new HudPass();
 
@@ -35,12 +35,13 @@ class PostProcessing {
         this.visionModes = {
             'normal': null,
             'night vision': this.nightVision,
-            'thermal': this.thermalVision
+            'thermal': this.thermal
         };
         this.visionMode = 'night vision';
-        this.attachVisionKey();
+        this.attachVisionKeys();
 
-        this.effects = [this.depthOfField, this.nightVision, this.thermalVision, this.lensDirt, this.hud];
+        // the thermal camera is the first one, it needs the depth of the scene
+        this.effects = [this.thermal, this.depthOfField, this.nightVision, this.lensDirt, this.hud];
         this.effectsByCamera = {
             'Perspective': [this.depthOfField],
             [DRONE_FPS]: this.effects
@@ -59,25 +60,30 @@ class PostProcessing {
 
     /**
      * V: goes to the next vision mode of the drone camera
+     * T: switches between the thermal camera and the night vision
      */
-    attachVisionKey() {
+    attachVisionKeys() {
         window.addEventListener('keydown', (event) => {
-            if (event.code !== 'KeyV' || event.repeat || isTyping(event)) return;
-            if (this.cameraManager.activeCameraName !== DRONE_FPS) return;
+            if (event.repeat || isTyping(event) || this.cameraManager.activeCameraName !== DRONE_FPS) return;
 
-            const names = Object.keys(this.visionModes);
-            this.visionMode = names[(names.indexOf(this.visionMode) + 1) % names.length];
+            if (event.code === 'KeyV') {
+                const names = Object.keys(this.visionModes);
+                this.visionMode = names[(names.indexOf(this.visionMode) + 1) % names.length];
+            } else if (event.code === 'KeyT') {
+                this.visionMode = this.visionMode === 'thermal' ? 'night vision' : 'thermal';
+            }
         });
     }
 
-    render(delta, { drone, terrain, survey }) {
+    render(delta, { drone, terrain, survey, owl, batColonyGroup, flockColonyGroup }) {
         const camera = this.cameraManager.activeCamera;
         const available = this.effectsByCamera[this.cameraManager.activeCameraName] ?? [];
         for (const effect of this.effects) effect.enabled = effect.active && available.includes(effect);
         for (const [name, effect] of Object.entries(this.visionModes)) {
             if (effect && name !== this.visionMode) effect.enabled = false;
         }
-        this.hud.update(drone, terrain, survey);
+        this.thermal.setView(this.scene, camera, [owl, batColonyGroup, flockColonyGroup]);
+        this.hud.update(drone, terrain, survey, this.thermal.enabled);
 
         if (!this.effects.some((effect) => effect.enabled)) {
             this.renderer.render(this.scene, camera);
