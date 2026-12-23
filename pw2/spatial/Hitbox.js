@@ -76,6 +76,14 @@ class Hitbox {
             this.addShrubFoliageBoxes(object);
         }
 
+        const tower = this.contents.watchTower;
+        for (const matrix of tower?.getHitboxParts().branches ?? []) {
+            const lines = this.makeLines(HITBOX_CONSTANTS.COLORS.tower);
+            matrix.decompose(lines.position, lines.quaternion, lines.scale);
+            tower.add(lines);
+            this.objects.push(lines);
+        }
+
         // Árvores distantes (~800): tronco + múltiplas caixas de ramos/folhagem por cada árvore
         this.addBatchedTrees();
     }

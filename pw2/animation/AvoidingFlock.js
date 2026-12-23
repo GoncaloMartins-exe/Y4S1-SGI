@@ -11,8 +11,8 @@ const _hit = {};
 const _previous = new THREE.Vector3();
 const _normal = new THREE.Vector3();
 const NEIGHBOUR_TYPES = ['bat', 'drone', 'owl'];
-const TREE_TYPES = ['tree'];
-const OBSTACLE_TYPES = ['tree', 'shrub', 'rock', 'log'];
+const TREE_TYPES = ['tree', 'tower'];
+const OBSTACLE_TYPES = ['tree', 'tower', 'shrub', 'rock', 'log'];
 const COLLISION_STEPS = 4;
 
 // flock with a fourth rule: avoidance
@@ -49,7 +49,7 @@ class AvoidingFlock extends Flock {
     update(delta) {
         if (this.spatialIndex && !this.spatialIndex.useBVH) {
             this.obstacles = this.spatialIndex.staticEntities.filter((entity) => OBSTACLE_TYPES.includes(entity.type));
-            this.trees = this.obstacles.filter((entity) => entity.type === 'tree');
+            this.trees = this.obstacles.filter((entity) => TREE_TYPES.includes(entity.type));
         }
         super.update(delta);
     }
@@ -112,8 +112,10 @@ class AvoidingFlock extends Flock {
             boid.position, treeAvoidanceRadius, { types: TREE_TYPES }, this._treeEntities
         );
         for (const tree of trees) {
-            const leaves = closestHitbox(tree, boid.position, treeAvoidanceRadius, _away, true);
-            if (leaves < treeAvoidanceRadius) this.pushAway(boid, Math.max(leaves, 0), treeAvoidanceRadius, strength);
+            const isTree = tree.type === 'tree';
+            const boxes = closestHitbox(tree, boid.position, treeAvoidanceRadius, _away, isTree);
+            if (boxes < treeAvoidanceRadius) this.pushAway(boid, Math.max(boxes, 0), treeAvoidanceRadius, strength);
+            if (!isTree) continue;
 
             const matrix = tree.object.matrixWorld;
             _local.copy(boid.position).applyMatrix4(_inverse.copy(matrix).invert());

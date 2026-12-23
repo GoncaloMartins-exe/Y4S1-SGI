@@ -53,6 +53,7 @@ function getBoxes(parts) {
  */
 function closestHitbox(entity, position, radius, normal, onlyFoliage = false) {
     if (!entity.hitboxParts) return Infinity;
+    if (entity.type === 'tower' && !entity.object.visible) return Infinity;
 
     const matrix = entity.object.matrixWorld;
     const scale = matrix.getMaxScaleOnAxis();

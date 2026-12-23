@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Telescope } from './Telescope.js';
 
 /**
  * fire lookout tower: wooden legs with cross braces, a ladder, a deck with a railing, a cabin with
@@ -57,6 +58,45 @@ class WatchTower extends THREE.Object3D {
         this.light = new THREE.PointLight(lightColor, lightIntensity, 16, 1.6);
         this.light.position.set(0, this.cabinFloor + cabinHeight * 0.6, 0);
         this.add(this.light);
+
+        this.createTelescope();
+    }
+
+    /**
+     * telescope next to the railing, on the side that faces the middle of the forest
+     */
+    createTelescope() {
+        this.telescope = new Telescope();
+        this.telescope.position.set(-(this.topWidth / 2 + 0.38), this.cabinFloor, 0);
+        this.telescope.rotation.y = Math.PI / 2;
+        this.telescope.aim(-0.53, -0.2);
+        this.add(this.telescope);
+    }
+
+    /**
+     * simple boxes around the tower: the bats do not fly between the legs or under the roof
+     * @returns {Object} same format as the trees, each matrix is a box of size 1
+     */
+    getHitboxParts() {
+        const branches = [];
+        const addBox = (width, bottom, top) => branches.push(new THREE.Matrix4().compose(
+            new THREE.Vector3(0, (bottom + top) / 2, 0),
+            new THREE.Quaternion(),
+            new THREE.Vector3(width, top - bottom, width)
+        ));
+
+        const levels = 4;
+        for (let i = 0; i < levels; i++) {
+            const bottom = this.height * i / levels;
+            const width = THREE.MathUtils.lerp(this.baseWidth, this.topWidth, i / levels);
+            addBox(width + 0.3, bottom, this.height * (i + 1) / levels);
+        }
+
+        const roofBase = this.cabinFloor + this.cabinHeight;
+        addBox(this.topWidth + 1.5, this.height - 0.3, roofBase);
+        addBox(this.cabinSize + 1.2, roofBase, (roofBase + this.roofTop) / 2);
+        addBox((this.cabinSize + 1.2) / 2, (roofBase + this.roofTop) / 2, this.roofTop);
+        return { branches };
     }
 
     /**

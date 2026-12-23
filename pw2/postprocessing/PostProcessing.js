@@ -7,7 +7,8 @@ import { NightVisionPass } from './NightVisionPass.js';
 import { ThermalPass } from './ThermalPass.js';
 import { LensDirtPass } from './LensDirtPass.js';
 import { HudPass } from './HudPass.js';
-import { DRONE_FPS, isTyping } from '../MyCameras.js';
+import { TelescopePass } from './TelescopePass.js';
+import { DRONE_FPS, TELESCOPE, isTyping } from '../MyCameras.js';
 
 const MAX_PIXEL_RATIO = 1.5;
 
@@ -30,6 +31,7 @@ class PostProcessing {
         this.thermal = new ThermalPass();
         this.lensDirt = new LensDirtPass();
         this.hud = new HudPass();
+        this.telescope = new TelescopePass();
 
         // what the camera of the drone shows, only one at a time (null: the scene without changes)
         this.visionModes = {
@@ -41,10 +43,12 @@ class PostProcessing {
         this.attachVisionKeys();
 
         // the thermal camera is the first one, it needs the depth of the scene
-        this.effects = [this.thermal, this.depthOfField, this.nightVision, this.lensDirt, this.hud];
+        const droneEffects = [this.thermal, this.depthOfField, this.nightVision, this.lensDirt, this.hud];
+        this.effects = [...droneEffects, this.telescope];
         this.effectsByCamera = {
             'Perspective': [this.depthOfField],
-            [DRONE_FPS]: this.effects
+            [DRONE_FPS]: droneEffects,
+            [TELESCOPE]: [this.telescope]
         };
 
         const target = new THREE.WebGLRenderTarget(1, 1, {

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DRONE_CAMERA_CONSTANTS, FOG_CONSTANTS } from './MyConstants.js';
+import { DRONE_CAMERA_CONSTANTS, TELESCOPE_CONSTANTS, FOG_CONSTANTS } from './MyConstants.js';
 
 // third person camera of the drone (it follows the drone piloted with W/S, A/D, I/J)
 const DRONE_TPS = 'Drone TPS';
 // first person camera of the drone (it sees what the gimbal camera under the nose of the drone sees)
 const DRONE_FPS = 'Drone FPS';
+// view through the telescope on the watchtower
+const TELESCOPE = 'Telescope';
 // the gimbal keeps the first person camera level and looking a little down (radians)
 const DRONE_FPS_TILT = THREE.MathUtils.degToRad(-8);
 
@@ -19,6 +21,9 @@ class MyCameras {
         this.inputElement = null;
         this.terrain = null;
         this.drone = null;
+        this.telescope = null;
+        this.telescopeZoom = TELESCOPE_CONSTANTS.MIN_ZOOM;
+        this.telescopeElement = null;
         this.droneCameraDistance = DRONE_CAMERA_CONSTANTS.DISTANCE;
         this.initialLookAt = new THREE.Vector3(0, 10, 0);
     }
@@ -39,6 +44,12 @@ class MyCameras {
         // placed at the lens of the drone in every frame
         this.cameras[DRONE_FPS] = new THREE.PerspectiveCamera(75, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR);
 
+        // placed at the lens of the telescope in every frame
+        this.cameras[TELESCOPE] = new THREE.PerspectiveCamera(
+            TELESCOPE_CONSTANTS.FIELD_OF_VIEW, aspect, 0.1, FOG_CONSTANTS.CAMERA_FAR
+        );
+        this.cameras[TELESCOPE].layers.enable(1);
+
         this.attachCameraKey();
     }
 
@@ -57,10 +68,10 @@ class MyCameras {
     }
 
     /**
-     * @returns {boolean} true if the camera moves with the drone (so the orbit controls are off)
+     * @returns {boolean} true if the camera is attached to an object (so the orbit controls are off)
      */
-    isDroneCamera(cameraName) {
-        return cameraName === DRONE_TPS || cameraName === DRONE_FPS;
+    isAttachedCamera(cameraName) {
+        return cameraName === DRONE_TPS || cameraName === DRONE_FPS || cameraName === TELESCOPE;
     }
 
     setActiveCamera(cameraName) {
@@ -79,6 +90,10 @@ class MyCameras {
         this.drone = drone;
     }
 
+    setTelescope(telescope) {
+        this.telescope = telescope;
+    }
+
     /**
      * called after the contents are updated, so the drone camera uses where the drone is in this frame
      */
@@ -89,6 +104,8 @@ class MyCameras {
             this.followDrone(delta);
         } else if (this.activeCameraName === DRONE_FPS) {
             this.lookFromDrone();
+        } else if (this.activeCameraName === TELESCOPE) {
+            this.lookFromTelescope(delta);
         } else if (this.controls !== null) {
             this.controls.update();
         }
@@ -102,13 +119,16 @@ class MyCameras {
 
             this.onResize(renderer);
 
-            if (this.isDroneCamera(this.activeCameraName)) {
+            if (this.isAttachedCamera(this.activeCameraName)) {
                 if (this.controls !== null) {
                     this.controls.enabled = false;
                 }
                 if (this.activeCameraName === DRONE_TPS) {
                     this.attachDroneCameraInput(renderer.domElement);
                     this.followDrone(0, true);
+                } else if (this.activeCameraName === TELESCOPE) {
+                    this.attachTelescopeInput(renderer.domElement);
+                    this.lookFromTelescope(0);
                 } else {
                     this.lookFromDrone();
                 }
@@ -199,6 +219,43 @@ class MyCameras {
     }
 
     /**
+     * drag: turns the telescope (slower with more zoom), mouse wheel: zoom
+     */
+    attachTelescopeInput(element) {
+        if (this.telescopeElement === element) return;
+        this.telescopeElement = element;
+
+        const { MIN_ZOOM, MAX_ZOOM, ZOOM_SPEED } = TELESCOPE_CONSTANTS;
+        const isActive = () => this.activeCameraName === TELESCOPE && this.telescope !== null;
+
+        element.addEventListener('pointermove', (event) => {
+            if (!isActive() || !(event.buttons & 1)) return;
+            const camera = this.cameras[TELESCOPE];
+            const radiansPerPixel = THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / element.clientHeight;
+            this.telescope.turn(event.movementX * radiansPerPixel, event.movementY * radiansPerPixel);
+        });
+        element.addEventListener('wheel', (event) => {
+            if (!isActive()) return;
+            event.preventDefault();
+            this.telescopeZoom = THREE.MathUtils.clamp(
+                this.telescopeZoom * Math.exp(-event.deltaY * ZOOM_SPEED), MIN_ZOOM, MAX_ZOOM
+            );
+        }, { passive: false });
+    }
+
+    lookFromTelescope(delta) {
+        if (!this.telescope) return;
+
+        const camera = this.cameras[TELESCOPE];
+        this.telescope.lensPoint.getWorldPosition(camera.position);
+        this.telescope.lensPoint.getWorldQuaternion(camera.quaternion);
+
+        const smoothing = 1 - Math.exp(-delta / TELESCOPE_CONSTANTS.ZOOM_TIME);
+        camera.zoom = THREE.MathUtils.lerp(camera.zoom, this.telescopeZoom, smoothing);
+        camera.updateProjectionMatrix();
+    }
+
+    /**
      * the drone camera never goes under the terrain (e.g. behind the drone going down a hill)
      */
     keepAboveTerrain(camera) {
@@ -235,4 +292,4 @@ function isTyping(event) {
     return target.tagName === 'INPUT' && !NON_TEXT_INPUTS.has(target.type);
 }
 
-export { MyCameras, DRONE_FPS, isTyping };
+export { MyCameras, DRONE_FPS, TELESCOPE, isTyping };

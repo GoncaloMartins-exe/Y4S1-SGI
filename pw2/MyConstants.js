@@ -338,6 +338,15 @@ export const DRONE_CAMERA_CONSTANTS = Object.freeze({
     TERRAIN_CLEARANCE: 0.5
 });
 
+// view through the telescope of the watchtower: drag to look around, mouse wheel to zoom
+export const TELESCOPE_CONSTANTS = Object.freeze({
+    FIELD_OF_VIEW: 50,
+    MIN_ZOOM: 1,
+    MAX_ZOOM: 8,
+    ZOOM_SPEED: 0.0015,         // per unit of wheel movement
+    ZOOM_TIME: 0.12             // seconds to get close to the chosen zoom
+});
+
 // owl: a predator of the bats, with a keyframe loop through the colony
 export const OWL_CONSTANTS = Object.freeze({
     // [x, altitude above the terrain, z]
@@ -440,6 +449,7 @@ export const HITBOX_CONSTANTS = Object.freeze({
         log: "#d97706",
         owl: "#f43f5e",
         rock: "#94a3b8",
+        tower: "#f59e0b",
         bat: "#c084fc"
     }
 });

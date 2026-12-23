@@ -388,6 +388,8 @@ class MyContents  {
             index.addStatic(log, 'log', { hitboxParts: { trunk: computeLocalBox(log) } });
         }
 
+        index.addStatic(this.watchTower, 'tower', { hitboxParts: this.watchTower.getHitboxParts() });
+
         // mushrooms are inside other objects (log and a tree), each one is an entity of its own
         for (const root of [this.forestGroup, this.groundGroup]) {
             root.traverse((object) => {
@@ -1495,6 +1497,7 @@ class MyContents  {
         this.watchTower.rotation.y = ROTATION;
         this.terrain.placeObject(this.watchTower, X, Z);
         this.app.scene.add(this.watchTower);
+        this.app.cameraManager.setTelescope(this.watchTower.telescope);
     }
 
     /**
